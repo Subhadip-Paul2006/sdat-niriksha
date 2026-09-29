@@ -6,22 +6,22 @@
 
 This document defines the ordered sequence of implementation. Follow it strictly. See AI_INSTRUCTIONS.md RULE 19.
 
-The roadmap reflects the **swarm architecture** (TRD §2.3). Phases 0-6 build the foundation (KB, scanners, CLI). Phase 7 builds a single general-purpose agent for early validation. Phases 8-10 introduce the swarm (specialized agents, merger, renderer with swarm report). Phases 11-12 add community and CI.
+The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + Swarm + 20 specialized agents + 14 language scanners).
 
 ---
 
 ## Phase 0 — Repository Scaffolding
 
 **Definition of Done:**
-- [ ] Repository structure exists: `concepts/`, `scanners/`, `swarm/`, `auditor/`, `renderer/`, `.sdat-cache/`, `docs/audit/`
-- [ ] `config.yaml` checked in with sensible defaults (includes `swarm:` block)
-- [ ] `.gitignore` checked in (excludes `.sdat-cache/`, `.env`, `__pycache__`, `*.pyc`, `node_modules/`, `dist/`, `build/`)
+- [ ] Repository structure exists: `concepts/`, `scanners/`, `classifier/`, `research/`, `swarm/`, `renderer/`, `.sdat-cache/`, `docs/audit/`
+- [ ] `config.yaml` checked in with: `scanners`, `classifier`, `research`, `swarm`, `auditor`, `renderer` blocks
+- [ ] `.gitignore` checked in
 - [ ] `pyproject.toml` with project metadata, Python >= 3.10, no mandatory external dependencies
-- [ ] `Makefile` with targets: `audit`, `scan`, `rebuild-kb-index`, `test-scanners`, `test-agents`, `test-renderer`, `lint`, `format`
+- [ ] `Makefile` with targets: `audit`, `scan`, `rebuild-kb-index`, `classify`, `research`, `test-scanners`, `test-agents`, `test-renderer`, `lint`, `format`
 - [ ] All 7 docs checked in: `README.md`, `PRD.md`, `TRD.md`, `PHASES.md`, `SETUP.md`, `SECURITY.md`, `AI_INSTRUCTIONS.md`
-- [ ] `git status` is clean; no secrets, no placeholder stubs
+- [ ] `git status` is clean
 
-**Exit condition:** `make audit TARGET=/tmp/test-repo` runs without error even if it produces only zeroes (no concepts, no signals, no decisions).
+**Exit condition:** `make audit TARGET=/tmp/test-repo` runs without error.
 
 ---
 
@@ -29,24 +29,13 @@ The roadmap reflects the **swarm architecture** (TRD §2.3). Phases 0-6 build th
 
 **Definition of Done:**
 - [ ] `concepts/INDEX.yaml` exists with ≥ 30 concepts across ≥ 4 categories
-- [ ] Every concept frontmatter includes `owning_agent` field (A-01 through A-10, or `A-99: General` for uncategorized)
+- [ ] Every concept frontmatter includes `owning_agent` field
 - [ ] `make rebuild-kb-index` regenerates `INDEX.yaml` from frontmatter without errors
-- [ ] All 10 agent `scope.yaml` files are populated from KB frontmatter
+- [ ] All agent `scope.yaml` files are populated
+- [ ] 24 project categories defined in `concepts/project-classifications.yaml`
 - [ ] At least one concept per category has language-specific signals
 
-**Categories for v0.1 (minimum):**
-1. Caching (`A-05`)
-2. Reliability (`A-06`)
-3. Data Management (`A-04`)
-4. Security — AuthN/AuthZ (`A-02`)
-5. Security — CORS/CSRF (`A-02`)
-6. Observability (`A-07`)
-7. Performance — Rate Limiting (`A-01`)
-8. API Design (`A-01`)
-9. Infrastructure & Deployment (`A-09`)
-10. AI/LLM Integration (`A-10`)
-
-**Exit condition:** `make rebuild-kb-index` produces valid `INDEX.yaml`; all agents show non-empty `concepts_owned` in their `scope.yaml`.
+**Exit condition:** `make rebuild-kb-index` produces valid `INDEX.yaml`.
 
 ---
 
@@ -54,12 +43,10 @@ The roadmap reflects the **swarm architecture** (TRD §2.3). Phases 0-6 build th
 
 **Definition of Done:**
 - [ ] `scanners/python_scanner.py` implements `LanguageScanner` protocol
-- [ ] Scans `.py` files using `tree-sitter-python` AST + stdlib `ast` module
-- [ ] Detects ≥ 15 concept signals
+- [ ] ≥ 15 concept signals detected
 - [ ] `tests/scanners/test_python_scanner.py` — ≥ 15 passing tests
-- [ ] Outputs valid `signals.json` conforming to TRD §4.2 schema
 
-**Exit condition:** Scanning a 500-line FastAPI project produces ≥ 15 signals (≥ 3 `presence`, ≥ 3 `absence`).
+**Exit condition:** Scanning a 500-line FastAPI project produces ≥ 15 signals.
 
 ---
 
@@ -68,22 +55,24 @@ The roadmap reflects the **swarm architecture** (TRD §2.3). Phases 0-6 build th
 **Definition of Done:**
 - [ ] `scanners/typescript_scanner.py` implements the protocol
 - [ ] Handles `.ts`, `.tsx`, `.js`, `.jsx`
-- [ ] React/Next.js heuristic signals (framework markers, API routes, server components)
+- [ ] React/Next.js heuristic signals
 - [ ] ≥ 15 concept signals detected
-- [ ] `tests/scanners/test_typescript_scanner.py` — ≥ 15 passing tests
-
-**Exit condition:** Scanning a 300-line Express + React project produces ≥ 12 signals.
+- [ ] ≥ 15 passing tests
 
 ---
 
-## Phase 4 — Go, PHP, Java/Kotlin, Ruby Scanners
+## Phase 4 — Go, Rust, C/C++, PHP, Java/Kotlin, Ruby, Swift, Dart Scanners
 
 **Definition of Done:**
-- [ ] `scanners/go_scanner.py` — ≥ 10 signals
-- [ ] `scanners/php_scanner.py` — ≥ 10 signals (Laravel + Symfony aware)
-- [ ] `scanners/java_scanner.py` — ≥ 10 signals
-- [ ] `scanners/ruby_scanner.py` — ≥ 10 signals (Rails-aware)
-- [ ] `tests/scanners/test_go_scanner.py`, `test_php_scanner.py`, `test_java_scanner.py`, `test_ruby_scanner.py` — each ≥ 10 passing tests
+- [ ] `go_scanner.py` — ≥ 10 signals
+- [ ] `rust_scanner.py` — ≥ 10 signals (Tokio, Actix, Axum, Warp, embedded)
+- [ ] `c_cpp_scanner.py` — ≥ 10 signals (POSIX, kernel modules, embedded, firmware)
+- [ ] `php_scanner.py` — ≥ 10 signals
+- [ ] `java_scanner.py` — ≥ 10 signals
+- [ ] `ruby_scanner.py` — ≥ 10 signals
+- [ ] `swift_scanner.py` — ≥ 10 signals (iOS, macOS, SwiftUI, Vapor)
+- [ ] `dart_scanner.py` — ≥ 10 signals (Flutter widgets, platform channels, FFI)
+- [ ] Each has ≥ 10 passing tests
 
 **Exit condition:** Each scanner produces valid output on a 200-line representative sample.
 
@@ -92,127 +81,130 @@ The roadmap reflects the **swarm architecture** (TRD §2.3). Phases 0-6 build th
 ## Phase 5 — Frontend Framework Scanners
 
 **Definition of Done:**
-- [ ] `scanners/react_scanner.py`, `scanners/vue_scanner.py`, `scanners/svelte_scanner.py`, `scanners/angular_scanner.py`
-- [ ] Frontend-specific signals (CSRF token handling, client-side routing security, asset loading, bundle size)
-- [ ] `scanners/registry.yaml` correctly maps all extensions to scanners
+- [ ] `react_scanner.py`, `vue_scanner.py`, `svelte_scanner.py`, `angular_scanner.py`
 - [ ] `tests/scanners/test_frontend_scanners.py` — ≥ 10 passing tests
 
-**Exit condition:** Scanning a Next.js project with embedded API routes detects both backend and frontend signals.
+---
+
+## Phase 6 — Classifier
+
+**Definition of Done:**
+- [ ] `classifier/classify.py` — entry point
+- [ ] `manifest_parser.py` — reads all manifest files (package.json, Cargo.toml, Podfile, pubspec.yaml, etc.)
+- [ ] `directory_analyzer.py` — walks directory structure
+- [ ] `framework_detector.py` — regex/AST for framework markers
+- [ ] `heuristics.yaml` — deterministic rule set for all 24 categories
+- [ ] `classifier/agent_map.yaml` — category → agent mapping
+- [ ] `tests/classifier/test_classifier.py` — ≥ 20 passing tests covering each category
+- [ ] Classification output schema defined in TRD §2.4
+- [ ] Dynamic agent selection logic in orchestrator reads classification output
+
+**Exit condition:** Classifying a fixture repo for each of the 24 categories produces correct primary/secondary labels with ≥ 80% confidence.
 
 ---
 
-## Phase 6 — Orchestrator & CLI (Single-Agent Stub Mode)
+## Phase 7 — Research Agent
 
 **Definition of Done:**
-- [ ] `orchestrator.py` coordinates: config loading → scanner dispatch → signal collection → agent dispatch (stub) → rendering
-- [ ] `run.sh` handles CLI invocation, path validation, report generation
-- [ ] `Makefile` targets all functional (`audit`, `scan`, `rebuild-kb-index`, etc.)
-- [ ] Path validation rejects: drive roots, symlinks outside target
-- [ ] `--mode single` flag: runs A-99: General agent only (single-process, no swarm)
-- [ ] `tests/orchestrator/test_orchestrator.py` — integration test with fixture repo
+- [ ] `research/research_agent.py` — entry point
+- [ ] `web_search.py` — search with query generation from classification
+- [ ] `github_search.py` — GitHub API (public, unauthenticated)
+- [ ] `reference_filter.py` — allowlisted domain filtering
+- [ ] `peer_analyzer.py` — extracts patterns from peer READMEs
+- [ ] `literature_search.py` — arxiv, book catalogs
+- [ ] `custom_kb_builder.py` — synthesizes concept files from literature
+- [ ] Self-improvement mode: detects when < 3 peers found and triggers custom KB generation
+- [ ] `research/config.yaml` — provider, timeouts, allowed domains
+- [ ] `tests/research/test_research_agent.py` — mock web responses, validate report structure
+- [ ] Research output schema defined in TRD §3.5
 
-**Exit condition:** `./run.sh audit ../test-fixture-repo --mode single` produces three reports plus a stub swarm report.
+**Exit condition:** Running research on a well-known project type (e.g., Python RAG) finds ≥ 5 similar projects and produces a valid `00-research-report.md`. Offline mode degrades gracefully.
 
 ---
 
-## Phase 7 — General Agent (A-99: Stub Validator)
+## Phase 8 — General Agent (A-99: Stub Validator)
 
 **Definition of Done:**
-- [ ] `swarm/agents/general_agent/prompt.md` — single prompt template for all concepts
-- [ ] `swarm/agents/general_agent/adapter.py` — CLI invocation shim (Claude Code, Ollama)
-- [ ] `swarm/agents/general_agent/scope.yaml` — owns all concepts (A-99)
-- [ ] Output validated against `schema-decision.json`
-- [ ] `tests/agents/test_general_agent.py` — mocks CLI, validates JSON output
+- [ ] `swarm/agents/general_agent/` — prompt, scope.yaml, adapter.py
 - [ ] Full end-to-end test on a fixture repo: full audit produces ≥ 80% concept coverage
 
-**Purpose:** Validate the single-agent path before introducing the swarm. Ensures the prompt, schema, and renderer all work end-to-end.
+---
 
-**Exit condition:** Running full audit on a 500-LOC test fixture with A-99 agent produces valid `decisions.json` with ≥ 80% coverage.
+## Phase 9 — Swarm Agent Implementations (A-01 through A-20)
+
+**Definition of Done:**
+- [ ] Each of the 20 agents has: `prompt.md`, `scope.yaml`, `adapter.py`
+- [ ] Each prompt is specialized for its domain
+- [ ] `swarm/orchestrator.py` reads `classification.json` to build dispatch set
+- [ ] Merger implements: deduplication, confidence-based conflict resolution, redirect handling
+- [ ] `tests/swarm/test_orchestrator.py` — validates dynamic dispatch from mock classification
+- [ ] `tests/swarm/test_merger.py` — merger is deterministic
+- [ ] `tests/swarm/test_redirects.py` — validates redirect discovery
+
+**Exit condition:** Running audit on a multi-domain fixture (backend + AI + frontend) produces valid dispatch set of 5-7 agents, with `00-research-report.md`, `01-swarm-report.md`, and the three content reports.
 
 ---
 
-## Phase 8 — Swarm Agent Implementations (A-01 through A-10)
+## Phase 10 — Renderer with Research + Swarm Reports
 
 **Definition of Done:**
-- [ ] Each of the 10 agents has: `prompt.md`, `scope.yaml`, `adapter.py`
-- [ ] Each agent prompt is specialized for its domain (e.g., A-03 knows billing patterns, token counts, invoice flows)
-- [ ] `swarm/orchestrator.py` implements fan-out with bounded concurrency
-- [ ] All 10 dispatch strategies work: `concurrent-all`, `priority`, `round-robin`
-- [ ] `swarm/merger.py` implements: deduplication, confidence-based conflict resolution, redirect handling
-- [ ] `tests/swarm/test_merger.py` — merger is deterministic for same inputs across 5 runs
-- [ ] `tests/swarm/test_orchestrator.py` — mocks subprocess dispatch, validates agent lifecycle
-- [ ] `tests/swarm/test_redirects.py` — validates redirect discovery and re-routing
-
-**Exit condition:** Running `make audit TARGET=../test-fixture` with all 10 agents enabled produces a valid `decisions.json` with ≥ 70% concept coverage and a valid `00-swarm-report.md`.
-
----
-
-## Phase 9 — Renderer with Swarm Report
-
-**Definition of Done:**
+- [ ] `renderer/render_research_report.py` + `research_report.md.j2`
 - [ ] `renderer/render_swarm_report.py` + `swarm_report.md.j2`
-- [ ] Swarm report includes: agent table, findings per agent, redirects, coverage map, errors/warnings
-- [ ] Agent order in swarm report is deterministic (sorted by agent_id)
-- [ ] Byte-identical output for identical `decisions.json` + agent outputs
-- [ ] `tests/renderer/test_renderer.py` — snapshot test of all 4 report files (including swarm report)
-- [ ] `tests/renderer/test_swarm_report.py` — validates agent table formatting, coverage map rendering
+- [ ] `renderer/render_inventory.py`, `render_gaps.py`, `render_misconfigurations.py`
+- [ ] Swarm report includes: dispatched agents, skipped agents with reasons, redirects, coverage map
+- [ ] Research report includes: classification, peer projects, patterns, self-improvement notes
+- [ ] All reports byte-identical for identical inputs
+- [ ] `tests/renderer/` — snapshot tests for all 5 report files
 
-**Exit condition:** Running renderer on a known state produces byte-identical `00-swarm-report.md` across 5 consecutive runs.
+**Exit condition:** Running renderer produces byte-identical reports across 5 consecutive runs.
 
 ---
 
-## Phase 10 — Integration, Packaging, GitHub Release
+## Phase 11 — Integration, Packaging, GitHub Release
 
 **Definition of Done:**
-- [ ] End-to-end test: full swarm audit on a realistic fixture repo (≥ 5k LOC, mixed Python + TypeScript)
-- [ ] `pyproject.toml` with entry-points: `pip install sdat` works
+- [ ] End-to-end test: full swarm audit on a realistic fixture repo (≥ 5k LOC, multi-language)
+- [ ] `pyproject.toml` with entry-points
 - [ ] `Dockerfile` for Ollama-based local audit
-- [ ] GitHub Release v0.1.0 with release notes and a usage GIF
-- [ ] `.gitignore` updated: `.sdat-cache/`, `.env*`, `__pycache__`, `*.pyc`, `dist/`, `build/`, `*.swp`
+- [ ] GitHub Release v0.1.0
 - [ ] `CHANGELOG.md` started
-- [ ] `docs/audit/` sample reports committed to the repo as examples
-- [ ] `SECURITY.md` §7 checklist completed for all implemented phases
+- [ ] Sample reports committed
+- [ ] `SECURITY.md` §7 checklist completed
 
-**Exit condition:** A user can clone the repo, run `pip install . && make audit TARGET=../my-project`, and read four reports in `docs/audit/`.
-
----
-
-## Phase 11 — Community Knowledge Base
-
-**Definition of Done:**
-- [ ] `concepts/` split into a separate repo (or stays as a subdirectory with CONTRIBUTING.md)
-- [ ] `concepts/CONTRIBUTING.md` explains: concept file schema, agent ownership rules, review criteria
-- [ ] CI validates all concept files against schema on PR
-- [ ] `make rebuild-kb-index` auto-assigns `A-99: General` if `owning_agent` is missing (soft migration)
-- [ ] Version sync: SDAT reads `concepts/VERSION` and warns if incompatible
-
-**Exit condition:** An external contributor adds a new concept file with `owning_agent: A-03`, PR is merged, concept appears in the next A-03 agent run.
+**Exit condition:** A user can clone, install, run `make audit TARGET=../my-project`, and read 5 reports.
 
 ---
 
-## Phase 12 — Diff-Against-Prior & CI Integration
+## Phase 12 — Community Knowledge Base
 
 **Definition of Done:**
-- [ ] `docs/audit/runs/<timestamp>/` stores historical runs (including per-agent outputs)
-- [ ] `make audit-diff <run-a> <run-b>` produces diff report (new findings, resolved, priority changes, agent-level diff)
-- [ ] GitHub Actions: `.github/workflows/system-design-audit.yml` runs on PRs
-- [ ] CI comments findings on the PR via swarm report summary
-- [ ] Opt-in via `.sdat/config.yaml` in host repo: `ci: {enabled: true, fail_on: critical}`
-- [ ] CI clearly shows which agent produced each finding
+- [ ] `concepts/CONTRIBUTING.md` — concept file schema, agent ownership rules, review criteria
+- [ ] CI validates concept files against schema on PR
+- [ ] Community can submit agents (A-21+)
 
-**Exit condition:** A PR introducing a `critical` misconfiguration fails CI with a comment: "A-03 (Billing & Tokenization) found 1 critical misconfiguration in `src/webhooks/stripe.py:33-51`."
+**Exit condition:** External contributor adds a new concept + agent registration, PR merged, appears in next run.
 
 ---
 
-## Phase 13 — Additional Agent Specializations (Expansion)
+## Phase 13 — Diff-Against-Prior & CI Integration
 
 **Definition of Done:**
-- [ ] Community-contributed agents beyond the core 10 (e.g., `A-11: GraphQL Agent`, `A-12: WebSocket Agent`, `A-13: Search Agent`)
-- [ ] Agent manifest: `swarm/agents/MANIFEST.yaml` listing all available agents
+- [ ] Historical runs stored in `docs/audit/runs/<timestamp>/`
+- [ ] `make audit-diff` produces diff report
+- [ ] GitHub Actions workflow runs on PRs
+- [ ] CI comments findings on the PR
+
+---
+
+## Phase 14 — Additional Agent Specializations & Domain Expansion
+
+**Definition of Done:**
+- [ ] `swarm/agents/MANIFEST.yaml` listing all 20+ available agents
 - [ ] `config.yaml` can opt-in to extra agents without code changes
-- [ ] Tests pass for all contributed agents
+- [ ] Community can add agents at `swarm/agents/<custom-agent>/` with standard structure
+- [ ] Research Agent recognizes new categories from KB and suggests new agents
 
-**Exit condition:** A user enables A-11 in `config.yaml` and the agent participates in the next audit without touching any Python code.
+**Exit condition:** A user enables A-21 (custom) in config and it participates without touching Python code.
 
 ---
 
@@ -221,16 +213,17 @@ The roadmap reflects the **swarm architecture** (TRD §2.3). Phases 0-6 build th
 | Phase | Name | Status | Hard Dependencies |
 |-------|------|--------|-------------------|
 | 0 | Repository Scaffolding | 🔵 Planned | — |
-| 1 | KB Foundation | 🔵 Planned | Phase 0 |
+| 1 | KB Foundation (24 categories, owning_agent) | 🔵 Planned | Phase 0 |
 | 2 | Python Scanner | 🔵 Planned | Phase 1 |
 | 3 | TS/Node Scanner | 🔵 Planned | Phase 1 |
-| 4 | Go/PHP/Java/Ruby Scanners | 🔵 Planned | Phase 1 |
-| 5 | Frontend Scanners | 🔵 Planned | Phase 1 |
-| 6 | Orchestrator & CLI (stub mode) | 🔵 Planned | Phase 2-5 |
-| 7 | General Agent A-99 (validator) | 🔵 Planned | Phase 1, 6 |
-| 8 | Swarm Agents A-01 through A-10 | 🔵 Planned | Phase 7 |
-| 9 | Renderer + Swarm Report | 🔵 Planned | Phase 1, 6, 8 |
-| 10 | Integration, Packaging & Release | 🔵 Planned | Phase 6-9 |
-| 11 | Community Knowledge Base | 🟡 Partial (taxonomy done) | Phase 10 |
-| 12 | Diff-Against-Prior & CI | 🔵 Planned | Phase 6, 9, 10 |
-| 13 | Additional Agent Specializations | 🔵 Planned | Phase 8, 11 |
+| 4 | Go/Rust/C/C++/PHP/Java/Ruby/Swift/Dart Scanners | 🔵 Planned | Phase 1 |
+| 5 | Frontend Framework Scanners | 🔵 Planned | Phase 1 |
+| 6 | Classifier | 🔵 Planned | Phase 2-5 |
+| 7 | Research Agent | 🔵 Planned | Phase 6 |
+| 8 | General Agent A-99 | 🔵 Planned | Phase 1 |
+| 9 | Swarm Agents A-01 through A-20 | 🔵 Planned | Phase 6, 8 |
+| 10 | Renderer (5 reports) | 🔵 Planned | Phase 1, 6, 9 |
+| 11 | Integration & Release | 🔵 Planned | Phase 6-10 |
+| 12 | Community Knowledge Base | 🟡 Partial | Phase 11 |
+| 13 | Diff & CI Integration | 🔵 Planned | Phase 10 |
+| 14 | Agent & Domain Expansion | 🔵 Planned | Phase 9, 12 |

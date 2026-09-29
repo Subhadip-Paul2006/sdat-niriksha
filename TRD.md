@@ -1,6 +1,6 @@
 # Technical Requirements Document — System Design Audit Tool (SDAT)
 
-**Status:** 🔵 Planned (Phase 0 / 1) — v0.2.0 architecture specification (Swarm Edition)
+**Status:** 🔵 Planned (Phase 0 / 1) — v0.3.0 architecture specification (Swarm + Research Edition)
 **Owner:** Subhadip Paul
 **Last updated:** 2026-09-30
 
@@ -8,627 +8,742 @@ This document defines HOW SDAT achieves the requirements specified in `PRD.md`. 
 
 ---
 
-## 1. System Topology — Swarm Architecture
+## 1. System Topology — Five-Layer Pipeline
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        Host Repository (target)                     │
-│                                                                     │
-│   ┌────────────────────────────────────────────────────────────┐    │
-│   │                  .system-design-tool/  (submodule)         │    │
-│   │                                                            │    │
-│   │   ┌──────────────┐                                         │    │
-│   │   │  Knowledge   │ ◄──── shared by all agents              │    │
-│   │   │  Base (KB)   │                                         │    │
-│   │   └──────▲───────┘                                         │    │
-│   │          │                                                  │    │
-│   │   ┌──────┴───────┐     ┌──────────────────────────┐       │    │
-│   │   │  Scanners    │────►│  signals.json (shared)   │       │    │
-│   │   └──────────────┘     └────────────┬─────────────┘       │    │
-│   │                                     │                      │    │
-│   │                            ┌────────▼─────────┐            │    │
-│   │                            │   Orchestrator    │            │    │
-│   │                            │   (fan-out/fan-in)│            │    │
-│   │                            └────────┬─────────┘            │    │
-│   │                                     │                      │    │
-│   │          ┌──────────┬───────────┬───┴────┬──────────┐      │    │
-│   │          ▼          ▼           ▼        ▼          ▼      │    │
-│   │    ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────┐  │    │
-│   │    │  API    │ │ Billing │ │  Auth   │ │ Data    │ │ ... │  │    │
-│   │    │  Agent  │ │ Agent   │ │  Agent  │ │ Agent   │ │     │  │    │
-│   │    └────┬────┘ └────┬────┘ └────┬────┘ └────┬────┘ └──┬──┘  │    │
-│   │         │           │           │           │         │     │    │
-│   │         ▼           ▼           ▼           ▼         ▼     │    │
-│   │       decisions/<agent>.json  (one per agent, 10 agents)    │    │
-│   │                                     │                      │    │
-│   │                            ┌────────▼─────────┐            │    │
-│   │                            │     Merger       │            │    │
-│   │                            │ (dedupe + rank)  │            │    │
-│   │                            └────────┬─────────┘            │    │
-│   │                                     │                      │    │
-│   │                            ┌────────▼─────────┐            │    │
-│   │                            │ decisions.json   │            │    │
-│   │                            │ + swarm-report   │            │    │
-│   │                            └────────┬─────────┘            │    │
-│   │                                     │                      │    │
-│   │                            ┌────────▼─────────┐            │    │
-│   │                            │    Renderer      │            │    │
-│   │                            └────────┬─────────┘            │    │
-│   │                                     │                      │    │
-│   └─────────────────────────────────────┼──────────────────────┘    │
-│                                         │                            │
-│   ┌─────────────────────────────────────▼──────────────────────┐    │
-│   │                    docs/audit/                              │    │
-│   │   01-inventory.md   02-gaps.md   03-misconfigurations.md    │    │
-│   │   00-swarm-report.md  (transparency: who did what)          │    │
-│   └────────────────────────────────────────────────────────────┘    │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│                         Host Repository (target)                        │
+│                                                                         │
+│   ┌───────────────────────────────────────────────────────────────┐    │
+│   │                  .system-design-tool/  (submodule)           │    │
+│   │                                                               │    │
+│   │   ┌──────────────┐                                            │    │
+│   │   │  Knowledge   │ ◄─── shared by classifier + agents         │    │
+│   │   │  Base (KB)   │                                            │    │
+│   │   └──────▲───────┘                                            │    │
+│   │          │                                                     │    │
+│   │   ┌──────┴───────┐                                            │    │
+│   │   │  Scanners    │                                            │    │
+│   │   │  (L1.5)      │                                            │    │
+│   │   └──────┬───────┘                                            │    │
+│   │          │                                                     │    │
+│   │   ┌──────▼───────┐                                            │    │
+│   │   │  Classifier  │──► project-classification.json             │    │
+│   │   │  (L2.0)      │                                            │    │
+│   │   └──────┬───────┘                                            │    │
+│   │          │                                                     │    │
+│   │   ┌──────▼───────┐                                            │    │
+│   │   │  Research    │──► 00-research-report.md                   │    │
+│   │   │  Agent       │    + .sdat-cache/research/custom-kb/       │    │
+│   │   │  (L2.5)      │                                            │    │
+│   │   └──────┬───────┘                                            │    │
+│   │          │                                                     │    │
+│   │          ▼                                                     │    │
+│   │   ┌──────────────┐     ┌──────────────────────────────┐       │    │
+│   │   │ Orchestrator │────►│ Dynamic Agent Selection      │       │    │
+│   │   │  (L3.0)      │     │ (from classification)        │       │    │
+│   │   └──────┬───────┘     └──────────────────────────────┘       │    │
+│   │          │                                                     │    │
+│   │          ▼                                                     │    │
+│   │   ┌────────────────────────────────────────────┐               │    │
+│   │   │     Swarm (subset of 20 agents)            │               │    │
+│   │   │     + A-99: General                        │               │    │
+│   │   └────────────────────┬───────────────────────┘               │    │
+│   │                        │                                       │    │
+│   │                        ▼                                       │    │
+│   │                 ┌──────────────┐                                │    │
+│   │                 │   Merger     │ ──► unified decisions.json     │    │
+│   │                 └──────┬───────┘                                │    │
+│   │                        │                                       │    │
+│   │                        ▼                                       │    │
+│   │                 ┌──────────────┐                                │    │
+│   │                 │   Renderer   │ ──► docs/audit/*.md            │    │
+│   │                 └──────────────┘                                │    │
+│   │                                                               │    │
+│   └───────────────────────────────────────────────────────────────┘    │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Key change from single-agent design:** the AI Auditor layer is replaced by a **swarm of domain-specialized agents** that run in parallel, each producing its own decision file. A deterministic merger combines them, and a transparency report lists which agents ran and what they produced.
+**Five logical layers:**
+
+| Layer | Name | Deterministic | Uses LLM |
+|-------|------|---------------|----------|
+| L1 | Knowledge Base | ✅ | No |
+| L1.5 | Language Scanners | ✅ | No |
+| L2.0 | Classifier | Partial (heuristic) | Optional (refinement) |
+| L2.5 | Research Agent | ❌ | Yes (web + reasoning) |
+| L3.0 | Orchestrator + Swarm | ❌ | Yes (agents only) |
+| L4 | Merger + Renderer | ✅ | No |
 
 ---
 
-## 2. The Swarm
+## 2. Project Classifier
 
-### 2.1 Design Principle
+### 2.1 Purpose
 
-**Domain decomposition, not random parallelism.** Each agent owns a *non-overlapping* slice of the system-design surface area. Two agents MUST NOT independently evaluate the same concept — that creates race conditions in priority assignment and makes findings non-deterministic.
+Determine what kind of project this is. Output drives agent selection.
 
-The decomposition mirrors how a senior architect mentally audits a system: by *subsystem*, not by *concept*.
+### 2.2 Classifier Inputs
 
-### 2.2 Agent Roster (v0.1.0)
+1. **Manifest files**: `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`, `composer.json`, `Podfile`, `pubspec.yaml`, `Gemfile`, `pom.xml`, `build.gradle`, `Makefile`, `CMakeLists.txt`, `*.gemspec`, `setup.py`
+2. **Directory structure**: `ios/`, `android/`, `firmware/`, `kernel/`, `contracts/`, `models/`, `agents/`, `plugins/`, `cli/`, `cmd/`, `src-tauri/`, `flow/`, etc.
+3. **File extensions**: ratios of `.py` to `.rs` to `.swift`, presence of `.sol`, `.vy`, `.cu`, etc.
+4. **Sample file contents**: top 5 most-recently-modified files per category directory (snippet analysis)
+5. **README / docs**: first 100 lines, tag extraction
+6. **CI/CD configs**: `.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`
 
-| ID | Name | Owns | Concept IDs (examples) |
-|----|------|------|------------------------|
-| A-01 | **API Surface Agent** | HTTP endpoints, REST/GraphQL contracts, versioning, pagination, idempotency | `api-design.*`, `reliability.idempotency`, `reliability.rate-limiting` |
-| A-02 | **Authentication & Authorization Agent** | AuthN, AuthZ, sessions, JWT, OAuth, RBAC, CORS | `security.authentication`, `security.authorization`, `security.cors`, `security.csrf` |
-| A-03 | **Billing & Tokenization Agent** | Pricing logic, quota enforcement, metered usage, token counting, invoice generation, payment webhooks | `billing.metering`, `billing.tokenization`, `billing.invoice-generation`, `billing.payment-webhook-idempotency` |
-| A-04 | **Data Layer Agent** | Schemas, migrations, ORMs, connection pooling, transactions, query patterns, N+1 detection | `data-management.*`, `data.query-optimization`, `data.migrations` |
-| A-05 | **Caching & Performance Agent** | Redis/Memcached, CDN, HTTP cache headers, ETag, in-memory caches, pagination cursors | `caching.*`, `performance.pagination` |
-| A-06 | **Reliability Agent** | Retries, circuit breakers, bulkheads, graceful shutdown, health checks, chaos engineering | `reliability.*` |
-| A-07 | **Observability Agent** | Structured logging, metrics, tracing, error tracking, audit logs | `observability.*` |
-| A-08 | **Async & Messaging Agent** | Message queues, pub/sub, event buses, webhook handlers, background workers, schedulers | `messaging.*`, `async.*` |
-| A-09 | **Infrastructure & Deployment Agent** | Dockerfiles, k8s manifests, CI/CD, secrets management, health/readiness probes, graceful k8s shutdown | `container-orchestration.*`, `ci-cd.*`, `infrastructure.secrets-management` |
-| A-10 | **AI/LLM Integration Agent** | Prompt templates, model serving, embedding pipelines, RAG, vector DBs, token-budget enforcement, output validation | `nlp.*`, `transformers-ai.*`, `ml-infrastructure.*` |
-
-**Why these ten?** They map cleanly to how production systems are sliced for incident response (the "on-call rotation" mental model). They also align with the most common system-design interview categories.
-
-### 2.3 Agent Contract
-
-Every agent is a small CLI invocation with a deterministic contract. Each agent receives:
+### 2.3 Classification Logic
 
 ```
-inputs/<agent-id>/
-├── signals.json          # full signal set (agent filters internally)
-├── repo-summary.txt      # 1-2K token context built by orchestrator
-├── kb-slice/             # only the concept files this agent owns
-│   ├── <concept-id>.md
-│   └── ...
-├── scope.yaml            # agent's declared concepts + boundary rules
-└── prompt-<agent-id>.md  # agent-specific prompt template
+classify(target):
+    signals = collect_signals(target)       # fast, sampled
+    heuristic_scores = apply_heuristics(signals)   # deterministic rules
+    if config.classifier.use_llm_refinement:
+        refined = llm_refine(signals, heuristic_scores)  # optional LLM pass
+        return merge(heuristic_scores, refined)
+    else:
+        return heuristic_scores
 ```
 
-And produces:
-
-```
-outputs/<agent-id>/
-├── decisions.json        # strict schema (see §4)
-├── coverage.json         # which concepts it evaluated, with status
-└── trace.log             # which files it read, which KB entries it consulted
-```
-
-The agent is **free to read any file in the target repo** (read-only), but **MUST only emit decisions for concepts listed in its `scope.yaml`**. If an agent finds evidence of an out-of-scope concept, it records a "redirect" in `coverage.json` for the orchestrator to re-dispatch.
-
-### 2.4 Decision Schema (per agent)
+### 2.4 Classifier Output Schema
 
 ```json
 {
-  "agent_id": "A-03",
-  "agent_name": "Billing & Tokenization Agent",
-  "kb_version": "1.4.2",
-  "scanned_at": "2026-09-30T14:22:01Z",
-  "duration_seconds": 47.2,
-  "decisions": [
-    {
-      "concept_id": "billing.metering",
-      "status": "implemented",
-      "priority": "n/a",
-      "confidence": 0.94,
-      "evidence": [
-        {
-          "file_path": "src/billing/meter.py",
-          "line_range": [12, 28],
-          "snippet": "class Meter:\n  def record(self, tenant_id, units):\n    self.redis.incrby(f'usage:{tenant_id}:{hour}', units)"
-        }
-      ],
-      "recommendation": ""
-    },
-    {
-      "concept_id": "billing.tokenization",
-      "status": "missing",
-      "priority": "high",
-      "confidence": 0.91,
-      "evidence": [],
-      "recommendation": "Add a tokenization layer that maps raw card numbers to network tokens before persistence. Consider integrating with the payment processor's tokenization SDK (Stripe Elements, Braintree, Adyen) to avoid storing raw PAN data."
-    },
-    {
-      "concept_id": "billing.payment-webhook-idempotency",
-      "status": "misconfigured",
-      "priority": "critical",
-      "confidence": 0.97,
-      "evidence": [
-        {
-          "file_path": "src/webhooks/stripe.py",
-          "line_range": [33, 51],
-          "snippet": "def handle(event):\n  db.events.insert(event)  # no event_id dedup\n  db.charges.update(...)"
-        }
-      ],
-      "recommendation": "Webhook handlers must check event idempotency by storing Stripe's event.id and short-circuiting on duplicate delivery. Use a unique index on (event_id) and handle IntegrityError as a success."
-    }
-  ],
-  "redirects": [
-    {
-      "to_agent": "A-02",
-      "concept_id": "security.csrf",
-      "reason": "CSRF token validation found in /api/billing/* endpoints but out of A-03 scope"
-    }
-  ],
-  "agent_metadata": {
-    "files_read": 17,
-    "kb_concepts_consulted": 8,
-    "out_of_scope_findings": 3
-  }
+  "schema_version": "1.0.0",
+  "target_root": "/abs/path/to/target",
+  "classified_at": "2026-09-30T14:22:01Z",
+  "primary": ["backend-web", "ai-ml"],
+  "secondary": ["rag-langchain"],
+  "confidence": {
+    "backend-web": 0.94,
+    "ai-ml": 0.87,
+    "rag-langchain": 0.71,
+    "cli-tools": 0.18
+  },
+  "languages_detected": ["python", "typescript"],
+  "frameworks_detected": ["fastapi", "react", "langchain", "chromadb"],
+  "manifest_files_analyzed": ["package.json", "pyproject.toml"],
+  "directory_signals": {
+    "ios/": false,
+    "android/": false,
+    "contracts/": false,
+    "kernel/": false,
+    "models/": true,
+    "agents/": false
+  },
+  "recommended_agents": ["A-01", "A-04", "A-10", "A-03", "A-06", "A-07"],
+  "skipped_agents": ["A-08", "A-11", "A-14", "A-15"],
+  "skip_reasons": {
+    "A-08": "No async messaging detected (no Celery, no Kafka, no RabbitMQ imports)",
+    "A-14": "No mobile directory or mobile manifest files detected"
+  },
+  "reasoning": "FastAPI backend with LangChain RAG pipeline. ML models in models/. No async messaging layer detected. Confidence in cli-tools is low because no cli/ directory or entry-point script found."
 }
 ```
 
-### 2.5 Why "Redirects" Matter
+### 2.5 Classification Heuristics (Deterministic)
 
-When an agent finds evidence of a concept outside its scope, it does NOT silently ignore it or, worse, emit a decision for it. It records a redirect. The orchestrator then re-dispatches that concept to the correct agent — but only if the correct agent has spare capacity or in a second pass.
+| Signal | Boosts |
+|--------|--------|
+| `models/` directory, `.pkl`/`.pt`/`.h5` files | `ml`, `personal-llm`, `transformers` |
+| `contracts/` directory, `.sol` files, `hardhat.config.*` | `blockchain-web3` |
+| `ios/` + `.swift` files | `mobile-android-ios` |
+| `android/` + Kotlin + `AndroidManifest.xml` | `mobile-android-ios` |
+| `pubspec.yaml` + `.dart` files | `mobile-android-ios` (Flutter variant) |
+| `kernel/`, `drivers/`, `.ko` files | `os-building` |
+| `firmware/`, `embedded/`, GPIO imports | `hardware-iot` |
+| `Routers/`, `socket.*` usage, raw TCP/UDP | `networking` |
+| `cmd/`, `cli/`, Click/Typer/Clap imports | `cli-tools` |
+| Telegram/Discord/Slack bot SDK imports | `bots` |
+| `.github/workflows/` with action steps | `workflow-automation` |
+| LangChain / LlamaIndex imports, `vectorstore/` | `rag-langchain` |
+| Multiple `agent.py` files, `tools.py`, A2A protocols | `multi-agent-orchestrator` |
+| Pentest frameworks (Metasploit modules, Burp extensions) | `cybersecurity`, `hacking-tools` |
+| React/Vue/Svelte/Angular + Vite/webpack | `frontend-web` |
+| FastAPI/Express/NestJS/Gin/Actix + SQL/NoSQL | `backend-web` |
+| SQL query files, migration scripts, custom storage engines | `database-projects` |
+| PyTorch torchvision / YOLO / OpenCV imports | `computer-vision` |
+| PyTorch Geometric / DGL imports | `graph-neural-networks` |
+| LSTM/GRU/RNN explicit layer imports | `sequential-models` |
 
-This prevents the worst failure mode of multi-agent systems: **silent scope creep**, where two agents both think they own a concept and emit conflicting priorities.
+### 2.6 Dynamic Agent Selection
 
-### 2.6 Concurrency Model
-
-Agents run as **subprocess CLI invocations** orchestrated by a single Python process. Concurrency is controlled by:
+The classifier output maps to agents:
 
 ```yaml
-# config.yaml
-swarm:
-  max_concurrent_agents: 4        # bounded parallelism (don't melt the laptop)
-  per_agent_timeout_seconds: 600   # hard wall-clock per agent
-  total_timeout_seconds: 1800     # overall run budget
-  dispatch_strategy: priority      # or: round-robin | concurrent-all
+# config/swarm_agent_map.yaml
+agent_map:
+  backend-web: [A-01, A-02, A-04, A-05]
+  frontend-web: [A-01, A-02]
+  cli-tools: [A-01]
+  networking: [A-06, A-07, A-08]
+  cybersecurity: [A-02, A-16]
+  blockchain-web3: [A-02, A-15, A-16]
+  hardware-iot: [A-09, A-17]
+  ml: [A-04, A-10]
+  nlp: [A-10]
+  computer-vision: [A-11]
+  graph-neural-networks: [A-12]
+  sequential-models: [A-13]
+  transformers: [A-10]
+  rag-langchain: [A-03, A-04, A-10]
+  workflow-automation: [A-08]
+  plugins: [A-01]
+  packages-libraries: [A-01]
+  personal-llm: [A-03, A-10]
+  multi-agent-orchestrator: [A-08, A-10]
+  bots: [A-02, A-18, A-08]
+  hacking-tools: [A-16]
+  mobile-android-ios: [A-14]
+  database-projects: [A-04, A-19]
+  agentic-automation: [A-08, A-20]
+  os-building: [A-09, A-17]
+
+# Always-on agents regardless of classification:
+always_on: [A-06, A-07]
 ```
 
-**Dispatch strategies:**
-- `concurrent-all` (default): all agents start in parallel, bounded by `max_concurrent_agents`
-- `priority`: agents with critical-scope concepts (e.g., Billing, Auth) start first
-- `round-robin`: agents start in a fixed rotation (deterministic for testing)
+The orchestrator computes the dispatch set:
 
-### 2.7 The Transparency Report (`00-swarm-report.md`)
+```python
+dispatch_set = set(swarm_config.always_on)
+for category in classification.primary + classification.secondary:
+    dispatch_set.update(agent_map[category])
+dispatch_set -= set(swarm_config.skip_agents)
+dispatch_set |= set(swarm_config.force_agents)
+```
 
-This is the user-facing document that answers "who did the work?". It is rendered before the three audit reports and is the file the user reads first to understand the run.
+---
+
+## 3. Research Agent
+
+### 3.1 Purpose
+
+Before the audit, gather external context: similar projects, best practices, books/articles. Produce a research report that the user reads FIRST.
+
+### 3.2 Research Pipeline
+
+```
+1. Take classification output
+2. Generate search queries:
+   - "{language} {primary_category} production architecture"
+   - "{language} {primary_category} best practices system design"
+   - "{framework} {secondary_category} example projects github"
+   - "top open source {primary_category} projects 2026"
+   - "{primary_category} system design book"
+3. Execute searches via web_fetch / web_search
+4. Filter: only trusted domains (GitHub, arxiv.org, official docs, recognized publishers)
+5. Extract: project name, language, framework, architecture highlights, system-design patterns used
+6. Cluster results; deduplicate
+7. Compare target's signal set vs. peer's signal set → identify gaps
+8. Render research report
+```
+
+### 3.3 Research Agent Inputs
+
+```
+research/inputs/
+├── classification.json          # from L2.0
+├── signals-light.json           # from L1.5 (sampled)
+├── target-summary.md            # 1-page auto-generated summary
+└── search-strategy.yaml         # query templates
+```
+
+### 3.4 Research Agent Outputs
+
+```
+research/outputs/
+├── similar-projects.json        # GitHub repos found, ranked by relevance
+├── references.json              # Books, articles, docs
+├── peer-patterns.json           # Patterns extracted from peers
+├── custom-kb-slice/             # If no peers found: custom knowledge base slice
+│   ├── concepts/
+│   └── INDEX.yaml
+└── research-report.json         # Structured form of 00-research-report.md
+```
+
+### 3.5 Research Report (`00-research-report.md`)
 
 ```markdown
-# System Design Audit — Swarm Report
+# System Design Research Report
 
-**Run ID:** 2026-09-30T14:22:01Z
-**SDAT Version:** 0.1.0
-**Knowledge Base Version:** 1.4.2
 **Target:** `/abs/path/to/target`
-**Git HEAD:** `abc1234`
-**Auditor Provider:** claude-code (model: sonnet-4.5)
-**Total Duration:** 187.3s
+**Classification:** backend-web + rag-langchain (confidence: 0.94, 0.71)
+**Languages:** Python, TypeScript
+**Frameworks:** FastAPI, React, LangChain, ChromaDB
+**Generated:** 2026-09-30T14:22:01Z
 
 ---
 
-## Agents That Ran
+## Similar Projects Found
 
-| Agent | Name | Concepts Owned | Concepts Evaluated | Decisions | Duration |
-|-------|------|----------------|--------------------|-----------|----------|
-| A-01 | API Surface | 12 | 11 | 11 | 14.2s |
-| A-02 | AuthN & AuthZ | 9 | 9 | 9 | 11.8s |
-| A-03 | Billing & Tokenization | 8 | 7 | 7 | 18.5s |
-| ... | ... | ... | ... | ... | ... |
+7 open-source projects with similar profile:
 
-**Total agents:** 10
-**Total concepts evaluated:** 87 / 127
-**Concepts skipped:** 40 (no relevant signals — see Coverage Map)
+| Project | Stars | Language | Framework | Key Patterns |
+|---------|-------|----------|-----------|--------------|
+| langchain-ai/langchain | 95k | Python | LangChain | RAG, vector stores, agent loops |
+| run-llama/llama_index | 35k | Python | LlamaIndex | RAG, indexing, retrieval |
+| ... | ... | ... | ... | ... |
 
----
-
-## Findings Per Agent
-
-### A-01 — API Surface Agent
-- Implemented: 4
-- Missing: 5
-- Misconfigured: 2
-- [View findings in 01-inventory.md, 02-gaps.md, 03-misconfigurations.md]
-
-### A-02 — AuthN & AuthZ Agent
-- Implemented: 3
-- Missing: 4
-- Misconfigured: 2
-- ...
-
-### A-03 — Billing & Tokenization Agent ⚠️
-- Implemented: 1
-- Missing: 3
-- Misconfigured: 3 (1 critical)
-- **This agent produced 1 critical misconfiguration. Review `03-misconfigurations.md` first.**
+(Full table with 7-10 entries)
 
 ---
 
-## Redirects (Out-of-Scope Findings)
+## Patterns Used by Peers (Missing in Your Project)
 
-3 concepts were found by the wrong agent and re-dispatched:
-
-| From | To | Concept | Reason |
-|------|-----|---------|--------|
-| A-03 | A-02 | security.csrf | Found in billing endpoints, owned by Auth |
-| A-04 | A-09 | infrastructure.secrets-management | DB credentials in env file |
-| A-06 | A-04 | data.connection-pooling | Pool exhaustion found in async paths |
+| Pattern | Used by | Missing in Target |
+|---------|---------|-------------------|
+| Streaming responses (SSE) | 5 of 7 peers | Yes — no streaming detected |
+| Prompt caching | 4 of 7 peers | Yes |
+| Reranking step | 6 of 7 peers | Yes |
+| Query rewriting | 5 of 7 peers | Yes |
+| Observability (Langfuse/LangSmith) | 6 of 7 peers | Yes — no trace collection |
 
 ---
 
-## Coverage Map
+## Books & Articles Consulted
 
-127 concepts in the knowledge base. 87 were evaluated. 40 had no relevant signals:
+- "Designing Data-Intensive Applications" by Kleppmann — relevant chapters cited
+- "LLM Engineer's Handbook" (2025)
+- LangChain official docs: https://...
+- Pinecone RAG best practices: https://...
 
-```
-✓ Evaluated        ████████████████████████████████░░░░░░░  87 / 127  (68%)
-✗ Skipped (none)   ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  40 / 127  (32%)
+---
+
+## Self-Improvement Notes
+
+Not applicable — sufficient peer references found.
+
+---
+
+## Concepts Recommended for Audit Priority
+
+Based on peer analysis, the swarm should prioritize:
+1. Streaming responses (RAG category)
+2. Prompt caching (personal-llm category)
+3. Reranking pipeline (rag-langchain)
+4. Observability integration (always-on)
+5. Query rewriting (rag-langchain)
+
+These are surfaced to the orchestrator as `priority_overrides` for the audit phase.
 ```
 
-To enable evaluation of skipped concepts, add scanners or signals in `scanners/`.
+### 3.6 Self-Improvement Mode (No References Found)
 
----
+When the Research Agent cannot find ≥ 3 similar projects (novel/emerging domain):
 
-## Errors & Warnings
-
-- A-07 (Observability): 2 files skipped due to parse error — see `.sdat-cache/2026-09-30T14:22:01Z/agents/A-07/trace.log`
-- A-10 (AI/LLM): No AI integration found in target — agent reported 0 decisions and was effectively a no-op
+```
+1. Detect: insufficient peers (count < 3 OR all peers score < relevance_threshold)
+2. Fall back to general literature:
+   - Search arxiv.org for relevant academic papers
+   - Search O'Reilly, Manning, Packt book catalogs
+   - Search conference proceedings (NeurIPS, OSDI, SOSP, VLDB, SIGCOMM)
+3. Synthesize a custom knowledge base slice:
+   - Extract patterns from literature
+   - Author concept files in the standard format
+   - Save to .sdat-cache/research/custom-kb-slice/
+4. Emit research-self-improvement.md:
+   - Lists what literature was consulted
+   - Lists custom concepts synthesized
+   - Notes confidence level (LOW/MEDIUM/HIGH)
+   - Invites user to review the custom slice
+5. Use the custom slice as the KB for the audit
 ```
 
+### 3.7 Research Agent Security
+
+The Research Agent is the **first layer that makes outbound network requests**. This expands the attack surface significantly.
+
+**Threats:**
+
+| Threat | Mitigation |
+|--------|-----------|
+| Malicious search result with  | Sanitize all fetched content; cap excerpt length; never inject into prompts without validation |
+| Phishing link in search results | Only fetch from allowlisted domains (github.com, arxiv.org, official docs) |
+| Untrusted markdown with embedded scripts | Render with sanitization; never `eval()` fetched content |
+| Network exfiltration of target code | Never include target repo content in search queries; only metadata |
+
+See SECURITY.md §3.4 for the full threat model.
+
 ---
 
-## 3. Component Architecture
+## 4. Component Architecture
 
-### 3.1 Layer 1 — Knowledge Base (unchanged)
+### 4.1 Layer 1 — Knowledge Base (extended)
 
-`concepts/` ships as plain markdown with frontmatter, versioned in `concepts/VERSION`. `INDEX.yaml` is regenerated via `make rebuild-kb-index`.
-
-The agent-aware addition: every concept file MUST declare its `owning_agent` in frontmatter:
+**`owning_agent` is now critical** — every concept MUST declare which of the 20 agents owns it.
 
 ```yaml
 ---
-id: billing.tokenization
-category: billing
-owning_agent: A-03          # NEW: which agent owns this concept
+id: blockchain-web3.gas-optimization
+category: blockchain-web3
+owning_agent: A-15            # Blockchain / Web3 Agent
 maturity: stable
-languages: [python, typescript, go, php, java]
+languages: [solidity, rust]
+tags: [gas, optimization, smart-contract]
+related: [blockchain-web3.reentrancy-guard, blockchain-web3.event-emission]
 ---
 ```
 
-The orchestrator uses `owning_agent` to build the per-agent `kb-slice/`.
+**New categories added:**
 
-### 3.2 Layer 2 — Language Scanners (unchanged)
+- `ml-*` (computer vision, GNN, sequential, transformer sub-categories)
+- `blockchain-web3-*`
+- `os-building-*`
+- `hardware-iot-*`
+- `mobile-android-ios-*`
+- `database-internals-*`
+- `agentic-automation-*`
+- `multi-agent-orchestrator-*`
+- `personal-llm-*`
+- `rag-langchain-*`
+- `hacking-tools-*`
+- `bots-*`
+- `cybersecurity-*` (now an agent domain)
 
-`scanners/` continues to produce a single `signals.json` consumed by all agents. Agents filter signals to their scope.
+### 4.2 Layer 1.5 — Language Scanners (extended)
 
-### 3.3 Layer 3 — The Swarm (NEW)
+New scanners required:
 
-**Location:** `swarm/` directory.
+```
+scanners/
+├── python_scanner.py
+├── typescript_scanner.py
+├── go_scanner.py
+├── rust_scanner.py              # NEW
+├── c_cpp_scanner.py             # NEW (combined C/C++)
+├── php_scanner.py
+├── java_scanner.py
+├── ruby_scanner.py
+├── swift_scanner.py             # NEW
+├── dart_scanner.py              # NEW (Flutter)
+├── react_scanner.py
+├── vue_scanner.py
+├── svelte_scanner.py
+└── angular_scanner.py
+```
+
+`scanners/registry.yaml` updated with the new entries.
+
+### 4.3 Layer 2.0 — Classifier
+
+**Location:** `classifier/` directory.
+
+```
+classifier/
+├── classify.py                  # entry point
+├── manifest_parser.py           # reads package.json, pyproject.toml, etc.
+├── directory_analyzer.py        # walks directory structure
+├── framework_detector.py        # regex/AST for framework markers
+├── heuristics.yaml              # deterministic rule set
+├── llm_refiner.py               # optional LLM-based refinement (off by default)
+└── output_schema.json
+```
+
+### 4.4 Layer 2.5 — Research Agent
+
+**Location:** `research/` directory.
+
+```
+research/
+├── research_agent.py            # entry point
+├── web_search.py                # uses web_search / web_fetch primitives
+├── github_search.py             # GitHub-specific search (REST API: search/repositories)
+├── reference_filter.py          # allowlist of trusted domains
+├── peer_analyzer.py             # extracts patterns from peer READMEs
+├── literature_search.py         # arxiv, book catalogs
+├── custom_kb_builder.py         # synthesizes concept files from literature
+└── research_report_renderer.py
+```
+
+The Research Agent uses the same provider adapters as the swarm, but is independently configurable:
+
+```yaml
+research:
+  provider: claude-code
+  enabled: true
+  max_search_queries: 10
+  max_peers_to_analyze: 5
+  peer_min_relevance: 0.6
+  literature_min_papers: 3
+  build_custom_kb_on_no_peers: true
+  network_timeout_seconds: 30
+  trusted_domains_only: true
+  allowed_domains:
+    - github.com
+    - raw.githubusercontent.com
+    - arxiv.org
+    - openreview.net
+    - langchain.com
+    - python.org
+    - rust-lang.org
+    - nodejs.org
+    - kubernetes.io
+    - docker.com
+    - soliditylang.org
+```
+
+### 4.5 Layer 3.0 — Orchestrator + Swarm
+
+**Location:** `swarm/` directory (unchanged, but dispatch logic now reads classifier output).
 
 ```
 swarm/
-├── orchestrator.py                 # fan-out/fan-in coordinator
-├── merger.py                       # deterministic dedupe + priority resolution
+├── orchestrator.py              # now reads classification.json to build dispatch set
+├── merger.py
 ├── agents/
-│   ├── api_surface_agent/
-│   │   ├── prompt.md
-│   │   ├── scope.yaml              # declared concepts
-│   │   └── adapter.py              # CLI invocation shim
-│   ├── billing_tokenization_agent/
-│   │   ├── prompt.md
-│   │   ├── scope.yaml
-│   │   └── adapter.py
-│   └── ... (10 agents total)
+│   ├── api_surface_agent/         # A-01
+│   ├── auth_agent/                # A-02
+│   ├── billing_agent/             # A-03
+│   ├── data_layer_agent/          # A-04
+│   ├── caching_agent/             # A-05
+│   ├── reliability_agent/         # A-06
+│   ├── observability_agent/       # A-07
+│   ├── async_messaging_agent/     # A-08
+│   ├── infrastructure_agent/      # A-09
+│   ├── ai_llm_agent/              # A-10
+│   ├── computer_vision_agent/     # A-11 (NEW)
+│   ├── gnn_agent/                 # A-12 (NEW)
+│   ├── sequential_agent/          # A-13 (NEW)
+│   ├── mobile_agent/              # A-14 (NEW)
+│   ├── blockchain_agent/          # A-15 (NEW)
+│   ├── security_pentest_agent/    # A-16 (NEW)
+│   ├── os_embedded_agent/         # A-17 (NEW)
+│   ├── bot_agent/                 # A-18 (NEW)
+│   ├── database_internals_agent/  # A-19 (NEW)
+│   ├── agentic_automation_agent/  # A-20 (NEW)
+│   └── general_agent/             # A-99
 └── swarm_report_renderer.py
 ```
 
-**Orchestrator responsibilities:**
-1. Validate config + workspace boundaries
-2. Build the per-agent `inputs/<agent-id>/` package
-3. Dispatch agents per `dispatch_strategy`, bounded by `max_concurrent_agents`
-4. Collect `decisions.json` from each agent on completion
-5. Validate each agent's output against the schema (retry on malformed, fail on second)
-6. Run the **merger** to produce the unified `decisions.json`
-7. Hand off to the renderer
-8. Render the **swarm transparency report**
+**Dispatch flow (extended):**
 
-**Merger logic** (`merger.py`):
-1. Load all agent `decisions.json` files
-2. For each concept_id, check if exactly one agent emitted a decision. If so, use it.
-3. If two agents emitted for the same concept (shouldn't happen with redirects, but defend anyway): take the higher-confidence one. Log a warning to `.sdat-cache/.../merger-warnings.log`.
-4. Resolve redirects: after all agents complete, re-dispatch redirected concepts to the correct agent if budget allows. Otherwise surface them in the swarm report as "un-evaluated redirects."
-5. Apply priority overrides from config (`config.yaml > priority_overrides > <concept_id>: critical`).
-6. Sort decisions: critical → high → medium → low → n/a.
-7. Emit unified `decisions.json`.
+```python
+classification = load_classification()
+research = load_research_report()        # optional, may be None if offline
 
-**Failure modes:**
+dispatch_set = compute_dispatch_set(
+    classification,
+    swarm_config.always_on,
+    swarm_config.force_agents,
+    swarm_config.skip_agents,
+)
 
-| Failure | Behavior |
-|---------|----------|
-| Agent subprocess crashes | Mark all its concepts as `unknown`, continue with others, surface in swarm report |
-| Agent times out | Same as crash, but `coverage.json` shows `timed_out: true` |
-| Agent returns malformed JSON | Retry once with stricter prompt. On second failure, mark `unknown`. |
-| Agent emits decisions for concepts not in its scope | Reject, log warning, route to `redirects[]` |
-| All agents fail | Fail the audit with clear message and partial results |
-| Network/CLI not available | Fail fast before dispatch |
+# Apply research priority overrides (peer analysis boosts certain concepts)
+priority_overrides = extract_priority_overrides(research)
 
-### 3.4 Layer 4 — Renderer (extended)
+# Dispatch agents in parallel, bounded by max_concurrent_agents
+results = dispatch_agents(dispatch_set, classification, research)
 
-The renderer now also produces the swarm report.
+# Merge
+unified = merger.merge(results)
+unified = merger.apply_priority_overrides(unified, priority_overrides)
+
+# Render
+renderer.render_all(unified, classification, research, results)
+```
+
+### 4.6 Layer 4 — Renderer (extended for research + swarm reports)
 
 ```
 renderer/
+├── render_research_report.py    # NEW
+├── render_swarm_report.py
 ├── render_inventory.py
 ├── render_gaps.py
 ├── render_misconfigurations.py
-├── render_swarm_report.py          # NEW
 └── templates/
+    ├── research_report.md.j2   # NEW
+    ├── swarm_report.md.j2
     ├── inventory.md.j2
     ├── gaps.md.j2
-    ├── misconfigurations.md.j2
-    └── swarm_report.md.j2          # NEW
+    └── misconfigurations.md.j2
 ```
 
-### 3.5 Provider Adapters (extended for parallel dispatch)
+Output:
 
-The swarm adapter layer is essentially the same as the single-agent adapter, but it manages a process pool instead of a single subprocess.
-
-| Provider | Per-Agent Invocation |
-|----------|----------------------|
-| Claude Code | `claude -p --bare --allowedTools "Read,Glob,Grep" --output-format stream-json` |
-| Cursor | `agent -p --output-format json --force` |
-| Anti-gravity | `agy --prompt-file <path> --settings ~/.gemini/antigravity-cli/settings.json` |
-| Ollama | HTTP POST to `http://127.0.0.1:11434/api/generate` (per-agent model slot) |
-| None | Stub — emits `unknown` for every decision |
-
-For local Ollama with multiple agents running concurrently, the orchestrator MUST bound concurrency so the local model isn't asked to serve 10 parallel requests it can't handle.
+```
+docs/audit/
+├── 00-research-report.md      # NEW — read this first
+├── 01-swarm-report.md
+├── 02-inventory.md
+├── 03-gaps.md
+└── 04-misconfigurations.md
+```
 
 ---
 
-## 4. Data Models
+## 5. Data Models
 
-### 4.1 Per-Agent Decision (same as before, scoped)
+### 5.1 Classification Output
 
-```python
-@dataclass(frozen=True)
-class AgentDecision:
-    concept_id: str
-    status: Literal["implemented", "missing", "misconfigured", "unknown"]
-    confidence: float
-    evidence: list[Evidence]
-    recommendation: str
-    priority: Literal["critical", "high", "medium", "low", "n/a"]
-```
+See §2.4.
 
-### 4.2 Unified Decision (output of merger)
-
-Same shape as `AgentDecision`, but annotated with `emitted_by: <agent-id>`.
-
-### 4.3 Coverage Entry
+### 5.2 Research Output
 
 ```python
 @dataclass(frozen=True)
-class CoverageEntry:
-    concept_id: str
-    owning_agent: str
-    evaluated_by: str | None        # agent_id if dispatched, else None
-    status: Literal["evaluated", "skipped_no_signals", "skipped_budget", "unknown", "redirected"]
-    reason: str | None
+class ResearchOutput:
+    similar_projects: list[PeerProject]
+    references: list[Reference]              # books, articles, papers
+    peer_patterns: list[PatternUsage]        # pattern -> peers using it -> present_in_target
+    custom_kb_slice_path: Path | None        # populated if no peers found
+    priority_overrides: dict[ConceptID, Priority]
+    confidence: Literal["high", "medium", "low"]
+
+@dataclass(frozen=True)
+class PeerProject:
+    name: str
+    url: str
+    stars: int
+    language: str
+    framework: str
+    architecture_highlights: list[str]
+    patterns_observed: list[ConceptID]
+    relevance_score: float
 ```
 
-### 4.4 Swarm Manifest (per-run)
+### 5.3 Per-Agent Decision (unchanged)
+
+Same as v0.2.0.
+
+### 5.4 Unified Decision (unchanged)
+
+Same as v0.2.0.
+
+### 5.5 Manifest (extended)
 
 ```json
 {
   "run_id": "2026-09-30T14:22:01Z",
-  "sdat_version": "0.1.0",
-  "kb_version": "1.4.2",
+  "sdat_version": "0.3.0",
+  "kb_version": "1.6.0",
   "auditor_provider": "claude-code",
-  "agents_dispatched": 10,
-  "agents_succeeded": 9,
-  "agents_failed": 1,
-  "concepts_evaluated": 87,
-  "concepts_skipped": 40,
+  "research_provider": "claude-code",
+  "classification": {
+    "primary": ["backend-web", "rag-langchain"],
+    "confidence_avg": 0.82
+  },
+  "research": {
+    "similar_projects_found": 7,
+    "references_consulted": 12,
+    "peer_patterns_extracted": 18,
+    "priority_overrides_emitted": 5
+  },
+  "agents_dispatched": 6,
+  "agents_succeeded": 6,
+  "agents_failed": 0,
+  "agents_skipped_by_classification": 14,
   "concepts_total": 127,
-  "findings_implemented": 28,
-  "findings_missing": 41,
-  "findings_misconfigured": 18,
-  "redirects_total": 3,
-  "redirects_rerouted": 3,
-  "redirects_dropped": 0,
-  "duration_seconds": 187.3,
-  "dispatch_strategy": "concurrent-all",
-  "max_concurrent": 4
+  "concepts_evaluated": 41,
+  "concepts_skipped_no_signals": 70,
+  "concepts_skipped_no_agent": 16,
+  "findings_implemented": 14,
+  "findings_missing": 19,
+  "findings_misconfigured": 8,
+  "redirects_total": 2,
+  "duration_seconds": 412.5
 }
 ```
 
 ---
 
-## 5. Storage & State
+## 6. Storage & State
 
 | Artifact | Location | Lifecycle |
 |----------|----------|-----------|
-| Knowledge base | `concepts/` (in repo) | Versioned via Git |
-| Signals | `.sdat-cache/run-<ts>/signals.json` | Per-run, retained |
-| Per-agent inputs | `.sdat-cache/run-<ts>/agents/<id>/inputs/` | Per-run, retained for debugging |
-| Per-agent outputs | `.sdat-cache/run-<ts>/agents/<id>/decisions.json` | Per-run, retained |
-| Per-agent traces | `.sdat-cache/run-<ts>/agents/<id>/trace.log` | Per-run, retained |
-| Unified decisions | `.sdat-cache/run-<ts>/decisions.json` | Per-run, retained |
+| Knowledge base | `concepts/` | Versioned via Git |
+| Classification | `.sdat-cache/run-<ts>/classification.json` | Per-run |
+| Signals (light) | `.sdat-cache/run-<ts>/signals-light.json` | Per-run (used by classifier) |
+| Signals (full) | `.sdat-cache/run-<ts>/signals.json` | Per-run |
+| Research output | `.sdat-cache/run-<ts>/research/` | Per-run |
+| Custom KB slice | `.sdat-cache/run-<ts>/research/custom-kb-slice/` | Per-run, optional |
+| Per-agent I/O | `.sdat-cache/run-<ts>/agents/<id>/` | Per-run |
+| Decisions | `.sdat-cache/run-<ts>/decisions.json` | Per-run |
 | Reports | `docs/audit/*.md` | Per-run, overwritten |
-| Manifest | `.sdat-cache/run-<ts>/manifest.json` | Per-run, retained |
-| Swarm report | `docs/audit/00-swarm-report.md` | Per-run, overwritten |
-| KB index | `concepts/INDEX.yaml` | Regenerated via `make rebuild-kb-index` |
+| Manifest | `.sdat-cache/run-<ts>/manifest.json` | Per-run |
 
 ---
 
-## 6. Configuration (extended)
+## 7. Configuration (extended)
 
 ```yaml
 scanners:
-  enabled: [python, typescript, go, php, java, ruby, react, vue, svelte, angular]
-  max_files_per_scan: 50000
-  file_size_limit_mb: 5
-  exclude_paths:
-    - node_modules
-    - .git
-    - dist
-    - build
-    - __pycache__
-    - vendor
-    - .next
-    - .sdat-cache
+  enabled: [python, typescript, rust, go, c_cpp, php, java, ruby, swift, dart, react, vue, svelte, angular]
+  lightweight_sample_rate: 0.05   # for classifier scan
 
-swarm:                           # NEW
+classifier:
   enabled: true
-  agents:
-    - id: A-01
-      name: "API Surface Agent"
-      enabled: true
-    - id: A-02
-      name: "Authentication & Authorization Agent"
-      enabled: true
-    - id: A-03
-      name: "Billing & Tokenization Agent"
-      enabled: true
-    - id: A-04
-      name: "Data Layer Agent"
-      enabled: true
-    - id: A-05
-      name: "Caching & Performance Agent"
-      enabled: true
-    - id: A-06
-      name: "Reliability Agent"
-      enabled: true
-    - id: A-07
-      name: "Observability Agent"
-      enabled: true
-    - id: A-08
-      name: "Async & Messaging Agent"
-      enabled: true
-    - id: A-09
-      name: "Infrastructure & Deployment Agent"
-      enabled: true
-    - id: A-10
-      name: "AI/LLM Integration Agent"
-      enabled: true
+  use_llm_refinement: false       # deterministic by default
+  min_confidence_threshold: 0.5
+  max_categories: 5               # cap primary + secondary
+
+research:
+  enabled: true
+  provider: claude-code
+  max_search_queries: 10
+  max_peers_to_analyze: 5
+  peer_min_relevance: 0.6
+  literature_min_papers: 3
+  build_custom_kb_on_no_peers: true
+  network_timeout_seconds: 30
+  trusted_domains_only: true
+  allowed_domains:
+    - github.com
+    - arxiv.org
+    - python.org
+    - rust-lang.org
+    - nodejs.org
+    - langchain.com
+
+swarm:
+  mode: auto                      # auto | all | manual
+  always_on: [A-06, A-07]
+  force_agents: []                # always include regardless of classification
+  skip_agents: []                 # never include
   max_concurrent_agents: 4
   per_agent_timeout_seconds: 600
   total_timeout_seconds: 1800
-  dispatch_strategy: concurrent-all    # priority | round-robin
-  reroute_redirects: true              # re-dispatch out-of-scope findings
+  dispatch_strategy: concurrent-all
+  reroute_redirects: true
 
-auditor:
-  provider: claude-code
-  timeout_seconds: 600
-  context_budget_tokens: 10000
-  retry_on_malformed: true
-  max_retries: 1
-
-renderer:
-  output_dir: docs/audit
-  group_by: category
-  snippet_max_lines: 8
-  emit_swarm_report: true              # NEW
-
-priority_overrides:                    # NEW
-  billing.payment-webhook-idempotency: critical
-  security.authentication: critical
-  data.connection-pooling: high
+# ... rest of config (auditor, renderer) unchanged
 ```
 
 ---
 
-## 7. Error Handling
+## 8. Error Handling
 
 | Failure | Behavior |
 |---------|----------|
-| Scanner crashes on a file | Log warning, skip file, continue |
-| Agent subprocess crashes | Mark its concepts `unknown`, surface in swarm report |
-| Agent times out | Mark `unknown`, surface in swarm report |
-| Agent returns malformed JSON | Retry once with stricter prompt; on second failure, mark `unknown` |
-| Agent emits decisions for out-of-scope concepts | Reject, log warning, route to `redirects[]` |
-| Two agents emit decisions for the same concept | Higher-confidence wins, log warning |
-| Redirect cannot be re-routed (budget exhausted) | Surface in swarm report as `redirects_dropped` |
-| All agents fail | Fail the audit with clear message |
-| Renderer template missing | Fail the audit |
+| Classifier heuristic fails on a manifest | Log warning, fall back to language-only classification |
+| Classifier LLM refinement times out | Use heuristic result as-is |
+| Research Agent cannot reach internet | Skip research, proceed to audit, log in swarm report |
+| Research Agent finds 0 peers | Trigger self-improvement mode, build custom KB slice |
+| Custom KB slice generation fails | Proceed with main KB only, log warning |
+| Dispatched agent crashes | Mark its concepts `unknown`, surface in swarm report |
+| Agent emits decisions for out-of-scope concepts | Reject, route to `redirects[]` |
+| Two agents emit decisions for same concept | Higher-confidence wins, log warning |
+| All dispatched agents fail | Fail the audit with clear message and partial results |
 
 ---
 
-## 8. Performance Budget
+## 9. Performance Budget
 
 | Stage | Budget | Notes |
 |-------|--------|-------|
-| Scanner invocation | 60s for 100k LOC | Single-threaded parse |
-| Per-agent context build | <2s each, parallelizable | Grep + excerpt selection |
-| Per-agent invocation | 600s timeout, parallel up to `max_concurrent_agents` | Wall clock |
-| All agents complete | 600s typical, 1800s hard ceiling | With `max_concurrent_agents=4` |
-| Merger | <1s | Pure JSON |
-| Renderer | <1s | Jinja2 templating |
-| **Total** | **<10 minutes** | Honors PRD NFR-1 |
-
-For a 100k-LOC repo with `max_concurrent_agents=4` and ~45s average per agent:
-- 10 agents / 4 concurrent ≈ 3 batches × 45s ≈ 135s agent time
-- Plus scanner (60s) + merger + render (2s) ≈ 200s total
-
-This is well within budget.
-
----
-
-## 9. API Surface
-
-### 9.1 Python API
-
-```python
-from sdat.orchestrator import SwarmOrchestrator
-from sdat.config import Config
-
-config = Config.from_file(".system-design-tool/config.yaml")
-orchestrator = SwarmOrchestrator(config)
-
-manifest = orchestrator.run_audit(target_root=Path("../"))
-
-print(manifest.agents_succeeded, "/", manifest.agents_dispatched)
-print(manifest.findings_misconfigured, "misconfigurations")
-```
-
-### 9.2 CLI API
-
-```bash
-# Full swarm audit
-make audit TARGET=../
-
-# Only specific agents
-make audit TARGET=../ AGENTS="A-03,A-09"   # billing + infra only
-
-# Scan only (no AI)
-make scan TARGET=../
-
-# Specific provider
-make audit TARGET=../ AUDITOR_PROVIDER=ollama
-
-# Sequential mode (max_concurrent_agents=1) for resource-constrained environments
-make audit TARGET=../ SEQUENTIAL=true
-
-# Re-run a single agent from a prior cache
-make audit-rerun-agent TARGET=../ AGENT=A-03
-```
+| Lightweight classification scan | 15s | ~5% file sample |
+| Classification heuristics | <1s | Pure Python |
+| Research Agent web searches | 30–120s | Network-bound; fails gracefully |
+| Research Agent peer analysis | 30–60s | Per-peer file fetch + analyze |
+| Full scanner invocation | 60s | Full scan after classification |
+| Per-agent context build | <2s | |
+| Per-agent invocation | 600s timeout, parallel up to `max_concurrent_agents` | |
+| All agents complete | 600s typical, 1800s hard ceiling | |
+| Merger | <1s | |
+| Rendering | <2s | |
+| **Total** | **<15 minutes** | With research; <10 minutes without |
 
 ---
 
@@ -636,28 +751,28 @@ make audit-rerun-agent TARGET=../ AGENT=A-03
 
 | ADR | Decision | Reason |
 |-----|----------|--------|
-| ADR-001 to ADR-014 | (see prior versions) | Unchanged |
-| ADR-015 | **Domain-decomposed swarm** instead of single agent | Per-concept audit is shallow; per-subsystem audit catches more |
-| ADR-016 | **Redirects as first-class concept** | Prevents silent scope creep; makes out-of-scope findings visible |
-| ADR-017 | **Bounded concurrency** (`max_concurrent_agents=4`) | Protects local Ollama; prevents OOM on laptops |
-| ADR-018 | **Swarm transparency report** is the first report rendered | Users need to know *who* audited *what* before reading findings |
-| ADR-019 | **Higher-confidence wins on conflict** | Deterministic merger; no LLM in merger |
-| ADR-020 | **`owning_agent` declared in KB frontmatter** | Single source of truth for concept ownership |
-| ADR-021 | **Merger is pure deterministic Python** | No LLM in merger; reproducible across providers |
-| ADR-022 | **Per-agent `inputs/` and `outputs/` packages** | Makes agents debuggable in isolation |
-| ADR-023 | **No inter-agent communication** | Simpler mental model; no deadlock risk; deterministic |
-| ADR-024 | **Concepts without signals are skipped, not failed** | Honest coverage reporting; users see what wasn't even evaluated |
+| ADR-001 to ADR-024 | (v0.2.0 decisions) | Unchanged |
+| ADR-025 | **Classifier before Research Agent** | Classification output drives search queries; can't research without knowing the category |
+| ADR-026 | **Research Agent before Swarm** | Peer patterns inform priority overrides; cheaper than re-running agents |
+| ADR-027 | **Self-improvement mode when no peers found** | Don't fail on novel domains; synthesize custom KB |
+| ADR-028 | **Dynamic agent selection from classification** | Don't dispatch A-11 (Computer Vision) on a CLI tool; bounded work |
+| ADR-029 | **Always-on: A-06, A-07** | Reliability + observability apply to every project type |
+| ADR-030 | **Network access limited to allowlisted domains** | Defends against  from search results |
+| ADR-031 | **24-category taxonomy covers emerging domains** | Web3, IoT, OS dev, agentic automation, RAG, multi-agent all require specialized agents |
+| ADR-032 | **20 specialized agents + A-99 general** | One agent per major system-design domain; general catches uncategorized |
+| ADR-033 | **Rust + C/C++ + Swift + Dart scanners** | Required for OS, IoT, iOS, Flutter — all major project categories |
+| ADR-034 | **Research output feeds `priority_overrides`** | Peer consensus elevates concepts to audit priority |
+| ADR-035 | **Custom KB slice lives in `.sdat-cache/` only** | Don't pollute the main KB with auto-generated, lower-confidence concepts |
 
 ---
 
-## 11. Migration from Single-Agent Design
+## 11. Migration from v0.2.0
 
-The single-agent design (`v0.1.0-original`) and the swarm design (`v0.2.0`) differ only in Layer 3 (the auditor). All other layers are unchanged.
+v0.2.0 users (single-agent design, no classifier) can upgrade to v0.3.0:
 
-To migrate an existing single-agent `config.yaml` to swarm:
-1. The `auditor.provider` field stays the same.
-2. Add a `swarm:` block (defaults are sensible).
-3. Add `owning_agent` to each concept's frontmatter (handled by `make rebuild-kb-index` if missing → assigns to `A-99: General` by default).
-4. Re-run `make audit` — first run will be slower due to context building for 10 agents.
+1. Pull the latest `config.yaml` (adds `classifier:`, `research:` blocks)
+2. Add new scanners to `scanners/registry.yaml` (Rust, C/C++, Swift, Dart)
+3. Add `owning_agent` to any concept without one (defaults to `A-99`)
+4. Optionally enable `swarm.mode: auto` (vs. legacy `manual`)
 
-Backward compat: a single-agent mode (only A-99: General enabled, max_concurrent=1) is supported via `--mode single` for users who don't want the swarm.
+The five-report structure replaces the previous four-report structure; old reports are auto-archived.

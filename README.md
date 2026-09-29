@@ -1,6 +1,6 @@
 # System Design Audit Tool (SDAT)
 
-A portable, language-agnostic **system-design auditor** that you drop into any codebase as a submodule. It scans the project, dispatches a **swarm of 10 domain-specialized AI agents** (APIs, Auth, Billing, Data, Caching, Reliability, Observability, Async, Infrastructure, AI/LLM) that audit in parallel, and produces **four reports** — a transparency report that tells you which agent found what, plus inventory, gaps, and misconfigurations.
+A portable, language-agnostic **system-design auditor** that you drop into any codebase as a submodule. It **classifies** the project type across 24 categories (networking, blockchain, IoT, ML/NLP, Android/iOS, OS dev, agentic automation, bots, hacking tools, database internals, and more), **researches similar projects** on the internet, then dispatches a **swarm of 20 domain-specialized AI agents** that audit in parallel, producing **five reports** — research, transparency, inventory, gaps, and misconfigurations.
 
 SDAT is complemented by **[Archify](https://github.com/tt-a1i/archify)**, an agent skill for generating self-contained interactive architecture, workflow, sequence, data-flow, and lifecycle diagrams — ideal for visualizing the findings SDAT produces.
 
@@ -71,16 +71,17 @@ flowchart TD
 
 ## What It Does
 
-Given any repository, the tool dispatches a **swarm of 10 domain-specialized AI agents** that audit in parallel, then produces four deterministic markdown reports under `docs/audit/`:
+Given any repository, SDAT **classifies** the project type, **researches similar projects** on the internet, then dispatches a **swarm of 20 domain-specialized AI agents** that audit in parallel, producing **five** deterministic markdown reports under `docs/audit/`:
 
 | Report | File | What It Tells You |
 |--------|------|-------------------|
-| **Swarm Report** *(read first)* | `00-swarm-report.md` | Which agents ran, what each one found, redirects between agents, coverage map |
-| **Inventory** | `01-inventory.md` | Which system-design concepts are already implemented in this project, where, and how |
-| **Gaps** | `02-gaps.md` | Which concepts *should* be present (based on the project's signals) but are entirely missing — with priority and a one-paragraph "how to add it" |
-| **Misconfigurations** | `03-misconfigurations.md` | Which concepts exist but are fragile, incorrect, or unconfigured — the report that prevents crashes |
+| **Research Report** *(read first)* | `00-research-report.md` | Project classification, similar open-source projects, peer patterns, best-practice references, self-improvement notes |
+| **Swarm Report** *(read second)* | `01-swarm-report.md` | Which agents ran (selected by classification), what each found, redirects, coverage map |
+| **Inventory** | `02-inventory.md` | Which system-design concepts are already implemented, where, and how |
+| **Gaps** | `03-gaps.md` | Which concepts *should* be present but are missing — with priority |
+| **Misconfigurations** | `04-misconfigurations.md` | Which concepts exist but are fragile — the report that prevents crashes |
 
-Each finding is annotated with the **owning agent ID** (e.g., `A-03: Billing & Tokenization Agent`) so you can trace every result back to the specialist that produced it.
+Each finding is annotated with the **owning agent ID** so you can trace every result back to the specialist that produced it.
 
 ## Knowledge Base Coverage
 
@@ -334,10 +335,11 @@ flowchart LR
     end
 
     subgraph OUT["📁 Output: docs/audit/"]
-        O0["00-swarm-report.md"]
-        O1["01-inventory.md"]
-        O2["02-gaps.md"]
-        O3["03-misconfigurations.md"]
+        O0["00-research-report.md"]
+        O1["01-swarm-report.md"]
+        O2["02-inventory.md"]
+        O3["03-gaps.md"]
+        O4["04-misconfigurations.md"]
     end
 
     SRC --> SCAN

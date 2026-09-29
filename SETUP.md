@@ -1,8 +1,8 @@
 # Setup Guide — System Design Audit Tool (SDAT)
 
-**With optional Archify diagram generation**
+**v0.3.0 — Classifier + Research Agent + Swarm Edition**
 
-This guide walks you through installing and running SDAT for the first time, and optionally generating interactive Archify diagrams from your audit results.
+This guide walks you through installing and running SDAT. SDAT now classifies your project across 24 categories, researches similar projects on the internet, and dispatches a swarm of up to 20 specialized agents.
 
 ---
 
@@ -17,18 +17,15 @@ This guide walks you through installing and running SDAT for the first time, and
 | Claude Code | Latest | `claude --version` (if using Claude Code auditor) |
 | Google Anti-gravity | Latest | `agy --version` (if using Anti-gravity auditor) |
 | Ollama | Latest | `ollama --version` (if using local LLM auditor) |
+| Internet access | Optional | Only for the Research Agent |
 
-**Archify is optional and requires no additional dependencies** — it produces self-contained HTML files using Python's standard library and bundled templates.
-
-**If you're on Windows:** Use WSL2 or Git Bash. The tool uses POSIX paths internally. PowerShell support is planned (Phase 4).
+**If you're on Windows:** Use WSL2 or Git Bash.
 
 ---
 
 ## 2. Installation
 
 ### Option A — Git Submodule (Recommended)
-
-This is the primary distribution method. SDAT lives inside your project as `.system-design-tool/`.
 
 ```bash
 # In the root of your target repository:
@@ -39,44 +36,44 @@ git submodule update --init --recursive
 Verify:
 ```bash
 ls .system-design-tool/
-# Expected: README.md, PRD.md, TRD.md, concepts/, scanners/, etc.
+# Expected: README.md, PRD.md, TRD.md, concepts/, scanners/, classifier/, research/, swarm/, renderer/
 ```
 
-### Option B — pip install (Coming Phase 10)
+### Option B — pip install (Coming Phase 11)
 
 ```bash
 pip install sdat
-```
-
-### Option C — Manual (Development)
-
-```bash
-git clone https://github.com/<your-username>/system-design-tool.git
-cd system-design-tool
 ```
 
 ---
 
 ## 3. Configuration
 
-1. Copy the example config:
-   ```bash
-   cp .system-design-tool/config.yaml.example .system-design-tool/config.yaml
-   ```
+```bash
+cp .system-design-tool/config.yaml.example .system-design-tool/config.yaml
+```
 
-2. Edit `config.yaml` to select the AI auditor provider and Archify settings:
-   ```yaml
-   auditor:
-     provider: claude-code    # or: cursor | antigravity | ollama | none
-     timeout_seconds: 600
+Key settings:
 
-   archify:
-     enabled: false           # set to true for interactive diagrams
-     output_dir: docs/audit/diagrams
-     diagram_types: [architecture, workflow, data-flow]
-   ```
+```yaml
+classifier:
+  enabled: true                 # run project classification
+  use_llm_refinement: false     # heuristic-only (no LLM cost)
 
-3. No API keys required for the `none` provider (no AI, signal-only audit).
+research:
+  enabled: true                 # set to false to skip web searches
+  provider: claude-code
+  trusted_domains_only: true    # hard allowlist of domains
+  build_custom_kb_on_no_peers: true
+
+swarm:
+  mode: auto                    # auto-selects agents based on classification
+  always_on: [A-06, A-07]       # reliability + observability always run
+  max_concurrent_agents: 4
+
+auditor:
+  provider: claude-code         # or: cursor | antigravity | ollama | none
+```
 
 ---
 
@@ -97,149 +94,149 @@ cd .system-design-tool
 ```
 
 Both methods produce:
-- `../docs/audit/01-inventory.md`
-- `../docs/audit/02-gaps.md`
-- `../docs/audit/03-misconfigurations.md`
+- `../docs/audit/00-research-report.md` — **read this first**
+- `../docs/audit/01-swarm-report.md`
+- `../docs/audit/02-inventory.md`
+- `../docs/audit/03-gaps.md`
+- `../docs/audit/04-misconfigurations.md`
 - `.sdat-cache/signals.json`
 - `.sdat-cache/decisions.json`
-
-### With Archify diagrams
-
-```bash
-cd .system-design-tool
-ARCHIFY_ENABLED=true make audit TARGET=../
-```
-
-This additionally produces:
-- `../docs/audit/diagrams/architecture.html` — interactive component diagram
-- `../docs/audit/diagrams/workflow.html` — gap analysis flow diagram
-- `../docs/audit/diagrams/data-flow.html` — risk propagation diagram
+- `.sdat-cache/classification.json`
+- `.sdat-cache/research/` (peer projects, references)
 
 ### What happens under the hood
 
-```mermaid
-flowchart TD
-    A["make audit"] --> B["1. Load config.yaml"]
-    B --> C["2. Validate TARGET path<br/>(no drive roots, no symlinks)"]
-    C --> D["3. Run each enabled scanner<br/>against TARGET"]
-    D --> E["4. Produce .sdat-cache/signals.json"]
-    E --> F["5. Build context summary<br/>(1-2K tokens)"]
-    F --> G["6. Invoke AI auditor<br/>→ .sdat-cache/decisions.json"]
-    G --> H["7. Render three reports<br/>→ docs/audit/"]
-    H --> I{Archify enabled?}
-    I -->|Yes| J["8. Generate interactive diagrams<br/>→ docs/audit/diagrams/"]
-    I -->|No| K["9. Done!"]
-    J --> K
+```
+make audit
+  │
+  ├── 1. Lightweight scan (5% file sample)
+  ├── 2. Classification → classification.json
+  │       primary + secondary categories, confidence scores
+  │       languages, frameworks, recommended agent set
+  ├── 3. Research Agent (if enabled and online)
+  │       ├─ Search GitHub for similar projects
+  │       ├─ Search literature for best practices
+  │       ├─ Compare target vs peers → priority overrides
+  │       └─ Render 00-research-report.md
+  ├── 4. Full scanner invocation → signals.json
+  ├── 5. Build dynamic agent dispatch set from classification
+  ├── 6. Invoke selected agents in parallel (bounded by max_concurrent_agents)
+  ├── 7. Merge agent decisions → decisions.json
+  │       ├─ Dedupe by concept_id
+  │       ├─ Higher-confidence wins on conflict
+  │       └─ Re-route redirects
+  ├── 8. Render 4 reports (swarm + 3 content)
+  └── 9. Print summary + file paths
+```
+
+### Selective agent runs
+
+```bash
+# Only run billing + auth agents (skip classification-driven selection)
+make audit TARGET=../ AGENTS="A-02,A-03"
+
+# Force all 20 agents (skip classifier)
+make audit TARGET=../ SWARM_MODE=all
+
+# Skip research phase (offline mode)
+make audit TARGET=../ RESEARCH_ENABLED=false
 ```
 
 ---
 
 ## 5. Reading the Reports
 
-### 01-inventory.md
+### 00-research-report.md *(read first)*
 
-Shows every system-design concept the tool found *implemented* in the project. Each entry includes:
-- Concept name and category
-- Confidence score
-- Evidence file path and line range
-- How it's wired in
-- **With Archify:** Open `architecture.html` to see an interactive diagram of all implemented components
+Answers:
+- What kind of project is this? (Primary + secondary categories)
+- What other projects like this exist? (Similar GitHub repos)
+- What do those projects do that yours doesn't? (Peer patterns missing)
+- What books/articles are most relevant?
 
-### 02-gaps.md
+Includes priority recommendations that influence the audit.
 
-Shows concepts that *should* be present (based on the project type — e.g., a payment API should have rate limiting) but aren't found at all. Each gap includes:
-- Priority (critical / high / medium / low)
-- Why the concept matters for *this specific project*
-- How to add it (1-3 sentences)
-- **With Archify:** Open `workflow.html` to see where the architecture breaks down
+### 01-swarm-report.md *(read second)*
 
-### 03-misconfigurations.md
+Answers:
+- Which agents ran (and which were skipped by classification)
+- What each agent found
+- Redirects (out-of-scope findings)
+- Coverage map (what % of KB was actually evaluated)
 
-The high-signal report. Shows concepts that exist but are fragile:
-- Cache without TTL
-- Retries without max attempts or jitter
-- JWT without audience validation
-- Unbounded pagination queries
-- No graceful shutdown
-- Hardcoded credentials in config
+### 02-inventory.md
 
-Each misconfiguration includes the affected file, line range, and a fix recommendation.
-- **With Archify:** Open `data-flow.html` to see how data moves through misconfigured components
+Implemented concepts with file paths and snippets.
 
----
+### 03-gaps.md
 
-## 6. Using Archify Diagrams
+Missing concepts with priority and "how to add it" notes.
 
-### Opening Diagrams
+### 04-misconfigurations.md
 
-Archify produces single-file HTML documents — no server required:
-
-```bash
-# Open in default browser
-open docs/audit/diagrams/architecture.html
-
-# Or on Windows
-start docs/audit/diagrams/architecture.html
-```
-
-### Diagram Types
-
-| Diagram | What It Shows | When to Use |
-|---------|--------------|-------------|
-| **Architecture** | All implemented components, services, databases, and their connections | Onboarding new team members, architecture reviews |
-| **Workflow** | Missing process flows, CI/CD gaps, approval chains | Identifying what's broken in your delivery pipeline |
-| **Data Flow** | How data moves through misconfigured components | Security reviews, data governance audits |
-
-### Interactive Features
-
-- **Zoom & Pan:** Navigate large architecture diagrams
-- **Click to Expand:** Click any component to see its SDAT finding details
-- **Export:** Download as PNG, SVG, or Mermaid source
-- **Search:** Find specific concepts across all diagrams
+The high-signal report: implemented-but-fragile patterns with fixes.
 
 ---
 
-## 7. Understanding Knowledge Base Categories
+## 6. Project Categories Supported
 
-SDAT covers 18 categories across the full spectrum of modern system design:
+SDAT recognizes 24 project categories (a project can match multiple):
 
-| # | Category | Concepts | Domain |
-|---|----------|----------|--------|
-| 1 | Caching | Redis, CDN, application-level, invalidation | Performance |
-| 2 | Reliability | Circuit breaker, retries, bulkhead, graceful shutdown | Resilience |
-| 3 | Data Management | Connection pooling, query optimization, transactions, sharding | Data |
-| 4 | Security | Auth, input validation, secret management, CORS, rate limiting | Security |
-| 5 | Observability | Logging, metrics, tracing, APM, alerting | Monitoring |
-| 6 | Performance | Async patterns, pagination, compression | Performance |
-| 7 | Scalability | Horizontal scaling, auto-scaling, edge computing | Scale |
-| 8 | API Design | REST, GraphQL, gRPC, versioning, idempotency | Integration |
-| 9 | Storage | Object, block, file, time-series, document, graph | Data |
-| 10 | Container & Orchestration | Docker, Kubernetes, Helm, service mesh | Infrastructure |
-| 11 | CI/CD & GitOps | Pipelines, IaC, blue/green, canary | DevOps |
-| 12 | **Live Streaming & Media** | HLS/DASH, WebRTC, RTSP/RTMP, transcoding, DRM | **Real-Time Media** |
-| 13 | **Voice & Audio** | SIP/VoIP, codecs, ASR, TTS, VAD, noise cancellation | **Real-Time Audio** |
-| 14 | **NLP & Text Processing** | Tokenization, NER, sentiment, embeddings, RAG | **AI/ML** |
-| 15 | **Transformers & AI Models** | Attention, model serving, quantization, LoRA, LLM orchestration | **AI/ML** |
-| 16 | **AI/ML Infrastructure** | ML pipelines, feature stores, model registry, experiment tracking | **AI/ML** |
-| 17 | **Networking & Communication** | TCP/UDP, HTTP/2 & 3, WebSocket, message queues, service mesh | **Networking** |
-| 18 | **Cybersecurity** | Threat modeling, zero trust, SIEM/SOC, WAF/DDoS, compliance | **Security** |
+| # | Category | Example Projects |
+|---|----------|------------------|
+| 1 | Networking | TCP servers, protocol implementations, proxies |
+| 2 | Cybersecurity | Auth flows, encryption, pentest tools |
+| 3 | Blockchain / Web3 | Solidity contracts, wallets, DeFi |
+| 4 | Hardware / IoT | Firmware, embedded, sensors, MQTT |
+| 5 | Machine Learning | Training pipelines, PyTorch, model serving |
+| 6 | NLP | Tokenization, embeddings, transformers |
+| 7 | Computer Vision | CNN, R-CNN, YOLO, OpenCV |
+| 8 | Graph Neural Networks | PyG, DGL, GAT, GCN |
+| 9 | Sequential Models | RNN, LSTM, GRU, forecasting |
+| 10 | Transformers | Attention, HuggingFace, vLLM |
+| 11 | Frontend (Web) | React, Vue, Svelte, Next.js |
+| 12 | Backend (Web) | FastAPI, Express, Gin, NestJS |
+| 13 | RAG / LangChain | Retrieval pipelines, vector DBs |
+| 14 | CLI Tools | Click, Typer, Clap, terminal UI |
+| 15 | Workflow / Automation | CI/CD, Airflow, Prefect |
+| 16 | Plugins | Plugin architectures, hooks |
+| 17 | Packages / Libraries | SDKs, public APIs |
+| 18 | Personal LLM / Fine-tuning | LoRA, GGUF, Ollama |
+| 19 | Multi-Agent Orchestration | A2A, agent swarms |
+| 20 | Bots (Telegram/Discord) | Bot APIs, message handlers |
+| 21 | Security / Hacking Tools | Pentest frameworks, fuzzers |
+| 22 | Mobile (Android / iOS) | Swift, Kotlin, Flutter |
+| 23 | Database Projects | Query engines, migrations, ORMs |
+| 24 | Agentic Automation | Browser automation, RPA |
+
+---
+
+## 7. Languages Supported
+
+| Language | Extensions | Common Use Cases |
+|----------|-----------|------------------|
+| Python | `.py` | Backend, ML/AI, scripting |
+| TypeScript / JS | `.ts`, `.tsx`, `.js`, `.jsx` | Frontend, Node.js backend |
+| Go | `.go` | Backend, CLI tools, infrastructure |
+| **Rust** | `.rs` | Systems software, embedded, Web3 |
+| **C / C++** | `.c`, `.cpp`, `.h`, `.hpp` | OS kernels, embedded, drivers |
+| PHP | `.php` | Laravel, WordPress |
+| Java | `.java`, `.kt` | Spring Boot, Android |
+| Ruby | `.rb` | Rails |
+| **Swift** | `.swift` | iOS, macOS, SwiftUI, Vapor |
+| **Dart / Flutter** | `.dart` | Flutter apps, mobile |
+| React | `.jsx`, `.tsx` | Frontend |
+| Vue | `.vue` | Frontend |
+| Svelte | `.svelte` | Frontend |
+| Angular | `.ts` + templates | Frontend |
 
 ---
 
 ## 8. Updating SDAT
 
-When you need the latest features:
-
 ```bash
 cd .system-design-tool
 git submodule update --remote
-# Review changes:
-git diff HEAD
-```
-
-Commit the submodule pointer update to your host repo:
-
-```bash
 cd ../
 git add .system-design-tool
 git commit -m "chore: update sdat submodule"
@@ -249,29 +246,37 @@ git commit -m "chore: update sdat submodule"
 
 ## 9. Troubleshooting
 
-### "Scanner not found for file extension `.xyz`"
+### "Classifier couldn't determine project type"
 
-The file extension isn't registered in `scanners/registry.yaml`. Add it or open an issue.
+The manifest files are missing or non-standard. The tool will fall back to language-only classification. Check `classification.json` in `.sdat-cache/run-<ts>/`.
 
-### "AI auditor CLI not found"
+### "Research Agent skipped: no network access"
 
-Install the required tool or switch to `provider: none` in `config.yaml`.
+`research.enabled: true` but the system has no internet. The audit proceeds without the research phase. The swarm report notes this.
+
+### "Research Agent found 0 peers"
+
+The project is in a novel or niche domain. The self-improvement mode triggers automatically and synthesizes a custom KB slice. Review `.sdat-cache/run-<ts>/research/custom-kb-slice/`.
+
+### "Skipped 14 agents: project classification"
+
+Only agents relevant to the detected project categories were dispatched. To force all agents:
+```yaml
+swarm:
+  mode: all
+```
 
 ### "PermissionError: target path is a drive root"
 
-You passed `/` or `C:\` as TARGET. Pass a specific project directory. Use `--force` to override.
+You passed `/` or `C:\` as TARGET. Pass a specific project directory.
 
 ### "0 signals produced"
 
-Either the project genuinely uses none of the concepts in the knowledge base (unlikely), or no scanners are enabled. Check `config.yaml`.
-
-### "Archify diagrams not generated"
-
-Ensure `archify.enabled: true` is set in `config.yaml`. Check that the renderer produced valid markdown reports first.
+Either the project genuinely uses none of the concepts in the knowledge base, or no scanners are enabled. Check `config.yaml > scanners.enabled`.
 
 ### Reports are stale after code changes
 
-Re-run `make audit`. Reports are generated fresh every run. Historical reports are stored in `docs/audit/runs/<timestamp>/`.
+Re-run `make audit`. Reports are generated fresh every run.
 
 ---
 
@@ -281,56 +286,52 @@ Re-run `make audit`. Reports are generated fresh every run. Historical reports a
 
 ```
 In .system-design-tool/:
-claude -p "Run the system-design audit against ../ and produce the three reports in docs/audit/ with Archify diagrams"
+claude -p "Run the system-design audit against ../ and produce the five reports in docs/audit/"
 ```
 
 ### Cursor
 
 ```
 In .system-design-tool/:
-Run the system-design audit and generate the three reports in docs/audit/ with optional Archify diagrams
+Run the system-design audit. Classify the project, do the research phase, then dispatch the swarm and render all five reports.
 ```
 
 ### Google Anti-gravity
 
 ```
 In .system-design-tool/:
-Run the system-design audit. Use the Claude Code adapter. Target is ../. Generate Archify diagrams if enabled.
+Run the system-design audit with full pipeline: classify, research, swarm audit, render.
 ```
 
-### General pattern
+### Ollama (local)
 
-The prompt to any agent is always the same structure:
-1. "Run the scanners in `scanners/` against the target repo (read TARGET from `config.yaml`)"
-2. "Produce `signals.json` in `.sdat-cache/`"
-3. "Run the AI audit using the prompts in `auditor/prompts/`"
-4. "Render the three reports to `docs/audit/` using the renderer in `renderer/`"
-5. "If Archify is enabled, generate interactive diagrams from the reports"
+```bash
+AUDITOR_PROVIDER=ollama RESEARCH_PROVIDER=ollama make audit TARGET=../
+```
 
 ---
 
 ## 11. FAQ
 
-**Q: Does SDAT run on my target repo's code?**
-No. It only reads. It writes three markdown files to `docs/audit/` and two JSON files to its own `.sdat-cache/`.
+**Q: Does SDAT modify my code?**
+No. Read-only. Writes 5 markdown reports to `docs/audit/` and JSON artifacts to its own `.sdat-cache/`.
 
 **Q: Do I need an API key?**
-No. The default `none` auditor works without any API key. Ollama requires a local server. Claude Code and Cursor use their own local CLI auth.
+No. The `none` auditor and offline research both work without API keys. Claude Code and Cursor use local CLI auth. Ollama runs locally.
 
-**Q: Can I customize the knowledge base?**
-Yes. Edit files in `concepts/` and run `make rebuild-kb-index`. See PHASES.md Phase 1 and Phase 11.
+**Q: Can the Research Agent leak my code?**
+No. The Research Agent receives only classification metadata and manifest summaries — never your source code. See SECURITY.md INV-8.
+
+**Q: Can I disable the research phase?**
+Yes: `research.enabled: false` in `config.yaml`. Or `make audit RESEARCH_ENABLED=false` for one run.
 
 **Q: How long does an audit take?**
-Scanning: < 60s for 100k LOC. AI audit: 1–5 minutes depending on LLM latency. Rendering: < 1s. Total: under 10 minutes.
+- Without research: ~3–5 minutes
+- With research (online): ~5–10 minutes
+- With self-improvement mode (novel domain): up to 15 minutes
 
 **Q: Can I run SDAT in CI?**
-Yes, planned for Phase 12. Currently runs locally only.
+Yes, planned for Phase 13.
 
-**Q: What is Archify and do I need it?**
-[Archify](https://github.com/tt-a1i/archify) is an agent skill for generating interactive architecture, workflow, sequence, data-flow, and lifecycle diagrams. It's optional — SDAT works fully without it. Enable it with `archify.enabled: true` in `config.yaml` to get visual diagrams alongside your reports.
-
-**Q: Are Archify diagrams secure?**
-Yes. Archify receives only parsed, structured data from SDAT reports — never raw source code. Generated HTML is self-contained with no external resource loading.
-
-**Q: Can I add concepts for my specific domain (e.g., live streaming, ML)?**
-Absolutely. SDAT's knowledge base is designed for community contribution. See `concepts/CONTRIBUTING.md` for the concept file schema. We actively seek contributions for live streaming, voice, NLP, transformers, AI/ML, networking, and cybersecurity domains.
+**Q: Can I add new categories or agents?**
+Yes. See PHASES.md Phase 12 (community contributions) and Phase 14 (custom agents).
