@@ -1,6 +1,6 @@
 # Technical Requirements Document — System Design Audit Tool (SDAT)
 
-**Status:** 🔵 Planned (Phase 0 / 1) — v0.3.0 architecture specification (Swarm + Research Edition)
+**Status:** 🔵 Planned (Phase 0 / 1) — v0.4.0 architecture specification (Two-Tier Swarm + Research Edition)
 **Owner:** Subhadip Paul
 **Last updated:** 2026-09-30
 
@@ -47,7 +47,7 @@ This document defines HOW SDAT achieves the requirements specified in `PRD.md`. 
 │   │          ▼                                                     │    │
 │   │   ┌────────────────────────────────────────────┐               │    │
 │   │   │     Swarm (subset of 20 agents)            │               │    │
-│   │   │     + A-99: General                        │               │    │
+│   │   │     + F-99: General (fallback)                   │               │    │
 │   │   └────────────────────┬───────────────────────┘               │    │
 │   │                        │                                       │    │
 │   │                        ▼                                       │    │
@@ -132,11 +132,13 @@ classify(target):
     "models/": true,
     "agents/": false
   },
-  "recommended_agents": ["A-01", "A-04", "A-10", "A-03", "A-06", "A-07"],
-  "skipped_agents": ["A-08", "A-11", "A-14", "A-15"],
+  "recommended_agents": ["D-01", "D-03", "D-04", "D-02", "F-01", "F-04", "F-05", "F-06", "F-07", "F-08", "F-09", "F-13", "F-19", "F-20"],
+  "skipped_agents": ["D-08", "D-09", "D-11", "D-15", "D-16", "D-17"],
   "skip_reasons": {
-    "A-08": "No async messaging detected (no Celery, no Kafka, no RabbitMQ imports)",
-    "A-14": "No mobile directory or mobile manifest files detected"
+    "D-08": "No mobile directory or mobile manifest files detected",
+    "D-15": "No Terraform/Helm/Ansible manifests detected",
+    "D-16": "No game engine project files detected",
+    "D-17": "No sensor/IoT/SCADA imports detected"
   },
   "reasoning": "FastAPI backend with LangChain RAG pipeline. ML models in models/. No async messaging layer detected. Confidence in cli-tools is low because no cli/ directory or entry-point script found."
 }
@@ -157,6 +159,10 @@ classify(target):
 | `cmd/`, `cli/`, Click/Typer/Clap imports | `cli-tools` |
 | Telegram/Discord/Slack bot SDK imports | `bots` |
 | `.github/workflows/` with action steps | `workflow-automation` |
+| Terraform/HCL/Ansible/Helm charts | `devops` |
+| Game engine project files (`.unity`, `.godot`, `.uproject`) or ECS patterns | `game-development` |
+| Sensor data ingestion, SCADA, telemetry, industrial protocols | `sensor-projects` |
+| `kernel/`, `drivers/`, `.ko` files | `os-building` |
 | LangChain / LlamaIndex imports, `vectorstore/` | `rag-langchain` |
 | Multiple `agent.py` files, `tools.py`, A2A protocols | `multi-agent-orchestrator` |
 | Pentest frameworks (Metasploit modules, Burp extensions) | `cybersecurity`, `hacking-tools` |
@@ -169,49 +175,56 @@ classify(target):
 
 ### 2.6 Dynamic Agent Selection
 
-The classifier output maps to agents:
+Foundation agents (F-01 through F-20) are **always-on** — they run on every project. The agent map below controls only Tier 2 (domain) agent dispatch.
 
 ```yaml
 # config/swarm_agent_map.yaml
 agent_map:
-  backend-web: [A-01, A-02, A-04, A-05]
-  frontend-web: [A-01, A-02]
-  cli-tools: [A-01]
-  networking: [A-06, A-07, A-08]
-  cybersecurity: [A-02, A-16]
-  blockchain-web3: [A-02, A-15, A-16]
-  hardware-iot: [A-09, A-17]
-  ml: [A-04, A-10]
-  nlp: [A-10]
-  computer-vision: [A-11]
-  graph-neural-networks: [A-12]
-  sequential-models: [A-13]
-  transformers: [A-10]
-  rag-langchain: [A-03, A-04, A-10]
-  workflow-automation: [A-08]
-  plugins: [A-01]
-  packages-libraries: [A-01]
-  personal-llm: [A-03, A-10]
-  multi-agent-orchestrator: [A-08, A-10]
-  bots: [A-02, A-18, A-08]
-  hacking-tools: [A-16]
-  mobile-android-ios: [A-14]
-  database-projects: [A-04, A-19]
-  agentic-automation: [A-08, A-20]
-  os-building: [A-09, A-17]
+  backend-web: [D-01, D-02, D-03, D-22]
+  frontend-web: [D-21]
+  cli-tools: [D-01]
+  networking: [D-18]
+  cybersecurity: [D-02, D-10]
+  blockchain-web3: [D-02, D-09, D-10]
+  hardware-iot: [D-11, D-17]
+  devops: [D-15, D-24]
+  game-development: [D-16]
+  sensor-projects: [D-17]
+  ml: [D-03, D-04]
+  nlp: [D-04]
+  computer-vision: [D-05]
+  graph-neural-networks: [D-06]
+  sequential-models: [D-07]
+  transformers: [D-04, D-20]
+  rag-langchain: [D-02, D-03, D-04]
+  workflow-automation: [D-23]
+  plugins: [D-01]
+  packages-libraries: [D-01]
+  personal-llm: [D-02, D-04, D-20]
+  multi-agent-orchestrator: [D-19, D-20]
+  bots: [D-12]
+  hacking-tools: [D-10]
+  mobile-android-ios: [D-08]
+  database-projects: [D-03, D-13]
+  agentic-automation: [D-14]
+  os-building: [D-11, D-24]
 
-# Always-on agents regardless of classification:
-always_on: [A-06, A-07]
+# Tier 1 — Foundation agents (always-on, cannot be skipped by classifier):
+always_on: [F-01, F-02, F-03, F-04, F-05, F-06, F-07, F-08, F-09, F-10, F-11, F-12, F-13, F-14, F-15, F-16, F-17, F-18, F-19, F-20]
 ```
 
 The orchestrator computes the dispatch set:
 
 ```python
-dispatch_set = set(swarm_config.always_on)
+# Tier 1: ALL 20 foundation agents are ALWAYS included
+dispatch_set = {F-01, F-02, ..., F-20}  # all foundation agents
+
+# Tier 2: domain agents selected by classification
 for category in classification.primary + classification.secondary:
-    dispatch_set.update(agent_map[category])
-dispatch_set -= set(swarm_config.skip_agents)
-dispatch_set |= set(swarm_config.force_agents)
+    dispatch_set.update(agent_map.get(category, []))
+
+dispatch_set -= set(swarm_config.skip_agents)  # user override
+dispatch_set |= set(swarm_config.force_agents)  # user override
 ```
 
 ---
@@ -372,13 +385,25 @@ See SECURITY.md §3.4 for the full threat model.
 
 ### 4.1 Layer 1 — Knowledge Base (extended)
 
-**`owning_agent` is now critical** — every concept MUST declare which of the 20 agents owns it.
+**`owning_agent` is now critical** — every concept MUST declare which agent owns it. Foundation concepts use `F-XX`, domain concepts use `D-XX`.
 
 ```yaml
+# Foundation concept example (Tier 1)
+---
+id: foundation.circuit-breaker
+category: foundation
+owning_agent: F-04            # Circuit Breaker & Fault Tolerance Agent (always-on)
+maturity: stable
+languages: [any]
+tags: [reliability, fault-tolerance, pattern]
+related: [foundation.retries, foundation.bulkhead, foundation.timeout]
+---
+
+# Domain concept example (Tier 2)
 ---
 id: blockchain-web3.gas-optimization
 category: blockchain-web3
-owning_agent: A-15            # Blockchain / Web3 Agent
+owning_agent: D-09            # Blockchain / Web3 Agent (classification-driven)
 maturity: stable
 languages: [solidity, rust]
 tags: [gas, optimization, smart-contract]
@@ -386,21 +411,56 @@ related: [blockchain-web3.reentrancy-guard, blockchain-web3.event-emission]
 ---
 ```
 
-**New categories added:**
+**Foundation concept categories** (always-on, run on every project):
 
-- `ml-*` (computer vision, GNN, sequential, transformer sub-categories)
+- `foundation.caching` (F-01)
+- `foundation.hld` (F-02)
+- `foundation.lld` (F-03)
+- `foundation.circuit-breaker` (F-04)
+- `foundation.retries` (F-05)
+- `foundation.connection-pooling` (F-06)
+- `foundation.message-queues` (F-07)
+- `foundation.fault-tolerance` (F-08)
+- `foundation.idempotency` (F-09)
+- `foundation.cap-consistency` (F-10)
+- `foundation.database-scaling` (F-11)
+- `foundation.consistent-hashing` (F-12)
+- `foundation.rate-limiting` (F-13)
+- `foundation.load-balancers` (F-14)
+- `foundation.proxies` (F-15)
+- `foundation.protocols` (F-16)
+- `foundation.client-server` (F-17)
+- `foundation.latency-bandwidth` (F-18)
+- `foundation.observability` (F-19)
+- `foundation.security-fundamentals` (F-20)
+
+**Domain concept categories** (classification-driven):
+
+- `backend-web-*`
+- `frontend-web-*`
+- `cli-tools-*`
+- `networking-*`
+- `cybersecurity-*`
 - `blockchain-web3-*`
-- `os-building-*`
 - `hardware-iot-*`
+- `ml-*` (computer vision, GNN, sequential, transformer sub-categories)
+- `nlp-*`
+- `rag-langchain-*`
+- `workflow-automation-*`
+- `plugins-*`
+- `packages-libraries-*`
+- `personal-llm-*`
+- `multi-agent-orchestrator-*`
+- `bots-*`
+- `hacking-tools-*`
 - `mobile-android-ios-*`
 - `database-internals-*`
+- `database-projects-*`
 - `agentic-automation-*`
-- `multi-agent-orchestrator-*`
-- `personal-llm-*`
-- `rag-langchain-*`
-- `hacking-tools-*`
-- `bots-*`
-- `cybersecurity-*` (now an agent domain)
+- `os-building-*`
+- `devops-*` (NEW)
+- `game-development-*` (NEW)
+- `sensor-projects-*` (NEW)
 
 ### 4.2 Layer 1.5 — Language Scanners (extended)
 
@@ -493,27 +553,51 @@ swarm/
 ├── orchestrator.py              # now reads classification.json to build dispatch set
 ├── merger.py
 ├── agents/
-│   ├── api_surface_agent/         # A-01
-│   ├── auth_agent/                # A-02
-│   ├── billing_agent/             # A-03
-│   ├── data_layer_agent/          # A-04
-│   ├── caching_agent/             # A-05
-│   ├── reliability_agent/         # A-06
-│   ├── observability_agent/       # A-07
-│   ├── async_messaging_agent/     # A-08
-│   ├── infrastructure_agent/      # A-09
-│   ├── ai_llm_agent/              # A-10
-│   ├── computer_vision_agent/     # A-11 (NEW)
-│   ├── gnn_agent/                 # A-12 (NEW)
-│   ├── sequential_agent/          # A-13 (NEW)
-│   ├── mobile_agent/              # A-14 (NEW)
-│   ├── blockchain_agent/          # A-15 (NEW)
-│   ├── security_pentest_agent/    # A-16 (NEW)
-│   ├── os_embedded_agent/         # A-17 (NEW)
-│   ├── bot_agent/                 # A-18 (NEW)
-│   ├── database_internals_agent/  # A-19 (NEW)
-│   ├── agentic_automation_agent/  # A-20 (NEW)
-│   └── general_agent/             # A-99
+│   ├── f01_caching_agent/                 # F-01 (Tier 1 — always-on)
+│   ├── f02_hld_agent/                     # F-02 (Tier 1 — always-on)
+│   ├── f03_lld_agent/                     # F-03 (Tier 1 — always-on)
+│   ├── f04_circuit_breaker_agent/         # F-04 (Tier 1 — always-on)
+│   ├── f05_retries_agent/                 # F-05 (Tier 1 — always-on)
+│   ├── f06_connection_pooling_agent/      # F-06 (Tier 1 — always-on)
+│   ├── f07_message_queues_agent/          # F-07 (Tier 1 — always-on)
+│   ├── f08_fault_tolerance_agent/         # F-08 (Tier 1 — always-on)
+│   ├── f09_idempotency_agent/             # F-09 (Tier 1 — always-on)
+│   ├── f10_cap_consistency_agent/         # F-10 (Tier 1 — always-on)
+│   ├── f11_db_scaling_agent/              # F-11 (Tier 1 — always-on)
+│   ├── f12_consistent_hashing_agent/      # F-12 (Tier 1 — always-on)
+│   ├── f13_rate_limiting_agent/           # F-13 (Tier 1 — always-on)
+│   ├── f14_load_balancers_agent/          # F-14 (Tier 1 — always-on)
+│   ├── f15_proxies_agent/                 # F-15 (Tier 1 — always-on)
+│   ├── f16_protocols_agent/               # F-16 (Tier 1 — always-on)
+│   ├── f17_client_server_agent/           # F-17 (Tier 1 — always-on)
+│   ├── f18_latency_bandwidth_agent/       # F-18 (Tier 1 — always-on)
+│   ├── f19_observability_agent/           # F-19 (Tier 1 — always-on)
+│   ├── f20_security_fundamentals_agent/   # F-20 (Tier 1 — always-on)
+│   ├── d01_api_design_agent/              # D-01 (Tier 2)
+│   ├── d02_billing_agent/                 # D-02 (Tier 2)
+│   ├── d03_data_layer_agent/              # D-03 (Tier 2)
+│   ├── d04_ai_llm_agent/                  # D-04 (Tier 2)
+│   ├── d05_computer_vision_agent/         # D-05 (Tier 2)
+│   ├── d06_gnn_agent/                     # D-06 (Tier 2)
+│   ├── d07_sequential_agent/              # D-07 (Tier 2)
+│   ├── d08_mobile_agent/                  # D-08 (Tier 2)
+│   ├── d09_blockchain_agent/              # D-09 (Tier 2)
+│   ├── d10_security_pentest_agent/        # D-10 (Tier 2)
+│   ├── d11_os_embedded_agent/             # D-11 (Tier 2)
+│   ├── d12_bot_agent/                     # D-12 (Tier 2)
+│   ├── d13_database_internals_agent/      # D-13 (Tier 2)
+│   ├── d14_agentic_automation_agent/      # D-14 (Tier 2)
+│   ├── d15_devops_agent/                  # D-15 (Tier 2)
+│   ├── d16_game_dev_agent/                # D-16 (Tier 2)
+│   ├── d17_sensor_iot_agent/              # D-17 (Tier 2)
+│   ├── d18_networking_agent/              # D-18 (Tier 2)
+│   ├── d19_multi_agent_agent/             # D-19 (Tier 2)
+│   ├── d20_personal_llm_agent/            # D-20 (Tier 2)
+│   ├── d21_frontend_agent/                # D-21 (Tier 2)
+│   ├── d22_backend_agent/                 # D-22 (Tier 2)
+│   ├── d23_workflow_agent/                # D-23 (Tier 2)
+│   ├── d24_infrastructure_agent/          # D-24 (Tier 2)
+│   └── f99_general_agent/                 # F-99: Fallback
 └── swarm_report_renderer.py
 ```
 
@@ -755,12 +839,14 @@ swarm:
 | ADR-025 | **Classifier before Research Agent** | Classification output drives search queries; can't research without knowing the category |
 | ADR-026 | **Research Agent before Swarm** | Peer patterns inform priority overrides; cheaper than re-running agents |
 | ADR-027 | **Self-improvement mode when no peers found** | Don't fail on novel domains; synthesize custom KB |
-| ADR-028 | **Dynamic agent selection from classification** | Don't dispatch A-11 (Computer Vision) on a CLI tool; bounded work |
-| ADR-029 | **Always-on: A-06, A-07** | Reliability + observability apply to every project type |
-| ADR-030 | **Network access limited to allowlisted domains** | Defends against  from search results |
-| ADR-031 | **24-category taxonomy covers emerging domains** | Web3, IoT, OS dev, agentic automation, RAG, multi-agent all require specialized agents |
-| ADR-032 | **20 specialized agents + A-99 general** | One agent per major system-design domain; general catches uncategorized |
-| ADR-033 | **Rust + C/C++ + Swift + Dart scanners** | Required for OS, IoT, iOS, Flutter — all major project categories |
+| ADR-028 | **Dynamic agent selection from classification** | Don't dispatch D-05 (Computer Vision) on a CLI tool; bounded work |
+| ADR-029 | **Always-on: F-01 through F-20** | Foundation system-design concepts (caching, HLD, LLD, circuit breaker, retries, connection pooling, message queues, fault tolerance, idempotency, CAP, database scaling, consistent hashing, rate limiting, load balancers, proxies, protocols, client-server, latency, observability, security) apply to every project |
+| ADR-030 | **Network access limited to allowlisted domains** | Defends against injection from search results |
+| ADR-031 | **28-category taxonomy covers emerging domains** | Web3, IoT, OS dev, agentic automation, RAG, multi-agent, DevOps, game dev, sensors all require specialized agents |
+| ADR-032 | **20 foundation agents + 24 domain agents + F-99 general** | Tier 1: universal concepts (F-01–F-20) always-on; Tier 2: domain-specific (D-01–D-24); F-99 catches uncategorized |
+| ADR-033 | **Two-tier swarm architecture** | Foundation agents are the bedrock; domain agents extend coverage to niche areas |
+| ADR-034 | **Research Agent runs before swarm** | Peer patterns inform priority overrides; cheaper than re-running agents |
+| ADR-035 | **Self-improvement mode when no peers found** | Don't fail on novel domains; synthesize custom KB from literature |
 | ADR-034 | **Research output feeds `priority_overrides`** | Peer consensus elevates concepts to audit priority |
 | ADR-035 | **Custom KB slice lives in `.sdat-cache/` only** | Don't pollute the main KB with auto-generated, lower-confidence concepts |
 

@@ -1,492 +1,200 @@
-# System Design Audit Tool (SDAT)
+# SDAT — System Design Audit Tool
 
-A portable, language-agnostic **system-design auditor** that you drop into any codebase as a submodule. It **classifies** the project type across 24 categories (networking, blockchain, IoT, ML/NLP, Android/iOS, OS dev, agentic automation, bots, hacking tools, database internals, and more), **researches similar projects** on the internet, then dispatches a **swarm of 20 domain-specialized AI agents** that audit in parallel, producing **five reports** — research, transparency, inventory, gaps, and misconfigurations.
+**Version:** 0.4.0 (Two-Tier Swarm + Research Edition)
+**Status:** 🔵 Planned
+**License:** MIT
 
-SDAT is complemented by **[Archify](https://github.com/tt-a1i/archify)**, an agent skill for generating self-contained interactive architecture, workflow, sequence, data-flow, and lifecycle diagrams — ideal for visualizing the findings SDAT produces.
-
-```mermaid
-flowchart TD
-    subgraph A["🏠 Your Target Repository"]
-        direction TB
-        subgraph B[".system-design-tool/ (SDAT Submodule)"]
-            direction TB
-            KB["📚 Knowledge Base<br/>Layer 1<br/>120+ Concepts with<br/>owning_agent per concept"]
-            S1["🔍 Scanners<br/>Layer 1.5<br/>10 language adapters"]
-            KB <--> S1
-            subgraph C["🤖 Swarm<br/>Layer 2"]
-                A1["A-01 API Surface"]
-                A2["A-02 AuthN & AuthZ"]
-                A3["A-03 Billing & Tokenization"]
-                A4["A-04 Data Layer"]
-                A5["A-05 Caching & Perf"]
-                A6["A-06 Reliability"]
-                A7["A-07 Observability"]
-                A8["A-08 Async & Messaging"]
-                A9["A-09 Infrastructure"]
-                A10["A-10 AI/LLM Integration"]
-                MERGE["Merger<br/>(dedupe + rank)"]
-                A1 & A2 & A3 & A4 & A5 --> MERGE
-                A6 & A7 & A8 & A9 & A10 --> MERGE
-            end
-            S1 -->|signals.json| C
-            R["📄 Renderer<br/>Layer 3"]
-            MERGE -->|decisions.json| R
-        end
-        subgraph D["📁 docs/audit/ (Output)"]
-            SW["00-swarm-report.md<br/>Agent transparency"]
-            I["01-inventory.md"]
-            G["02-gaps.md"]
-            M["03-misconfigurations.md"]
-        end
-        R --> SW & I & G & M
-    end
-
-    subgraph E["🔧 AI Providers"]
-        CC["Claude Code"]
-        OL["Ollama (local)"]
-        CU["Cursor"]
-        AG["Anti-Gravity"]
-        NO["None (stub)"]
-    end
-
-    C -.->|adapter per agent| E
-
-    subgraph F["🎨 Visualization"]
-        AF["Archify<br/>Interactive Diagrams<br/>Mermaid Export"]
-    end
-    D -.->|feed findings| AF
-```
+A portable, language-agnostic system-design auditor that rides along with any repo you fork. Run it via your AI coding assistant (Claude Code, Anti-gravity, etc.) and get three structured reports: what's implemented, what's missing, and what's misconfigured.
 
 ---
 
-## Who It's For
+## What it does
 
-- **Open-source contributors** onboarding into an unfamiliar project who need to know where the architectural risk lives.
-- **Hackathon teams** who forked a starter repo and need a fast read on what system-design pieces are already wired in versus what they need to build.
-- **Engineers auditing friends' or colleagues' projects** before suggesting changes.
-- **Anyone studying system design** who wants to see how concepts map onto real codebases.
-- **Teams building live streaming, voice, NLP, AI/ML, networking, or cybersecurity systems** who need to validate their architecture against best practices.
+You fork a project. You drop SDAT in as a submodule. You ask your AI coding assistant to run the audit.
 
----
-
-## What It Does
-
-Given any repository, SDAT **classifies** the project type, **researches similar projects** on the internet, then dispatches a **swarm of 20 domain-specialized AI agents** that audit in parallel, producing **five** deterministic markdown reports under `docs/audit/`:
-
-| Report | File | What It Tells You |
-|--------|------|-------------------|
-| **Research Report** *(read first)* | `00-research-report.md` | Project classification, similar open-source projects, peer patterns, best-practice references, self-improvement notes |
-| **Swarm Report** *(read second)* | `01-swarm-report.md` | Which agents ran (selected by classification), what each found, redirects, coverage map |
-| **Inventory** | `02-inventory.md` | Which system-design concepts are already implemented, where, and how |
-| **Gaps** | `03-gaps.md` | Which concepts *should* be present but are missing — with priority |
-| **Misconfigurations** | `04-misconfigurations.md` | Which concepts exist but are fragile — the report that prevents crashes |
-
-Each finding is annotated with the **owning agent ID** so you can trace every result back to the specialist that produced it.
-
-## Knowledge Base Coverage
-
-SDAT's knowledge base covers **120+ system-design concepts** across **18 categories**, including:
-
-```mermaid
-mindmap
-  root((SDAT Knowledge Base))
-    Distributed Systems
-      Load Balancing
-      Service Discovery
-      Circuit Breaker
-      Event Sourcing
-      CQRS
-      Distributed Locking
-      Leader Election
-      Consensus Algorithms
-    Caching & Performance
-      Redis Caching
-      CDN Caching
-      Application Caching
-      Cache Invalidation
-      Write-Through / Write-Behind
-      Cache Stampede Prevention
-    Reliability & Resilience
-      Retries & Backoff
-      Bulkhead Pattern
-      Graceful Shutdown
-      Health Checks
-      Chaos Engineering
-      SLA / SLO / SLI
-    Data Management
-      Connection Pooling
-      Query Optimization
-      Database Transactions
-      Sharding & Partitioning
-      Data Replication
-      Event Streaming
-      Change Data Capture
-    Security
-      Authentication & Authorization
-      Input Validation
-      Secret Management
-      CORS Configuration
-      Rate Limiting
-      DDoS Protection
-      mTLS & Zero Trust
-    Observability
-      Structured Logging
-      Metrics & Monitoring
-      Distributed Tracing
-      APM Integration
-      Alerting & Paging
-      Audit Logging
-    Scalability
-      Horizontal Scaling
-      Auto-Scaling Policies
-      Database Scaling
-      Message Queue Scaling
-      Edge Computing
-      CDN Strategy
-    API Design
-      REST Best Practices
-      GraphQL Schema Design
-      gRPC & Protobuf
-      API Versioning
-      Pagination Strategies
-      Idempotency
-      Webhook Design
-    Storage
-      Object Storage (S3)
-      Block Storage
-      File Systems
-      Time-Series DBs
-      Document DBs
-      Graph DBs
-      Data Lake / Warehouse
-    Container & Orchestration
-      Docker Best Practices
-      Kubernetes Deployment
-      Helm Charts
-      Service Mesh (Istio)
-      Container Security
-      Resource Management
-    Live Streaming & Media
-      HLS / DASH Streaming
-      WebRTC Signaling
-      RTSP / RTMP Ingestion
-      Media Transcoding
-      Adaptive Bitrate
-      CDN for Media
-      DRM Protection
-    Voice & Audio
-      SIP / VoIP Signaling
-      Audio Codecs (Opus, AAC)
-      Real-Time Audio Processing
-      Speech-to-Text Pipeline
-      Text-to-Speech Pipeline
-      Voice Activity Detection
-      Noise Cancellation
-    NLP & Text Processing
-      Tokenization Strategies
-      Named Entity Recognition
-      Sentiment Analysis
-      Text Classification
-      Named Entity Linking
-      Language Detection
-      Text Embeddings
-      RAG Pipeline Design
-    Transformers & AI Models
-      Transformer Architecture
-      Attention Mechanisms
-      Model Serving (vLLM, Triton)
-      Model Quantization
-      LoRA / PEFT Fine-Tuning
-      Prompt Engineering Patterns
-      LLM Orchestration
-      Embedding Models
-    AI/ML Infrastructure
-      ML Pipeline Orchestration
-      Feature Stores
-      Model Registry & Versioning
-      Experiment Tracking
-      Training Infrastructure (GPU clusters)
-      Inference Optimization
-      A/B Testing for Models
-      Data Labeling Pipelines
-    Networking & Communication
-      TCP/UDP Protocols
-      HTTP/2 & HTTP/3 (QUIC)
-      WebSocket Connections
-      gRPC Streaming
-      Message Queues (Kafka, RabbitMQ)
-      Service Communication Patterns
-      Network Topology Design
-    Cybersecurity
-      Threat Modeling
-      Penetration Testing
-      Vulnerability Scanning
-      SIEM & SOC Integration
-      Zero Trust Architecture
-      Intrusion Detection/Prevention
-      Cryptographic Protocols
-      Compliance (SOC2, HIPAA, GDPR)
-    DevOps & GitOps
-      CI/CD Pipelines
-      Infrastructure as Code (Terraform)
-      Configuration Management
-      Secrets Management (Vault)
-      GitOps Workflows
-      Blue/Green & Canary Deployments
-      Immutable Infrastructure
-```
+SDAT:
+- **Classifies** the project type (backend, ML, mobile, blockchain, IoT, etc.) — 28 categories
+- **Researches** peer projects (when online) to learn best-in-class patterns
+- **Scans** the codebase with language-specific static analysis
+- **Runs 20 foundation agents** (always-on) + 24 domain agents (classification-driven) = **44 agents total** in a two-tier swarm
+- **Produces three reports:**
+  1. **Inventory** — system-design concepts already implemented
+  2. **Gaps** — concepts that should be there but aren't
+  3. **Misconfigurations** — concepts that exist but are broken or fragile
 
 ---
 
-## Quick Start
+## Installation
 
 ```bash
-# 1. In your forked target repository:
-git submodule add https://github.com/<your-username>/system-design-tool.git .system-design-tool
-git submodule update --init --recursive
-
-# 2. Run the audit
+git submodule add https://github.com/subhadip-paul/system-design-audit-tool .system-design-tool
 cd .system-design-tool
-make audit TARGET=../
-# or, equivalently:
-./run.sh audit ../
-
-# 3. Read the reports — start with the swarm report
-ls ../docs/audit/
-cat ../docs/audit/00-swarm-report.md   # see who did what
-cat ../docs/audit/03-misconfigurations.md   # critical findings first
-cat ../docs/audit/02-gaps.md            # what needs building
-cat ../docs/audit/01-inventory.md       # what's already there
+pip install -r requirements.txt   # Python 3.10+
+# or use any language runner that can execute the orchestrator
 ```
 
-## Visualize with Archify
+---
 
-After running an audit, use [Archify](https://github.com/tt-a1i/archify) to generate interactive diagrams from your findings:
+## Usage
+
+### Quick start (with Claude Code / Anti-gravity):
+
+```
+Run the system-design audit in `.system-design-tool/` against this repo
+and produce the three reports under `docs/audit/`.
+```
+
+### CLI:
 
 ```bash
-# Feed SDAT findings to Archify for visualization
-archify generate --input docs/audit/ --output diagrams/audit-architecture.html
+# Basic audit (foundation agents only, no research):
+python sdav1/swarm/orchestrator.py --target /path/to/project --mode basic
+
+# Full audit with research + all agents:
+python sdav1/swarm/orchestrator.py --target /path/to/project --mode full
+
+# With specific agents forced:
+python sdav1/swarm/orchestrator.py --target /path/to/project --force-agents F-13,F-19
+
+# Skip agents:
+python sdav1/swarm/orchestrator.py --target /path/to/project --skip-agents D-16,D-17
+
+# With config file:
+python sdav1/swarm/orchestrator.py --target /path/to/project --config sdat.config.yaml
 ```
 
-Archify produces portable, single-file HTML diagrams with interactive reach (upstream/downstream tracing), PNG export, and share cards — ideal for presenting audit results to stakeholders.
+### Makefile shortcut:
+
+```bash
+make audit              # basic mode
+make audit-full         # full mode with research
+make audit REPORT_MODE=full FORCE_AGENTS=F-13,F-19
+```
 
 ---
 
-## Supported Languages
+## Configuration
 
-| Backend | Frontend | Status |
-|---------|----------|--------|
-| Python (FastAPI, Django, Flask) | React | ✅ Stable |
-| Node.js (Express, NestJS) | Next.js | ✅ Stable |
-| TypeScript | Vue | ✅ Stable |
-| Go | Svelte | ✅ Stable |
-| PHP (Laravel, Symfony) | Angular | 🟡 Partial |
-| Java / Kotlin | — | 🟡 Partial |
-| Ruby (Rails) | — | 🟡 Partial |
+See `config/sdat.config.yaml`:
+
+```yaml
+# Which scanner to enable for your stack
+scanners:
+  enabled: [python, typescript, rust, go, c_cpp, swift, dart]
+
+# Classification
+classifier:
+  enabled: true
+  use_llm_refinement: false
+
+# Research Agent (requires network)
+research:
+  enabled: true
+  max_search_queries: 10
+  max_peers_to_analyze: 5
+
+# Swarm
+swarm:
+  always_on: [F-01, F-02, ..., F-20]   # all foundation agents
+  force_agents: []                      # override: force specific agents
+  skip_agents: []                       # override: skip specific agents
+  max_concurrent_agents: 4
+
+# Output
+output:
+  reports_dir: docs/audit/
+  formats: [markdown, json]
+```
 
 ---
 
-## How It Works — The Swarm Pipeline
+## Output Reports
 
-```mermaid
-flowchart LR
-    subgraph SRC["📂 Target Repository"]
-        PY[".py files"]
-        TS[".ts/.tsx files"]
-        GO[".go files"]
-        CFG["config files"]
-        DP["deployment files"]
-    end
+All reports are generated under `docs/audit/`:
 
-    subgraph SCAN["🔍 Layer 1.5: Scanners"]
-        PS[Python Scanner]
-        TSS[TypeScript Scanner]
-        GS[Go Scanner]
-        FS[Frontend Scanner]
-    end
-
-    subgraph KB["📚 Layer 1: Knowledge Base"]
-        IDX[INDEX.yaml]
-        CON[Concept Files<br/>120+ concepts with owning_agent]
-        IDX --- CON
-    end
-
-    subgraph SWARM["🤖 Layer 2: Swarm Orchestrator"]
-        subgraph AGENTS["10 Domain Agents (parallel)"]
-            A1[A-01 API Surface]
-            A2[A-02 AuthN & AuthZ]
-            A3[A-03 Billing & Tokenization]
-            A4[A-04 Data Layer]
-            A5[A-05 Caching & Performance]
-            A6[A-06 Reliability]
-            A7[A-07 Observability]
-            A8[A-08 Async & Messaging]
-            A9[A-09 Infrastructure & Deployment]
-            A10[A-10 AI/LLM Integration]
-        end
-        MERGE["Merger<br/>(dedupe + rank + redirect)"]
-    end
-
-    subgraph REND["📄 Layer 3: Renderer"]
-        SWR[Swarm Report]
-        RI[Inventory]
-        RG[Gaps]
-        RM[Misconfigurations]
-    end
-
-    subgraph OUT["📁 Output: docs/audit/"]
-        O0["00-research-report.md"]
-        O1["01-swarm-report.md"]
-        O2["02-inventory.md"]
-        O3["03-gaps.md"]
-        O4["04-misconfigurations.md"]
-    end
-
-    SRC --> SCAN
-    SCAN -->|signals.json| SWARM
-    KB -->|INDEX.yaml + kb-slice/ per agent| SWARM
-    AGENTS --> MERGE
-    MERGE --> REND
-    REND --> OUT
+```
+docs/audit/
+├── 01-inventory.md          # What's already there (system-design concepts implemented)
+├── 02-gaps.md               # What's missing (concepts that should exist)
+├── 03-misconfigurations.md  # What's broken (concepts that exist but are fragile)
+├── swarm-execution-report.md # Which agents ran, timing, errors
+└── classification.json      # Project classification metadata
 ```
 
-**Data flow is strictly unidirectional:** Scanners → signals.json → Swarm Orchestrator (fan-out to agents) → per-agent decisions.json → Merger → unified decisions.json → Renderer → reports. No layer feeds back into an earlier one.
+### Example gaps report excerpt:
+
+```markdown
+## 🚨 Critical Gaps
+
+| Concept | Priority | Recommendation |
+|---------|----------|----------------|
+| Circuit Breaker (F-04) | CRITICAL | Add pybreaker or tenacity around all external HTTP calls. Set failure_threshold=5, recovery_timeout=30s. |
+| Rate Limiting (F-13) | CRITICAL | No rate limiting on payment endpoints. Add token-bucket rate limiter (100 req/min per user). |
+| Idempotency Keys (F-09) | HIGH | Payment webhook handler lacks idempotency. Add idempotency key header check to prevent double-charges. |
+```
 
 ---
 
-## What It Does NOT Do
+## Project Structure
 
-- ❌ It does not modify your code. It is a read-only auditor.
-- ❌ It does not require any cloud API keys. The default knowledge base is local.
-- ❌ It does not push to GitHub, open pull requests, or touch remotes.
-- ❌ It does not execute arbitrary code from the target repo.
-- ❌ It does not read secret files (`.env`, `*.key`, `*.pem`).
+```
+sdav1/
+├── PHASES.md              # Project rules (follow before any code)
+├── README.md              # This file
+├── PRD.md                 # Product Requirements
+├── TRD.md                 # Technical Requirements (architecture)
+├── AGENTS.md              # Agent contract (how agents work)
+├── TODO.md                # Implementation checklist
+├── CONTRIBUTING.md        # How to add concepts, scanners, agents
+├── SECURITY.md            # Threat model, security rules
+├── config/
+│   ├── sdat.config.yaml   # User configuration
+│   └── swarm_agent_map.yaml # Agent dispatch rules
+├── concepts/              # Knowledge base (system-design concepts)
+│   ├── foundation/        # 20 foundation concepts (Tier 1, always-on)
+│   ├── backend-web/       # Domain concepts (Tier 2, classification-driven)
+│   ├── ml/                # ML/AI domain concepts
+│   └── ... (24 domains total)
+├── scanners/              # Language-specific static analyzers
+├── classifier/            # Project type classifier (28 categories)
+├── research_agent/        # Peer analysis + literature research
+├── swarm/                 # Two-tier agent swarm
+│   ├── orchestrator.py    # Entry point: classify → research → dispatch → merge → render
+│   ├── merger.py          # Deduplicate + resolve conflicts across agents
+│   └── agents/            # 20 F-agents + 24 D-agents + F-99
+└── renderer/              # Report generator
+```
 
 ---
 
-## Documentation Index
+## Agent Architecture
 
-Before contributing or extending, read in this order:
+### Tier 1 — Foundation Agents (20, always-on)
 
-1. **[PRD.md](PRD.md)** — what the product is, who uses it, what it must do.
-2. **[TRD.md](TRD.md)** — how the four-layer architecture works internally.
-3. **[SECURITY.md](SECURITY.md)** — trust boundaries, threat model, and why the tool is safe to run on untrusted forks.
-4. **[PHASES.md](PHASES.md)** — the implementation roadmap from Phase 0 to Phase 12.
-5. **[SETUP.md](SETUP.md)** — installation, prerequisites, and daily usage.
-6. **[AI_INSTRUCTIONS.md](AI_INSTRUCTIONS.md)** — the behavioral contract for AI agents operating on this codebase.
+F-01 Caching, F-02 HLD, F-03 LLD, F-04 Circuit Breaker, F-05 Retries, F-06 Connection Pooling, F-07 Message Queues, F-08 Fault Tolerance, F-09 Idempotency, F-10 CAP Consistency, F-11 Database Scaling, F-12 Consistent Hashing, F-13 Rate Limiting, F-14 Load Balancers, F-15 Proxies, F-16 Protocols, F-17 Client-Server, F-18 Latency/Bandwidth, F-19 Observability, F-20 Security Fundamentals
 
-## Project Architecture at a Glance
+### Tier 2 — Domain Agents (24, classification-driven)
 
-```mermaid
-flowchart TD
-    subgraph USR["👤 User"]
-        CMD["make audit TARGET=../"]
-    end
-
-    subgraph SDAT["🔧 SDAT Core"]
-        ORCH["orchestrator.py<br/>CLI Entry Point"]
-        CONF["config.yaml<br/>Scanner & Auditor Config"]
-        ORCH -->|reads| CONF
-    end
-
-    subgraph PIPELINE["⚙️ Pipeline"]
-        DISC["1. File Discovery<br/>Walk target, filter extensions"]
-        SCAN["2. Scanning<br/>tree-sitter + regex heuristics"]
-        SIGNAL["3. Signal Generation<br/>presence / absence / weakness / config"]
-        CTX["4. Context Build<br/>1-2K token repo summary"]
-        AUDIT["5. AI Audit<br/>3 prompts → JSON decisions"]
-        VALID["6. Validation<br/>JSON schema enforcement"]
-        RENDER["7. Rendering<br/>Jinja2 → markdown reports"]
-    end
-
-    subgraph CACHE["💾 .sdat-cache/"]
-        SIG["signals.json"]
-        DEC["decisions.json"]
-        MAN["manifest.json"]
-    end
-
-    subgraph DOCS["📄 docs/audit/"]
-        R1["01-inventory.md"]
-        R2["02-gaps.md"]
-        R3["03-misconfigurations.md"]
-    end
-
-    CMD --> ORCH
-    ORCH --> DISC --> SCAN --> SIGNAL --> CTX --> AUDIT --> VALID --> RENDER
-    SIGNAL --> SIG
-    AUDIT --> DEC
-    ORCH --> MAN
-    RENDER --> DOCS
-```
-
-## System Design Concepts Spectrum
-
-SDAT audits projects across the full spectrum of modern system design:
-
-```mermaid
-graph LR
-    subgraph BASIC["🏗️ Foundation"]
-        L1["Load Balancing"]
-        L2["Caching"]
-        L3["Connection Pooling"]
-        L4["Health Checks"]
-    end
-
-    subgraph ADVANCED["⚡ Advanced Patterns"]
-        A1["Circuit Breaker"]
-        A2["Event Sourcing"]
-        A3["CQRS"]
-        A4["Saga Pattern"]
-        A5["Bulkhead Isolation"]
-        A6["Rate Limiting"]
-    end
-
-    subgraph MODERN["🚀 Modern Architecture"]
-        M1["Microservices"]
-        M2["Service Mesh"]
-        M3["Event-Driven"]
-        M4["Serverless"]
-        M5["Edge Computing"]
-        M6["Zero Trust Security"]
-    end
-
-    subgraph AI_ML["🧠 AI / ML Systems"]
-        X1["LLM Orchestration"]
-        X2["RAG Pipelines"]
-        X3["Model Serving"]
-        X4["Feature Stores"]
-        X5["MLflow / Experiment Tracking"]
-        X6["Embedding Databases"]
-    end
-
-    subgraph REALTIME["📡 Real-Time Systems"]
-        R1["WebRTC / Live Streaming"]
-        R2["WebSocket / Socket.IO"]
-        R3["Kafka / Event Streaming"]
-        R4["Voice Processing (SIP/WebRTC)"]
-        R5["NLP Pipelines (spaCy, HuggingFace)"]
-    end
-
-    subgraph SEC["🔐 Security & Compliance"]
-        S1["mTLS & Certificate Mgmt"]
-        S2["OAuth2 / OIDC"]
-        S3["WAF / DDoS Protection"]
-        S4["Secrets Management"]
-        S5["SIEM Integration"]
-        S6["GDPR / HIPAA Compliance"]
-    end
-
-    BASIC --> ADVANCED --> MODERN --> AI_ML
-    MODERN --> REALTIME
-    MODERN --> SEC
-```
+D-01 API Design, D-02 Billing, D-03 Data Layer, D-04 AI/LLM, D-05 Computer Vision, D-06 GNN, D-07 Sequential Models, D-08 Mobile, D-09 Blockchain, D-10 Security/Pentest, D-11 OS/Embedded, D-12 Bots, D-13 Database Internals, D-14 Agentic Automation, D-15 DevOps, D-16 Game Dev, D-17 Sensor/IoT, D-18 Networking, D-19 Multi-Agent Orchestrator, D-20 Personal LLM, D-21 Frontend, D-22 Backend, D-23 Workflow Automation, D-24 Infrastructure
 
 ---
 
 ## Contributing
 
-The knowledge base in `concepts/` is the heart of the tool. New system-design concepts, new language signals, and new audit-check heuristics are all welcome as pull requests. See `PHASES.md` Phase 11 for the contribution workflow.
+See `CONTRIBUTING.md`. We welcome:
+- New system-design concepts (PRs to `concepts/`)
+- New language scanners (PRs to `scanners/`)
+- New domain agents (PRs to `swarm/agents/`)
+- Bug reports and feature requests
 
-## License
+---
 
-MIT.
+## Why two tiers?
+
+**Tier 1 (Foundation):** These 20 concepts apply to *every* software project regardless of domain. A FastAPI backend, a Flutter game, an OS kernel — all need caching, all need security, all need observability. Running them always ensures baseline quality.
+
+**Tier 2 (Domain):** Domain-specific concepts (e.g., gas optimization for Solidity, ECS patterns for games, SCADA protocols for IoT) are only relevant when the project matches that domain. Dynamic dispatch keeps audit time bounded.
+
+---
+
+*Built by Subhadip Paul. Designed for the system-design community.*
