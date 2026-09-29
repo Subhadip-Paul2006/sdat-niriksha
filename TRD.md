@@ -1,658 +1,462 @@
 # Technical Requirements Document — System Design Audit Tool (SDAT)
 
-**Status:** Active — v0.1.0 architecture specification
+**Status:** 🔵 Planned (Phase 0 / 1) — v0.2.0 architecture specification (Swarm Edition)
 **Owner:** Subhadip Paul
 **Last updated:** 2026-09-30
 
 This document defines HOW SDAT achieves the requirements specified in `PRD.md`. It is normative — any code that deviates from it without a documented `PHASES.md` exception is a bug.
 
-SDAT integrates with **[Archify](https://github.com/tt-a1i/archify)** for visualization of audit findings. Archify's typed JSON IR (intermediate representation) with schema validation, agent-driven layout judgment, and atomic validation/delivery gates provides a natural extension point for converting SDAT's structured reports into interactive diagrams.
+---
+
+## 1. System Topology — Swarm Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                        Host Repository (target)                     │
+│                                                                     │
+│   ┌────────────────────────────────────────────────────────────┐    │
+│   │                  .system-design-tool/  (submodule)         │    │
+│   │                                                            │    │
+│   │   ┌──────────────┐                                         │    │
+│   │   │  Knowledge   │ ◄──── shared by all agents              │    │
+│   │   │  Base (KB)   │                                         │    │
+│   │   └──────▲───────┘                                         │    │
+│   │          │                                                  │    │
+│   │   ┌──────┴───────┐     ┌──────────────────────────┐       │    │
+│   │   │  Scanners    │────►│  signals.json (shared)   │       │    │
+│   │   └──────────────┘     └────────────┬─────────────┘       │    │
+│   │                                     │                      │    │
+│   │                            ┌────────▼─────────┐            │    │
+│   │                            │   Orchestrator    │            │    │
+│   │                            │   (fan-out/fan-in)│            │    │
+│   │                            └────────┬─────────┘            │    │
+│   │                                     │                      │    │
+│   │          ┌──────────┬───────────┬───┴────┬──────────┐      │    │
+│   │          ▼          ▼           ▼        ▼          ▼      │    │
+│   │    ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────┐  │    │
+│   │    │  API    │ │ Billing │ │  Auth   │ │ Data    │ │ ... │  │    │
+│   │    │  Agent  │ │ Agent   │ │  Agent  │ │ Agent   │ │     │  │    │
+│   │    └────┬────┘ └────┬────┘ └────┬────┘ └────┬────┘ └──┬──┘  │    │
+│   │         │           │           │           │         │     │    │
+│   │         ▼           ▼           ▼           ▼         ▼     │    │
+│   │       decisions/<agent>.json  (one per agent, 10 agents)    │    │
+│   │                                     │                      │    │
+│   │                            ┌────────▼─────────┐            │    │
+│   │                            │     Merger       │            │    │
+│   │                            │ (dedupe + rank)  │            │    │
+│   │                            └────────┬─────────┘            │    │
+│   │                                     │                      │    │
+│   │                            ┌────────▼─────────┐            │    │
+│   │                            │ decisions.json   │            │    │
+│   │                            │ + swarm-report   │            │    │
+│   │                            └────────┬─────────┘            │    │
+│   │                                     │                      │    │
+│   │                            ┌────────▼─────────┐            │    │
+│   │                            │    Renderer      │            │    │
+│   │                            └────────┬─────────┘            │    │
+│   │                                     │                      │    │
+│   └─────────────────────────────────────┼──────────────────────┘    │
+│                                         │                            │
+│   ┌─────────────────────────────────────▼──────────────────────┐    │
+│   │                    docs/audit/                              │    │
+│   │   01-inventory.md   02-gaps.md   03-misconfigurations.md    │    │
+│   │   00-swarm-report.md  (transparency: who did what)          │    │
+│   └────────────────────────────────────────────────────────────┘    │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+**Key change from single-agent design:** the AI Auditor layer is replaced by a **swarm of domain-specialized agents** that run in parallel, each producing its own decision file. A deterministic merger combines them, and a transparency report lists which agents ran and what they produced.
 
 ---
 
-## 1. System Topology
+## 2. The Swarm
 
-```mermaid
-flowchart TD
-    subgraph HR["🏠 Host Repository (Target)"]
-        subgraph SDAT[".system-design-tool/ (Submodule)"]
-            direction TB
-            subgraph L1["📚 Layer 1: Knowledge Base"]
-                IDX["INDEX.yaml<br/>Concept Registry"]
-                CON["concepts/<br/>120+ Markdown Files"]
-                IDX <--> CON
-            end
-            subgraph L15["🔍 Layer 1.5: Scanners"]
-                PY["Python Scanner"]
-                TS["TypeScript Scanner"]
-                GO["Go Scanner"]
-                PHP["PHP Scanner"]
-                JV["Java/Kotlin Scanner"]
-                RB["Ruby Scanner"]
-                FE["Frontend Scanners<br/>React / Vue / Svelte / Angular"]
-                REG["registry.yaml<br/>Extension → Scanner Map"]
-            end
-            subgraph L2["🤖 Layer 2: AI Auditor"]
-                CTX["Context Builder"]
-                PROMPTS["Prompt Bundle<br/>01-inventory, 02-gaps,<br/>03-misconfig, schema"]
-                ADAPTERS["Provider Adapters<br/>CC | Ollama | Cursor | AG | None"]
-                VAL["JSON Schema Validator"]
-            end
-            subgraph L3["📄 Layer 3: Renderer"]
-                RI["render_inventory.py"]
-                RG["render_gaps.py"]
-                RM["render_misconfig.py"]
-                TMPL["Jinja2 Templates"]
-            end
-            subgraph L4["🎨 Layer 4: Archify Integration (Optional)"]
-                PARSE["Report Parser"]
-                IR["JSON IR Generator"]
-                DIAG["Diagram Renderer"]
-                HTML["Single-File HTML Output"]
-            end
-        end
-        subgraph OUT["📁 docs/audit/ (Output)"]
-            I["01-inventory.md"]
-            G["02-gaps.md"]
-            M["03-misconfigurations.md"]
-        end
-        subgraph CACHE["💾 .sdat-cache/ (Gitignored)"]
-            SIG["signals.json"]
-            DEC["decisions.json"]
-            MAN["manifest.json"]
-        end
-    end
+### 2.1 Design Principle
 
-    L15 -->|signals.json| L2
-    L1 -->|INDEX.yaml| L2
-    L2 -->|decisions.json| L3
-    L3 --> OUT
-    L3 -.->|optional| L4
-    L4 --> HTML
-    SIG --> CACHE
-    DEC --> CACHE
-    MAN --> CACHE
-```
+**Domain decomposition, not random parallelism.** Each agent owns a *non-overlapping* slice of the system-design surface area. Two agents MUST NOT independently evaluate the same concept — that creates race conditions in priority assignment and makes findings non-deterministic.
 
-**Data flow is strictly unidirectional:** Scanners → signals.json → AI Auditor → decisions.json → Renderer → reports. No layer feeds back into an earlier one.
+The decomposition mirrors how a senior architect mentally audits a system: by *subsystem*, not by *concept*.
 
-### Layer Dependency Matrix
+### 2.2 Agent Roster (v0.1.0)
 
-| Layer | Depends On | Produces | Consumers |
-|-------|-----------|----------|-----------|
-| L1: Knowledge Base | concept markdown files | INDEX.yaml | L2 (AI Auditor) |
-| L1.5: Scanners | L1 concepts, target source | signals.json | L2 (AI Auditor) |
-| L2: AI Auditor | L1.5 signals, L1 concepts | decisions.json | L3 (Renderer) |
-| L3: Renderer | L2 decisions | docs/audit/*.md | Users, L4 (optional) |
-| L4: Archify (opt.) | L3 reports | HTML diagrams | Stakeholders |
+| ID | Name | Owns | Concept IDs (examples) |
+|----|------|------|------------------------|
+| A-01 | **API Surface Agent** | HTTP endpoints, REST/GraphQL contracts, versioning, pagination, idempotency | `api-design.*`, `reliability.idempotency`, `reliability.rate-limiting` |
+| A-02 | **Authentication & Authorization Agent** | AuthN, AuthZ, sessions, JWT, OAuth, RBAC, CORS | `security.authentication`, `security.authorization`, `security.cors`, `security.csrf` |
+| A-03 | **Billing & Tokenization Agent** | Pricing logic, quota enforcement, metered usage, token counting, invoice generation, payment webhooks | `billing.metering`, `billing.tokenization`, `billing.invoice-generation`, `billing.payment-webhook-idempotency` |
+| A-04 | **Data Layer Agent** | Schemas, migrations, ORMs, connection pooling, transactions, query patterns, N+1 detection | `data-management.*`, `data.query-optimization`, `data.migrations` |
+| A-05 | **Caching & Performance Agent** | Redis/Memcached, CDN, HTTP cache headers, ETag, in-memory caches, pagination cursors | `caching.*`, `performance.pagination` |
+| A-06 | **Reliability Agent** | Retries, circuit breakers, bulkheads, graceful shutdown, health checks, chaos engineering | `reliability.*` |
+| A-07 | **Observability Agent** | Structured logging, metrics, tracing, error tracking, audit logs | `observability.*` |
+| A-08 | **Async & Messaging Agent** | Message queues, pub/sub, event buses, webhook handlers, background workers, schedulers | `messaging.*`, `async.*` |
+| A-09 | **Infrastructure & Deployment Agent** | Dockerfiles, k8s manifests, CI/CD, secrets management, health/readiness probes, graceful k8s shutdown | `container-orchestration.*`, `ci-cd.*`, `infrastructure.secrets-management` |
+| A-10 | **AI/LLM Integration Agent** | Prompt templates, model serving, embedding pipelines, RAG, vector DBs, token-budget enforcement, output validation | `nlp.*`, `transformers-ai.*`, `ml-infrastructure.*` |
 
----
+**Why these ten?** They map cleanly to how production systems are sliced for incident response (the "on-call rotation" mental model). They also align with the most common system-design interview categories.
 
-## 2. Component Architecture
+### 2.3 Agent Contract
 
-### 2.1 Layer 1 — Knowledge Base
-
-**Location:** `concepts/` directory, shipped as plain markdown + a generated index.
-
-**Structure:**
+Every agent is a small CLI invocation with a deterministic contract. Each agent receives:
 
 ```
-concepts/
-├── INDEX.yaml                      # machine-readable concept registry
-├── VERSION                         # semver string, e.g. "1.4.2"
-├── CONTRIBUTING.md                 # concept file schema & PR process
-├── caching/
-│   ├── redis-caching.md
-│   ├── cdn-caching.md
-│   ├── application-level-caching.md
-│   └── cache-invalidation-strategies.md
-├── reliability/
-│   ├── circuit-breaker.md
-│   ├── retries-with-backoff.md
-│   ├── bulkhead-pattern.md
-│   └── graceful-shutdown.md
-├── live-streaming/
-│   ├── hls-dash-streaming.md
-│   ├── webrtc-signaling.md
-│   ├── rtsp-rtmp-ingestion.md
-│   ├── media-transcoding.md
-│   └── adaptive-bitrate.md
-├── voice-audio/
-│   ├── sip-voip-signaling.md
-│   ├── audio-codecs.md
-│   ├── speech-to-text.md
-│   ├── text-to-speech.md
-│   └── voice-activity-detection.md
-├── nlp/
-│   ├── tokenization.md
-│   ├── named-entity-recognition.md
-│   ├── sentiment-analysis.md
-│   ├── text-embeddings.md
-│   └── rag-pipeline.md
-├── transformers-ai/
-│   ├── transformer-architecture.md
-│   ├── attention-mechanisms.md
-│   ├── model-serving.md
-│   ├── model-quantization.md
-│   └── llm-orchestration.md
-├── ml-infrastructure/
-│   ├── ml-pipelines.md
-│   ├── feature-stores.md
-│   ├── model-registry.md
-│   └── experiment-tracking.md
-├── networking/
-│   ├── tcp-udp.md
-│   ├── http2-http3.md
-│   ├── websocket.md
-│   ├── message-queues.md
-│   └── service-mesh.md
-├── cybersecurity/
-│   ├── threat-modeling.md
-│   ├── zero-trust.md
-│   ├── siem-soc.md
-│   ├── waf-ddos.md
-│   └── compliance.md
-├── ... (remaining categories)
+inputs/<agent-id>/
+├── signals.json          # full signal set (agent filters internally)
+├── repo-summary.txt      # 1-2K token context built by orchestrator
+├── kb-slice/             # only the concept files this agent owns
+│   ├── <concept-id>.md
+│   └── ...
+├── scope.yaml            # agent's declared concepts + boundary rules
+└── prompt-<agent-id>.md  # agent-specific prompt template
 ```
 
-Each concept file follows this schema:
+And produces:
 
-```yaml
----
-id: caching.redis-caching
-category: caching
-maturity: stable              # stable | experimental | deprecated
-languages: [python, typescript, go, php, java, kotlin, ruby]
-tags: [key-value, distributed, in-memory]
-related: [caching.cdn-caching, caching.cache-invalidation]
----
-# Redis Caching
-
-## Definition
-Caching layer using Redis as a key-value store ...
-
-## Why It Matters
-Reduces load on primary database, decreases p99 latency ...
-
-## Signals (Presence)
-- Imports of `redis-py`, `ioredis`, `go-redis`, `predis`, `jedis`
-- Connection initialization on application startup
-- `GET`/`SET` calls in request path
-
-## Signals (Misconfiguration)
-- No TTL set on cached values
-- Single-instance deployment (no replication)
-- No eviction policy configured
-- Cache key with no namespace prefix
-
-## Anti-Patterns
-- Caching user-specific data without isolation
-- Cache stampede on key expiry
-- Using Redis as primary data store
+```
+outputs/<agent-id>/
+├── decisions.json        # strict schema (see §4)
+├── coverage.json         # which concepts it evaluated, with status
+└── trace.log             # which files it read, which KB entries it consulted
 ```
 
-**`INDEX.yaml`** is generated from the markdown frontmatter via `make rebuild-kb-index`. The AI auditor consumes `INDEX.yaml` for concept enumeration and the markdown files for context.
+The agent is **free to read any file in the target repo** (read-only), but **MUST only emit decisions for concepts listed in its `scope.yaml`**. If an agent finds evidence of an out-of-scope concept, it records a "redirect" in `coverage.json` for the orchestrator to re-dispatch.
 
-**Versioning:** The knowledge base is semver-versioned in `concepts/VERSION`. Breaking changes (renaming IDs, removing concepts) require a major bump. The `signals.json` artifact records which KB version produced it, so historical runs remain reproducible.
-
-### 2.2 Layer 1.5 — Language Scanners
-
-**Location:** `scanners/` directory.
-
-**Interface (every scanner MUST implement):**
-
-```python
-class LanguageScanner(Protocol):
-    language_id: str
-    file_extensions: tuple[str, ...]
-    registry_key: str
-
-    def discover_files(self, root: Path) -> list[Path]: ...
-    def extract_signals(self, files: list[Path]) -> list[Signal]: ...
-```
-
-**`Signal` data model:**
-
-```python
-@dataclass(frozen=True)
-class Signal:
-    concept_id: str           # links to concepts/INDEX.yaml
-    kind: Literal["presence", "absence", "weakness", "config"]
-    file_path: Path
-    line_range: tuple[int, int] | None
-    evidence: str             # the line / snippet that triggered the signal
-    confidence: float         # 0.0 .. 1.0
-    metadata: dict[str, Any]
-```
-
-**Signal Kinds:**
-
-| Kind | Meaning | Example |
-|------|---------|---------|
-| `presence` | Concept is detected in code | `import redis` → Redis caching present |
-| `absence` | Concept SHOULD be present but isn't found | No retry logic in HTTP calls |
-| `weakness` | Concept exists but has gaps | Cache with no TTL |
-| `config` | Configuration-level observation | `max_connections=5` on a production pool |
-
-**Per-language implementation strategy:**
-
-| Language | Tech | Notes |
-|----------|------|-------|
-| Python | `tree-sitter-python` + `ast` for stdlib awareness | Highest priority — most common |
-| TypeScript / JavaScript | `tree-sitter-typescript` + `tree-sitter-javascript` | Shared scanner, config flag for dialect |
-| Go | `tree-sitter-go` | Simpler AST, fast |
-| PHP | `tree-sitter-php` | Handles Laravel + Symfony idioms |
-| Java | `tree-sitter-java` | Plus a Kotlin scanner using `tree-sitter-kotlin` |
-| Ruby | `tree-sitter-ruby` | Rails-aware heuristics |
-| React / Next.js | Heuristic on top of JS/TS scanner (file naming + framework markers) | Frontend-specific signals |
-| Vue | Heuristic on top of JS/TS scanner + `.vue` SFC awareness | |
-| Svelte | Heuristic on top of JS/TS scanner | |
-| Angular | Heuristic on top of TS scanner | |
-
-**Registry:** `scanners/registry.yaml` declares which scanners apply to which file extensions.
-
-```yaml
-scanners:
-  python:
-    extensions: [".py"]
-    module: "scanners.python_scanner"
-  typescript:
-    extensions: [".ts", ".tsx", ".js", ".jsx"]
-    module: "scanners.typescript_scanner"
-  go:
-    extensions: [".go"]
-    module: "scanners.go_scanner"
-  php:
-    extensions: [".php"]
-    module: "scanners.php_scanner"
-  java:
-    extensions: [".java", ".kt"]
-    module: "scanners.java_scanner"
-  ruby:
-    extensions: [".rb"]
-    module: "scanners.ruby_scanner"
-  react:
-    extends: typescript
-    markers: ["react", "next", "jsx"]
-    module: "scanners.react_scanner"
-  vue:
-    extends: typescript
-    markers: ["vue", "nuxt"]
-    module: "scanners.vue_scanner"
-```
-
-Adding a new language = one new file + one registry entry.
-
-**Output contract:** Every scanner writes to the same `signals.json` schema:
+### 2.4 Decision Schema (per agent)
 
 ```json
 {
+  "agent_id": "A-03",
+  "agent_name": "Billing & Tokenization Agent",
   "kb_version": "1.4.2",
   "scanned_at": "2026-09-30T14:22:01Z",
-  "target_root": "/abs/path/to/target",
-  "language_breakdown": {
-    "python": {"files": 45, "signals": 23},
-    "typescript": {"files": 32, "signals": 18}
-  },
-  "signals": [
+  "duration_seconds": 47.2,
+  "decisions": [
     {
-      "concept_id": "caching.redis-caching",
-      "kind": "presence",
-      "file_path": "src/services/user_service.py",
-      "line_range": [42, 45],
-      "evidence": "import redis\nr = redis.Redis(host=...)",
-      "confidence": 0.95,
-      "metadata": {}
+      "concept_id": "billing.metering",
+      "status": "implemented",
+      "priority": "n/a",
+      "confidence": 0.94,
+      "evidence": [
+        {
+          "file_path": "src/billing/meter.py",
+          "line_range": [12, 28],
+          "snippet": "class Meter:\n  def record(self, tenant_id, units):\n    self.redis.incrby(f'usage:{tenant_id}:{hour}', units)"
+        }
+      ],
+      "recommendation": ""
+    },
+    {
+      "concept_id": "billing.tokenization",
+      "status": "missing",
+      "priority": "high",
+      "confidence": 0.91,
+      "evidence": [],
+      "recommendation": "Add a tokenization layer that maps raw card numbers to network tokens before persistence. Consider integrating with the payment processor's tokenization SDK (Stripe Elements, Braintree, Adyen) to avoid storing raw PAN data."
+    },
+    {
+      "concept_id": "billing.payment-webhook-idempotency",
+      "status": "misconfigured",
+      "priority": "critical",
+      "confidence": 0.97,
+      "evidence": [
+        {
+          "file_path": "src/webhooks/stripe.py",
+          "line_range": [33, 51],
+          "snippet": "def handle(event):\n  db.events.insert(event)  # no event_id dedup\n  db.charges.update(...)"
+        }
+      ],
+      "recommendation": "Webhook handlers must check event idempotency by storing Stripe's event.id and short-circuiting on duplicate delivery. Use a unique index on (event_id) and handle IntegrityError as a success."
     }
-  ]
+  ],
+  "redirects": [
+    {
+      "to_agent": "A-02",
+      "concept_id": "security.csrf",
+      "reason": "CSRF token validation found in /api/billing/* endpoints but out of A-03 scope"
+    }
+  ],
+  "agent_metadata": {
+    "files_read": 17,
+    "kb_concepts_consulted": 8,
+    "out_of_scope_findings": 3
+  }
 }
 ```
 
-### 2.3 Layer 2 — AI Auditor
+### 2.5 Why "Redirects" Matter
 
-**Location:** `auditor/` directory.
+When an agent finds evidence of a concept outside its scope, it does NOT silently ignore it or, worse, emit a decision for it. It records a redirect. The orchestrator then re-dispatches that concept to the correct agent — but only if the correct agent has spare capacity or in a second pass.
 
-**The auditor's job is the only part that uses an LLM.** Everything upstream and downstream is deterministic.
+This prevents the worst failure mode of multi-agent systems: **silent scope creep**, where two agents both think they own a concept and emit conflicting priorities.
 
-```mermaid
-flowchart TB
-    subgraph INPUT["Input"]
-        SIG["signals.json"]
-        KB["concepts/ Knowledge Base"]
-    end
-    subgraph AUDITOR["AI Auditor Pipeline"]
-        CTX["Context Builder<br/>(1-2K token summary)"]
-        P1["Prompt 01:<br/>Inventory Assessment"]
-        P2["Prompt 02:<br/>Gap Detection"]
-        P3["Prompt 03:<br/>Misconfiguration Detection"]
-        LLM["LLM Provider<br/>(Claude Code / Ollama / Cursor / AG)"]
-        VAL["JSON Schema Validator"]
-    end
-    subgraph OUTPUT["Output"]
-        DEC["decisions.json"]
-    end
+### 2.6 Concurrency Model
 
-    SIG --> CTX
-    KB --> CTX
-    CTX -->|"2K summary"| P1 & P2 & P3
-    P1 --> LLM
-    P2 --> LLM
-    P3 --> LLM
-    LLM -->|"JSON responses"| VAL
-    VAL --> DEC
+Agents run as **subprocess CLI invocations** orchestrated by a single Python process. Concurrency is controlled by:
+
+```yaml
+# config.yaml
+swarm:
+  max_concurrent_agents: 4        # bounded parallelism (don't melt the laptop)
+  per_agent_timeout_seconds: 600   # hard wall-clock per agent
+  total_timeout_seconds: 1800     # overall run budget
+  dispatch_strategy: priority      # or: round-robin | concurrent-all
 ```
 
-**Interface:**
+**Dispatch strategies:**
+- `concurrent-all` (default): all agents start in parallel, bounded by `max_concurrent_agents`
+- `priority`: agents with critical-scope concepts (e.g., Billing, Auth) start first
+- `round-robin`: agents start in a fixed rotation (deterministic for testing)
 
-```python
-class Auditor(Protocol):
-    provider_id: str  # "claude-code" | "cursor" | "antigravity" | "ollama" | "none"
+### 2.7 The Transparency Report (`00-swarm-report.md`)
 
-    def audit(
-        self,
-        signals: list[Signal],
-        knowledge_base: KnowledgeBase,
-        target_context: TargetContext,
-    ) -> list[Decision]: ...
+This is the user-facing document that answers "who did the work?". It is rendered before the three audit reports and is the file the user reads first to understand the run.
+
+```markdown
+# System Design Audit — Swarm Report
+
+**Run ID:** 2026-09-30T14:22:01Z
+**SDAT Version:** 0.1.0
+**Knowledge Base Version:** 1.4.2
+**Target:** `/abs/path/to/target`
+**Git HEAD:** `abc1234`
+**Auditor Provider:** claude-code (model: sonnet-4.5)
+**Total Duration:** 187.3s
+
+---
+
+## Agents That Ran
+
+| Agent | Name | Concepts Owned | Concepts Evaluated | Decisions | Duration |
+|-------|------|----------------|--------------------|-----------|----------|
+| A-01 | API Surface | 12 | 11 | 11 | 14.2s |
+| A-02 | AuthN & AuthZ | 9 | 9 | 9 | 11.8s |
+| A-03 | Billing & Tokenization | 8 | 7 | 7 | 18.5s |
+| ... | ... | ... | ... | ... | ... |
+
+**Total agents:** 10
+**Total concepts evaluated:** 87 / 127
+**Concepts skipped:** 40 (no relevant signals — see Coverage Map)
+
+---
+
+## Findings Per Agent
+
+### A-01 — API Surface Agent
+- Implemented: 4
+- Missing: 5
+- Misconfigured: 2
+- [View findings in 01-inventory.md, 02-gaps.md, 03-misconfigurations.md]
+
+### A-02 — AuthN & AuthZ Agent
+- Implemented: 3
+- Missing: 4
+- Misconfigured: 2
+- ...
+
+### A-03 — Billing & Tokenization Agent ⚠️
+- Implemented: 1
+- Missing: 3
+- Misconfigured: 3 (1 critical)
+- **This agent produced 1 critical misconfiguration. Review `03-misconfigurations.md` first.**
+
+---
+
+## Redirects (Out-of-Scope Findings)
+
+3 concepts were found by the wrong agent and re-dispatched:
+
+| From | To | Concept | Reason |
+|------|-----|---------|--------|
+| A-03 | A-02 | security.csrf | Found in billing endpoints, owned by Auth |
+| A-04 | A-09 | infrastructure.secrets-management | DB credentials in env file |
+| A-06 | A-04 | data.connection-pooling | Pool exhaustion found in async paths |
+
+---
+
+## Coverage Map
+
+127 concepts in the knowledge base. 87 were evaluated. 40 had no relevant signals:
+
+```
+✓ Evaluated        ████████████████████████████████░░░░░░░  87 / 127  (68%)
+✗ Skipped (none)   ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  40 / 127  (32%)
 ```
 
-**`Decision` data model:**
+To enable evaluation of skipped concepts, add scanners or signals in `scanners/`.
 
-```python
-@dataclass(frozen=True)
-class Decision:
-    concept_id: str
-    status: Literal["implemented", "missing", "misconfigured"]
-    confidence: float
-    evidence: list[Evidence]    # each has file_path + line_range + snippet
-    recommendation: str         # 1-3 sentences, may be empty if implemented
-    priority: Literal["critical", "high", "medium", "low", "n/a"]
+---
+
+## Errors & Warnings
+
+- A-07 (Observability): 2 files skipped due to parse error — see `.sdat-cache/2026-09-30T14:22:01Z/agents/A-07/trace.log`
+- A-10 (AI/LLM): No AI integration found in target — agent reported 0 decisions and was effectively a no-op
 ```
 
-**Provider adapters** (each is a thin shim around an external CLI):
+---
 
-| Provider | Adapter File | Invocation |
-|----------|-------------|------------|
-| Claude Code | `auditor/adapters/claude_code.py` | `claude -p --bare --allowedTools "Read,Glob,Grep" --output-format stream-json` |
-| Cursor | `auditor/adapters/cursor.py` | `agent -p --output-format json --force` |
-| Anti-gravity | `auditor/adapters/antigravity.py` | `agy --prompt-file <path> --settings ~/.gemini/antigravity-cli/settings.json` |
-| Ollama (local) | `auditor/adapters/ollama.py` | HTTP POST to `http://127.0.0.1:11434/api/generate` with `:7b` |
-| None (stub) | `auditor/adapters/none.py` | Emits one `Decision` per signal with `status="unknown"` |
+## 3. Component Architecture
 
-**Prompt bundle** lives at `auditor/prompts/`:
+### 3.1 Layer 1 — Knowledge Base (unchanged)
 
-```
-auditor/prompts/
-├── 00-context-builder.md       # builds a tight repo summary first
-├── 01-inventory.md             # decides which concepts are implemented
-├── 02-gaps.md                  # decides which concepts are missing
-├── 03-misconfigurations.md     # decides which concepts are misconfigured
-└── schema-decision.json        # JSON schema the LLM must conform to
-```
+`concepts/` ships as plain markdown with frontmatter, versioned in `concepts/VERSION`. `INDEX.yaml` is regenerated via `make rebuild-kb-index`.
 
-**Prompt design principles:**
-- Force JSON-schema output (per RULE 25 / RULE 4 of AI_INSTRUCTIONS.md, no free-form prose)
-- Require evidence with file paths and line ranges
-- Cap each prompt at ~10K tokens of input via aggressive excerpt selection
-- The context-builder prompt runs first and produces a 1-2K token summary that the three audit prompts consume
+The agent-aware addition: every concept file MUST declare its `owning_agent` in frontmatter:
 
-**Audit invocation flow:**
-
-```
-1. orchestrator.py builds context summary (max 2K tokens)
-2. orchestrator.py invokes 01-inventory.md prompt
-3. orchestrator.py invokes 02-gaps.md prompt
-4. orchestrator.py invokes 03-misconfigurations.md prompt
-5. orchestrator.py validates each response against schema-decision.json
-6. orchestrator.py writes decisions.json
+```yaml
+---
+id: billing.tokenization
+category: billing
+owning_agent: A-03          # NEW: which agent owns this concept
+maturity: stable
+languages: [python, typescript, go, php, java]
+---
 ```
 
-### 2.4 Layer 3 — Renderer
+The orchestrator uses `owning_agent` to build the per-agent `kb-slice/`.
 
-**Location:** `renderer/` directory.
+### 3.2 Layer 2 — Language Scanners (unchanged)
 
-**Pure templating. No LLM calls. Deterministic.**
+`scanners/` continues to produce a single `signals.json` consumed by all agents. Agents filter signals to their scope.
 
-```mermaid
-flowchart LR
-    subgraph IN["Input"]
-        DEC["decisions.json<br/>(AI output)"]
-        KB["INDEX.yaml<br/>(concept metadata)"]
-    end
-    subgraph PROC["Processing"]
-        GRP["Group by Category"]
-        SRT["Sort by Priority"]
-        FMT["Format Findings"]
-    end
-    subgraph OUT["Output"]
-        T1["inventory.md.j2"]
-        T2["gaps.md.j2"]
-        T3["misconfig.md.j2"]
-        R1["01-inventory.md"]
-        R2["02-gaps.md"]
-        R3["03-misconfigurations.md"]
-    end
+### 3.3 Layer 3 — The Swarm (NEW)
 
-    DEC --> PROC
-    KB --> PROC
-    PROC --> T1 & T2 & T3
-    T1 --> R1
-    T2 --> R2
-    T3 --> R3
+**Location:** `swarm/` directory.
+
 ```
+swarm/
+├── orchestrator.py                 # fan-out/fan-in coordinator
+├── merger.py                       # deterministic dedupe + priority resolution
+├── agents/
+│   ├── api_surface_agent/
+│   │   ├── prompt.md
+│   │   ├── scope.yaml              # declared concepts
+│   │   └── adapter.py              # CLI invocation shim
+│   ├── billing_tokenization_agent/
+│   │   ├── prompt.md
+│   │   ├── scope.yaml
+│   │   └── adapter.py
+│   └── ... (10 agents total)
+└── swarm_report_renderer.py
+```
+
+**Orchestrator responsibilities:**
+1. Validate config + workspace boundaries
+2. Build the per-agent `inputs/<agent-id>/` package
+3. Dispatch agents per `dispatch_strategy`, bounded by `max_concurrent_agents`
+4. Collect `decisions.json` from each agent on completion
+5. Validate each agent's output against the schema (retry on malformed, fail on second)
+6. Run the **merger** to produce the unified `decisions.json`
+7. Hand off to the renderer
+8. Render the **swarm transparency report**
+
+**Merger logic** (`merger.py`):
+1. Load all agent `decisions.json` files
+2. For each concept_id, check if exactly one agent emitted a decision. If so, use it.
+3. If two agents emitted for the same concept (shouldn't happen with redirects, but defend anyway): take the higher-confidence one. Log a warning to `.sdat-cache/.../merger-warnings.log`.
+4. Resolve redirects: after all agents complete, re-dispatch redirected concepts to the correct agent if budget allows. Otherwise surface them in the swarm report as "un-evaluated redirects."
+5. Apply priority overrides from config (`config.yaml > priority_overrides > <concept_id>: critical`).
+6. Sort decisions: critical → high → medium → low → n/a.
+7. Emit unified `decisions.json`.
+
+**Failure modes:**
+
+| Failure | Behavior |
+|---------|----------|
+| Agent subprocess crashes | Mark all its concepts as `unknown`, continue with others, surface in swarm report |
+| Agent times out | Same as crash, but `coverage.json` shows `timed_out: true` |
+| Agent returns malformed JSON | Retry once with stricter prompt. On second failure, mark `unknown`. |
+| Agent emits decisions for concepts not in its scope | Reject, log warning, route to `redirects[]` |
+| All agents fail | Fail the audit with clear message and partial results |
+| Network/CLI not available | Fail fast before dispatch |
+
+### 3.4 Layer 4 — Renderer (extended)
+
+The renderer now also produces the swarm report.
 
 ```
 renderer/
 ├── render_inventory.py
 ├── render_gaps.py
 ├── render_misconfigurations.py
+├── render_swarm_report.py          # NEW
 └── templates/
     ├── inventory.md.j2
     ├── gaps.md.j2
-    └── misconfigurations.md.j2
+    ├── misconfigurations.md.j2
+    └── swarm_report.md.j2          # NEW
 ```
 
-Templates are Jinja2. Output is grouped by category, then by priority within category. Every finding block includes:
+### 3.5 Provider Adapters (extended for parallel dispatch)
 
-```markdown
-### [{category}] {concept_name}
-- **Status:** implemented | missing | misconfigured
-- **Priority:** critical | high | medium | low
-- **Confidence:** {confidence}/1.0
-- **Evidence:** `{file_path}:{line_range}`
-  ```language
-  {snippet}
-  ```
-- **Recommendation:** {recommendation}
-```
+The swarm adapter layer is essentially the same as the single-agent adapter, but it manages a process pool instead of a single subprocess.
 
-### 2.5 Layer 4 — Archify Integration (Optional)
+| Provider | Per-Agent Invocation |
+|----------|----------------------|
+| Claude Code | `claude -p --bare --allowedTools "Read,Glob,Grep" --output-format stream-json` |
+| Cursor | `agent -p --output-format json --force` |
+| Anti-gravity | `agy --prompt-file <path> --settings ~/.gemini/antigravity-cli/settings.json` |
+| Ollama | HTTP POST to `http://127.0.0.1:11434/api/generate` (per-agent model slot) |
+| None | Stub — emits `unknown` for every decision |
 
-**Location:** `archify/` directory (shipped as a submodule or bundled).
-
-Archify converts SDAT's structured reports into interactive diagrams. It parses the three markdown reports and generates:
-
-- **Architecture diagrams** from inventory findings (showing implemented components)
-- **Workflow diagrams** from gaps analysis (showing missing process flows)
-- **Data-flow diagrams** from misconfigurations (showing risk propagation paths)
-
-```mermaid
-flowchart LR
-    subgraph SDAT_REPORTS["📄 SDAT Reports"]
-        INV["01-inventory.md"]
-        GAP["02-gaps.md"]
-        MIS["03-misconfigurations.md"]
-    end
-    subgraph ARCHIFY_PROC["🎨 Archify Processing"]
-        PARSER["Report Parser<br/>Extract structured data"]
-        IR_BUILD["JSON IR Builder<br/>Archify Intermediate Representation"]
-        LAYOUT["Layout Engine<br/>Agent-driven positioning"]
-        VALIDATE["Validation Gate<br/>Schema + visual checks"]
-    end
-    subgraph OUTPUT["📦 Output"]
-        HTML["Single-File HTML<br/>Interactive diagrams"]
-        PNG["PNG Export"]
-        MERMAID["Mermaid Source"]
-        SVG["SVG Export"]
-    end
-
-    SDAT_REPORTS --> PARSER --> IR_BUILD --> LAYOUT --> VALIDATE
-    VALIDATE --> HTML & PNG & MERMAID & SVG
-```
-
-**Archify's five diagram types map to SDAT reports:**
-
-| SDAT Report | Archify Type | What It Visualizes |
-|-------------|-------------|-------------------|
-| 01-inventory.md | Architecture | Implemented components, services, and their relationships |
-| 02-gaps.md | Workflow | CI/CD flows, approval chains, where architecture breaks |
-| 03-misconfigurations.md | Data Flow | How data moves through misconfigured components |
-| All three | Sequence | API call flows, auth chains, async traces |
-| All three | Lifecycle | Component states, retry flows, terminal outcomes |
+For local Ollama with multiple agents running concurrently, the orchestrator MUST bound concurrency so the local model isn't asked to serve 10 parallel requests it can't handle.
 
 ---
 
-## 3. Data Models
+## 4. Data Models
 
-### 3.1 Knowledge Base Entry
+### 4.1 Per-Agent Decision (same as before, scoped)
 
-See `concepts/` schema in §2.1.
+```python
+@dataclass(frozen=True)
+class AgentDecision:
+    concept_id: str
+    status: Literal["implemented", "missing", "misconfigured", "unknown"]
+    confidence: float
+    evidence: list[Evidence]
+    recommendation: str
+    priority: Literal["critical", "high", "medium", "low", "n/a"]
+```
 
-### 3.2 Signal
+### 4.2 Unified Decision (output of merger)
 
-See §2.2.
+Same shape as `AgentDecision`, but annotated with `emitted_by: <agent-id>`.
 
-### 3.3 Decision
+### 4.3 Coverage Entry
 
-See §2.3.
+```python
+@dataclass(frozen=True)
+class CoverageEntry:
+    concept_id: str
+    owning_agent: str
+    evaluated_by: str | None        # agent_id if dispatched, else None
+    status: Literal["evaluated", "skipped_no_signals", "skipped_budget", "unknown", "redirected"]
+    reason: str | None
+```
 
-### 3.4 Audit Run Manifest
-
-Every audit run produces `.sdat-cache/run-<timestamp>/manifest.json`:
+### 4.4 Swarm Manifest (per-run)
 
 ```json
 {
   "run_id": "2026-09-30T14:22:01Z",
   "sdat_version": "0.1.0",
   "kb_version": "1.4.2",
-  "archify_compatible": true,
   "auditor_provider": "claude-code",
-  "scanners_invoked": ["python", "typescript", "go"],
-  "concepts_evaluated": 127,
-  "concepts_implemented": 34,
-  "concepts_missing": 71,
-  "concepts_misconfigured": 12,
-  "concepts_unknown": 10,
-  "target_root": "/abs/path/to/target",
-  "git_head": "abc1234",
-  "duration_seconds": 187.3
+  "agents_dispatched": 10,
+  "agents_succeeded": 9,
+  "agents_failed": 1,
+  "concepts_evaluated": 87,
+  "concepts_skipped": 40,
+  "concepts_total": 127,
+  "findings_implemented": 28,
+  "findings_missing": 41,
+  "findings_misconfigured": 18,
+  "redirects_total": 3,
+  "redirects_rerouted": 3,
+  "redirects_dropped": 0,
+  "duration_seconds": 187.3,
+  "dispatch_strategy": "concurrent-all",
+  "max_concurrent": 4
 }
-```
-
-This makes runs reproducible and diff-able (Phase 8). The `archify_compatible` flag indicates whether the output format is compatible with Archify's parser.
-
-### 3.5 Archify Intermediate Representation (IR)
-
-When Archify integration is enabled, the renderer also produces an IR file:
-
-```json
-{
-  "schema_version": "1.0.0",
-  "source": "sdat",
-  "run_id": "2026-09-30T14:22:01Z",
-  "diagrams": [
-    {
-      "type": "architecture",
-      "title": "Implemented Components",
-      "nodes": [
-        {"id": "redis-cache", "label": "Redis Cache", "type": "service"},
-        {"id": "postgres", "label": "PostgreSQL", "type": "database"}
-      ],
-      "edges": [
-        {"from": "app", "to": "redis-cache", "label": "reads/writes"},
-        {"from": "app", "to": "postgres", "label": "queries"}
-      ]
-    }
-  ]
-}
-```
-
----
-
-## 4. Protocols & Integrations
-
-### 4.1 External Tool Invocation
-
-Every external CLI invocation goes through `orchestrator.py` which:
-1. Tokenizes the command into discrete args (no `shell=True`, ever — see AI_INSTRUCTIONS RULE 12)
-2. Validates against an allowlist
-3. Captures stdout / stderr separately
-4. Times out after 600 seconds
-5. Cleans up child processes on interrupt
-
-### 4.2 GitHub REST API
-
-**The tool does NOT call the GitHub API.** Submodule installation is the user's responsibility. This is a hard architectural constraint (see PRD §10, SECURITY §3).
-
-### 4.3 Model Context Protocol (MCP)
-
-**Phase 7 only.** If a language scanner would benefit from MCP-based tool use, it MAY expose itself as an MCP server. Until Phase 7, scanners are plain Python modules called via the orchestrator.
-
-### 4.4 Archify Integration Protocol
-
-```mermaid
-sequenceDiagram
-    participant O as Orchestrator
-    participant R as Renderer
-    participant AP as Archify Parser
-    participant IR as IR Builder
-    participant HTML as HTML Output
-
-    O->>R: decisions.json + signals.json
-    R->>R: Render 3 markdown reports
-    R->>AP: Pass reports path
-    AP->>AP: Parse inventory.md → components
-    AP->>AP: Parse gaps.md → missing flows
-    AP->>AP: Parse misconfig.md → risk paths
-    AP->>IR: Build JSON IR with 5 diagram types
-    IR->>IR: Agent-driven layout
-    IR->>IR: Schema validation
-    IR->>HTML: Generate single-file HTML
-    HTML->>HTML: Embed interactive renderer
-    HTML-->>O: diagrams/audit-<timestamp>.html
-```
-
-### 4.5 Archify Architecture Diagram Reference
-
-Archify's architecture diagram type shows components, services, storage, and boundaries — ideal for visualizing SDAT's inventory findings:
-
-```mermaid
-architecture-beta
-    group app[Application Layer] in center
-
-    service cache[Redis Cache] in bottom
-    service db[(PostgreSQL)] in bottom
-    service mq[Message Queue] in bottom
-    service api[REST API] in top
-
-    api:R --> L:cache
-    api:R --> L:db
-    api:R --> L:mq
-```
-
-### 4.6 Archify Workflow Diagram Reference
-
-```mermaid
-flowchart LR
-    subgraph CI["CI/CD Pipeline"]
-        direction TB
-        A[Code Commit] --> B[SDAT Scan]
-        B --> C{Any Critical?}
-        C -->|Yes| D[Block Deploy]
-        C -->|No| E[Deploy to Prod]
-        B --> F[Archify Diagram]
-        F --> G[Post to PR]
-    end
 ```
 
 ---
@@ -663,20 +467,18 @@ flowchart LR
 |----------|----------|-----------|
 | Knowledge base | `concepts/` (in repo) | Versioned via Git |
 | Signals | `.sdat-cache/run-<ts>/signals.json` | Per-run, retained |
-| Decisions | `.sdat-cache/run-<ts>/decisions.json` | Per-run, retained |
+| Per-agent inputs | `.sdat-cache/run-<ts>/agents/<id>/inputs/` | Per-run, retained for debugging |
+| Per-agent outputs | `.sdat-cache/run-<ts>/agents/<id>/decisions.json` | Per-run, retained |
+| Per-agent traces | `.sdat-cache/run-<ts>/agents/<id>/trace.log` | Per-run, retained |
+| Unified decisions | `.sdat-cache/run-<ts>/decisions.json` | Per-run, retained |
 | Reports | `docs/audit/*.md` | Per-run, overwritten |
 | Manifest | `.sdat-cache/run-<ts>/manifest.json` | Per-run, retained |
-| Archify IR | `.sdat-cache/run-<ts>/archify-ir.json` | Per-run, retained (if Archify enabled) |
-| Archify Output | `docs/audit/diagrams/` | Per-run, retained (if Archify enabled) |
+| Swarm report | `docs/audit/00-swarm-report.md` | Per-run, overwritten |
 | KB index | `concepts/INDEX.yaml` | Regenerated via `make rebuild-kb-index` |
-
-`.sdat-cache/` is `.gitignore`d. It is not part of the audit deliverable — it's an internal debugging surface.
 
 ---
 
-## 6. Configuration
-
-**`config.yaml`** (checked in, no secrets):
+## 6. Configuration (extended)
 
 ```yaml
 scanners:
@@ -693,8 +495,47 @@ scanners:
     - .next
     - .sdat-cache
 
+swarm:                           # NEW
+  enabled: true
+  agents:
+    - id: A-01
+      name: "API Surface Agent"
+      enabled: true
+    - id: A-02
+      name: "Authentication & Authorization Agent"
+      enabled: true
+    - id: A-03
+      name: "Billing & Tokenization Agent"
+      enabled: true
+    - id: A-04
+      name: "Data Layer Agent"
+      enabled: true
+    - id: A-05
+      name: "Caching & Performance Agent"
+      enabled: true
+    - id: A-06
+      name: "Reliability Agent"
+      enabled: true
+    - id: A-07
+      name: "Observability Agent"
+      enabled: true
+    - id: A-08
+      name: "Async & Messaging Agent"
+      enabled: true
+    - id: A-09
+      name: "Infrastructure & Deployment Agent"
+      enabled: true
+    - id: A-10
+      name: "AI/LLM Integration Agent"
+      enabled: true
+  max_concurrent_agents: 4
+  per_agent_timeout_seconds: 600
+  total_timeout_seconds: 1800
+  dispatch_strategy: concurrent-all    # priority | round-robin
+  reroute_redirects: true              # re-dispatch out-of-scope findings
+
 auditor:
-  provider: claude-code       # or: cursor | antigravity | ollama | none
+  provider: claude-code
   timeout_seconds: 600
   context_budget_tokens: 10000
   retry_on_malformed: true
@@ -702,52 +543,31 @@ auditor:
 
 renderer:
   output_dir: docs/audit
-  group_by: category          # or: priority
+  group_by: category
   snippet_max_lines: 8
-  include_archify: false      # generate Archify-compatible output
+  emit_swarm_report: true              # NEW
 
-archify:
-  enabled: false
-  output_dir: docs/audit/diagrams
-  diagram_types: [architecture, workflow, data-flow]
-  include_mermaid_source: true
-
-paths:
-  exclude:
-    - node_modules
-    - .git
-    - dist
-    - build
-    - __pycache__
-    - vendor
-    - .next
-    - .sdat-cache
-```
-
-**`.env.example`** (no real secrets — see SECURITY.md §6):
-
-```
-LLM_PROVIDER=claude-code
-AUDITOR_TIMEOUT_SECONDS=600
-# Never put real API keys in .env — see SECURITY.md §6
+priority_overrides:                    # NEW
+  billing.payment-webhook-idempotency: critical
+  security.authentication: critical
+  data.connection-pooling: high
 ```
 
 ---
 
 ## 7. Error Handling
 
-| Failure Mode | Behavior |
-|--------------|----------|
+| Failure | Behavior |
+|---------|----------|
 | Scanner crashes on a file | Log warning, skip file, continue |
-| Scanner finds 0 signals for a language | Normal — language not used in target |
-| AI auditor CLI not installed | Fail fast with clear message + install instructions |
-| AI auditor times out | Fail the audit, retain partial signals for manual inspection |
-| AI auditor returns malformed JSON | Retry once with stricter prompt; on second failure, mark all decisions as `unknown` and surface a clear warning |
-| Renderer template missing | Fail the audit; templates are mandatory |
-| Target path is a drive root | Refuse with `PermissionError` (RULE 13 of AI_INSTRUCTIONS.md) |
-| Target path outside registered workspace | Refuse with `PermissionError` |
-| Archify parser fails | Log warning, continue without diagrams; reports still generated |
-| KB version mismatch | Fail with clear error; suggest `make rebuild-kb-index` |
+| Agent subprocess crashes | Mark its concepts `unknown`, surface in swarm report |
+| Agent times out | Mark `unknown`, surface in swarm report |
+| Agent returns malformed JSON | Retry once with stricter prompt; on second failure, mark `unknown` |
+| Agent emits decisions for out-of-scope concepts | Reject, log warning, route to `redirects[]` |
+| Two agents emit decisions for the same concept | Higher-confidence wins, log warning |
+| Redirect cannot be re-routed (budget exhausted) | Surface in swarm report as `redirects_dropped` |
+| All agents fail | Fail the audit with clear message |
+| Renderer template missing | Fail the audit |
 
 ---
 
@@ -755,14 +575,19 @@ AUDITOR_TIMEOUT_SECONDS=600
 
 | Stage | Budget | Notes |
 |-------|--------|-------|
-| Scanner invocation | 60s for 100k LOC | Tree-sitter parse, single-threaded is fine |
-| Signal serialization | <1s | Pure JSON I/O |
-| AI auditor context build | <2s | Grep + excerpt selection |
-| AI auditor invocation | 600s timeout | Wall clock, includes LLM latency |
-| Rendering | <1s | Jinja2 templating |
-| Archify IR generation | <5s | JSON transformation |
-| Archify diagram rendering | <10s | Agent-driven layout |
-| **Total** | **<10 minutes** | Aligns with PRD NFR-1 |
+| Scanner invocation | 60s for 100k LOC | Single-threaded parse |
+| Per-agent context build | <2s each, parallelizable | Grep + excerpt selection |
+| Per-agent invocation | 600s timeout, parallel up to `max_concurrent_agents` | Wall clock |
+| All agents complete | 600s typical, 1800s hard ceiling | With `max_concurrent_agents=4` |
+| Merger | <1s | Pure JSON |
+| Renderer | <1s | Jinja2 templating |
+| **Total** | **<10 minutes** | Honors PRD NFR-1 |
+
+For a 100k-LOC repo with `max_concurrent_agents=4` and ~45s average per agent:
+- 10 agents / 4 concurrent ≈ 3 batches × 45s ≈ 135s agent time
+- Plus scanner (60s) + merger + render (2s) ≈ 200s total
+
+This is well within budget.
 
 ---
 
@@ -771,43 +596,38 @@ AUDITOR_TIMEOUT_SECONDS=600
 ### 9.1 Python API
 
 ```python
-from sdat.orchestrator import Orchestrator
+from sdat.orchestrator import SwarmOrchestrator
 from sdat.config import Config
 
 config = Config.from_file(".system-design-tool/config.yaml")
-orchestrator = Orchestrator(config)
+orchestrator = SwarmOrchestrator(config)
 
-# Run full audit
 manifest = orchestrator.run_audit(target_root=Path("../"))
 
-# Access results
-print(manifest.signals_count)
-print(manifest.decisions_summary)
-
-# Generate Archify diagrams
-if config.archify.enabled:
-    from sdat.archify import generate_diagrams
-    diagrams = generate_diagrams(manifest)
-    diagrams.save("docs/audit/diagrams/")
+print(manifest.agents_succeeded, "/", manifest.agents_dispatched)
+print(manifest.findings_misconfigured, "misconfigurations")
 ```
 
 ### 9.2 CLI API
 
 ```bash
-# Full audit
+# Full swarm audit
 make audit TARGET=../
+
+# Only specific agents
+make audit TARGET=../ AGENTS="A-03,A-09"   # billing + infra only
 
 # Scan only (no AI)
 make scan TARGET=../
 
-# Rebuild knowledge base index
-make rebuild-kb-index
-
-# Run with specific provider
+# Specific provider
 make audit TARGET=../ AUDITOR_PROVIDER=ollama
 
-# Run with Archify diagrams
-make audit TARGET=../ ARCHIFY_ENABLED=true
+# Sequential mode (max_concurrent_agents=1) for resource-constrained environments
+make audit TARGET=../ SEQUENTIAL=true
+
+# Re-run a single agent from a prior cache
+make audit-rerun-agent TARGET=../ AGENT=A-03
 ```
 
 ---
@@ -816,101 +636,28 @@ make audit TARGET=../ ARCHIFY_ENABLED=true
 
 | ADR | Decision | Reason |
 |-----|----------|--------|
-| ADR-001 | Submodule, not vendored | Keep target repo clean; one-line update |
-| ADR-002 | Knowledge base bundled in repo, not fetched | Works offline, deterministic versions |
-| ADR-003 | Scanner → AI Auditor → Renderer separation | Each layer independently testable |
-| ADR-004 | tree-sitter for all language scanners | Consistent AST quality across languages |
-| ADR-005 | JSON-schema-enforced AI output | Removes parsing fragility |
-| ADR-006 | `claude-code` is the default AI auditor | Highest reliability of structured output (as of 2026-09) |
-| ADR-007 | Ollama as a first-class provider | Honors local-first AI guarantee (AI_INSTRUCTIONS RULE 24) |
-| ADR-008 | No GitHub API integration ever | Honors no-remote-side-effects constraint (PRD FR-10) |
-| ADR-009 | Reports overwrite per-run | Diff against prior via `git diff` on `docs/audit/` |
-| ADR-010 | Deterministic rendering only — no LLM in renderer | Honors reproducibility (NFR-3) |
-| ADR-011 | Archify as optional Layer 4 | Visualization is valuable but not core to audit correctness |
-| ADR-012 | 18 knowledge base categories | Covers modern system design: AI/ML, live streaming, voice, NLP, cybersecurity |
-| ADR-013 | Single-file HTML output for Archify | Maximum portability — no server required to view diagrams |
-| ADR-014 | Archify IR is JSON-schema-validated | Same robustness as AI auditor decisions |
+| ADR-001 to ADR-014 | (see prior versions) | Unchanged |
+| ADR-015 | **Domain-decomposed swarm** instead of single agent | Per-concept audit is shallow; per-subsystem audit catches more |
+| ADR-016 | **Redirects as first-class concept** | Prevents silent scope creep; makes out-of-scope findings visible |
+| ADR-017 | **Bounded concurrency** (`max_concurrent_agents=4`) | Protects local Ollama; prevents OOM on laptops |
+| ADR-018 | **Swarm transparency report** is the first report rendered | Users need to know *who* audited *what* before reading findings |
+| ADR-019 | **Higher-confidence wins on conflict** | Deterministic merger; no LLM in merger |
+| ADR-020 | **`owning_agent` declared in KB frontmatter** | Single source of truth for concept ownership |
+| ADR-021 | **Merger is pure deterministic Python** | No LLM in merger; reproducible across providers |
+| ADR-022 | **Per-agent `inputs/` and `outputs/` packages** | Makes agents debuggable in isolation |
+| ADR-023 | **No inter-agent communication** | Simpler mental model; no deadlock risk; deterministic |
+| ADR-024 | **Concepts without signals are skipped, not failed** | Honest coverage reporting; users see what wasn't even evaluated |
 
 ---
 
-## 11. Knowledge Base Category Map
+## 11. Migration from Single-Agent Design
 
-```mermaid
-graph TD
-    subgraph KB["📚 Knowledge Base — 18 Categories"]
-        C1["1. Caching"]
-        C2["2. Reliability"]
-        C3["3. Data Management"]
-        C4["4. Security"]
-        C5["5. Observability"]
-        C6["6. Performance"]
-        C7["7. Scalability"]
-        C8["8. API Design"]
-        C9["9. Storage"]
-        C10["10. Container & Orchestration"]
-        C11["11. CI/CD & GitOps"]
-        C12["12. Live Streaming & Media"]
-        C13["13. Voice & Audio"]
-        C14["14. NLP & Text Processing"]
-        C15["15. Transformers & AI Models"]
-        C16["16. AI/ML Infrastructure"]
-        C17["17. Networking & Communication"]
-        C18["18. Cybersecurity"]
-    end
+The single-agent design (`v0.1.0-original`) and the swarm design (`v0.2.0`) differ only in Layer 3 (the auditor). All other layers are unchanged.
 
-    subgraph SCAN["🔍 Scanner Signals"]
-        S1["Presence"]
-        S2["Absence"]
-        S3["Weakness"]
-        S4["Config"]
-    end
+To migrate an existing single-agent `config.yaml` to swarm:
+1. The `auditor.provider` field stays the same.
+2. Add a `swarm:` block (defaults are sensible).
+3. Add `owning_agent` to each concept's frontmatter (handled by `make rebuild-kb-index` if missing → assigns to `A-99: General` by default).
+4. Re-run `make audit` — first run will be slower due to context building for 10 agents.
 
-    subgraph AUD["🤖 AI Auditor"]
-        D1["Implemented"]
-        D2["Missing"]
-        D3["Misconfigured"]
-    end
-
-    subgraph VIZ["🎨 Archify Diagrams"]
-        V1["Architecture"]
-        V2["Workflow"]
-        V3["Sequence"]
-        V4["Data Flow"]
-        V5["Lifecycle"]
-    end
-
-    KB --> SCAN --> AUD --> VIZ
-```
-
----
-
-## 12. Signal-to-Decision Pipeline
-
-```mermaid
-flowchart TD
-    subgraph SCAN_OUT["Scanner Output: signals.json"]
-        S1["presence: caching.redis-caching<br/>src/cache.py:42"]
-        S2["absence: reliability.circuit-breaker<br/>NO EVIDENCE"]
-        S3["weakness: security.rate-limiting<br/>src/api.py:15 (no TTL)"]
-        S4["presence: live-streaming.webrtc<br/>src/webrtc.py:8"]
-        S5["absence: voice-audio.sip-signaling<br/>NO EVIDENCE"]
-        S6["presence: nlp.text-embeddings<br/>src/embeddings.py:3"]
-    end
-
-    subgraph AUDITOR["AI Auditor Evaluation"]
-        E1["redis-caching → implemented<br/>confidence: 0.95"]
-        E2["circuit-breaker → missing<br/>priority: high"]
-        E3["rate-limiting → misconfigured<br/>priority: critical"]
-        E4["webrtc → implemented<br/>confidence: 0.88"]
-        E5["sip-signaling → missing<br/>priority: medium"]
-        E6["text-embeddings → implemented<br/>confidence: 0.92"]
-    end
-
-    subgraph DECISIONS["decisions.json"]
-        D1["implemented: 2"]
-        D2["missing: 2"]
-        D3["misconfigured: 1"]
-    end
-
-    SCAN_OUT --> AUDITOR --> DECISIONS
-```
+Backward compat: a single-agent mode (only A-99: General enabled, max_concurrent=1) is supported via `--mode single` for users who don't want the swarm.
