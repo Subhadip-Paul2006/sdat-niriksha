@@ -1,0 +1,310 @@
+version: 0.1.0
+generated_at: '2026-09-30T01:11:19+00:00'
+concepts:
+- id: foundation.caching
+  category: foundation
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - php
+  - java
+  - kotlin
+  - ruby
+  tags:
+  - key-value
+  - distributed
+  - in-memory
+  related:
+  - foundation.connection-pooling
+  file: foundation\caching.md
+- id: foundation.cap-consistency
+  category: foundation
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - distributed
+  - tradeoffs
+  - consistency
+  related:
+  - foundation.message-queues
+  - foundation.db-scaling
+  file: foundation\cap-consistency.md
+- id: foundation.circuit-breaker
+  category: foundation
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  - kotlin
+  - ruby
+  tags:
+  - resilience
+  - fallback
+  - external-calls
+  related:
+  - foundation.retries
+  - foundation.fault-tolerance
+  file: foundation\circuit-breaker.md
+- id: foundation.client-server
+  category: foundation
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - architecture
+  - communication
+  - patterns
+  related:
+  - foundation.protocols
+  - foundation.latency-bandwidth
+  file: foundation\client-server.md
+- id: foundation.connection-pooling
+  category: foundation
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  - kotlin
+  - ruby
+  tags:
+  - resources
+  - database
+  - http
+  related:
+  - foundation.caching
+  - foundation.fault-tolerance
+  file: foundation\connection-pooling.md
+- id: foundation.consistent-hashing
+  category: foundation
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  - kotlin
+  tags:
+  - distributed
+  - hashing
+  - load-distribution
+  related:
+  - foundation.load-balancers
+  - foundation.db-scaling
+  file: foundation\consistent-hashing.md
+- id: foundation.db-scaling
+  category: foundation
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - database
+  - sharding
+  - replication
+  related:
+  - foundation.connection-pooling
+  - foundation.consistent-hashing
+  file: foundation\db-scaling.md
+- id: foundation.fault-tolerance
+  category: foundation
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - resilience
+  - degradation
+  - timeouts
+  related:
+  - foundation.circuit-breaker
+  - foundation.retries
+  file: foundation\fault-tolerance.md
+- id: foundation.hld
+  category: foundation
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - architecture
+  - design
+  - boundaries
+  related:
+  - foundation.lld
+  - foundation.client-server
+  file: foundation\hld.md
+- id: foundation.idempotency
+  category: foundation
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - safety
+  - deduplication
+  - repeatability
+  related:
+  - foundation.retries
+  - foundation.message-queues
+  file: foundation\idempotency.md
+- id: foundation.latency-bandwidth
+  category: foundation
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - performance
+  - p99
+  - cdn
+  related:
+  - foundation.caching
+  - foundation.load-balancers
+  file: foundation\latency-bandwidth.md
+- id: foundation.lld
+  category: foundation
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  - kotlin
+  tags:
+  - code-quality
+  - coupling
+  - cohesion
+  - solid
+  related:
+  - foundation.hld
+  file: foundation\lld.md
+- id: foundation.load-balancers
+  category: foundation
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - distribution
+  - availability
+  - traffic
+  related:
+  - foundation.rate-limiting
+  - foundation.proxies
+  file: foundation\load-balancers.md
+- id: foundation.message-queues
+  category: foundation
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  - kotlin
+  - ruby
+  tags:
+  - async
+  - decoupling
+  - events
+  related:
+  - foundation.retries
+  - foundation.idempotency
+  file: foundation\message-queues.md
+- id: foundation.observability
+  category: foundation
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  - kotlin
+  - ruby
+  tags:
+  - logging
+  - metrics
+  - tracing
+  - slo
+  related:
+  - foundation.fault-tolerance
+  - foundation.latency-bandwidth
+  file: foundation\observability.md
+- id: foundation.protocols
+  category: foundation
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - networking
+  - http
+  - transport
+  related:
+  - foundation.proxies
+  - foundation.client-server
+  file: foundation\protocols.md
+- id: foundation.proxies
+  category: foundation
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - gateway
+  - routing
+  - middleware
+  related:
+  - foundation.load-balancers
+  - foundation.protocols
+  file: foundation\proxies.md
+- id: foundation.rate-limiting
+  category: foundation
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  - kotlin
+  - ruby
+  tags:
+  - protection
+  - throttling
+  - api
+  related:
+  - foundation.load-balancers
+  - foundation.security-fundamentals
+  file: foundation\rate-limiting.md
+- id: foundation.retries
+  category: foundation
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  - kotlin
+  - ruby
+  tags:
+  - resilience
+  - backoff
+  - transient-errors
+  related:
+  - foundation.circuit-breaker
+  - foundation.idempotency
+  file: foundation\retries.md
+- id: foundation.security-fundamentals
+  category: foundation
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - owasp
+  - auth
+  - input-validation
+  - defense
+  related:
+  - foundation.rate-limiting
+  - foundation.idempotency
+  file: foundation\security-fundamentals.md
+categories:
+- foundation
