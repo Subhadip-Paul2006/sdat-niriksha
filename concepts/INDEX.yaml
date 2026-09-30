@@ -1,310 +1,1094 @@
 version: 0.1.0
-generated_at: '2026-09-30T01:11:19+00:00'
+generated_at: '2026-09-30T02:43:20+00:00'
 concepts:
-- id: foundation.caching
-  category: foundation
+- id: compliance.audit-log
+  category: compliance
+  name: Audit Logging
+  owning_agent: C-44
   maturity: stable
   languages:
   - python
   - typescript
   - go
+  - java
+  tags:
+  - audit
+  - soc2
+  - hipaa
+  - immutable-log
+  - tamper-proof
+  related:
+  - compliance.pii
+  - observability.tracing
+  file: compliance\audit-log.md
+- id: compliance.pii
+  category: compliance
+  name: PII Protection
+  owning_agent: C-43
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - java
+  tags:
+  - pii
+  - gdpr
+  - anonymize
+  - redact
+  - mask
+  related:
+  - security.sanitization
+  - compliance.audit-log
+  file: compliance\pii.md
+- id: data.backup
+  category: data
+  name: Backup & Recovery
+  owning_agent: D-13
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - snapshot
+  - replication
+  - pitr
+  - point-in-time
+  related:
+  - data.migrations
+  - compliance.audit-log
+  file: data\backup.md
+- id: data.indexing
+  category: data
+  name: Database Indexing
+  owning_agent: D-12
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - b-tree
+  - composite-index
+  - covering-index
+  - query-optimization
+  related:
+  - data.orm
+  - performance.pagination
+  file: data\indexing.md
+- id: data.migrations
+  category: data
+  name: Database Migrations
+  owning_agent: D-11
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
   - php
+  tags:
+  - alembic
+  - flyway
+  - liquibase
+  - prisma-migrate
+  related:
+  - data.orm
+  - data.backup
+  file: data\migrations.md
+- id: data.orm
+  category: data
+  name: ORM / Data Mapper
+  owning_agent: D-10
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
   - java
   - kotlin
+  - php
   - ruby
+  tags:
+  - sqlalchemy
+  - prisma
+  - typeorm
+  - eloquent
+  - gorm
+  related:
+  - data.migrations
+  - data.indexing
+  file: data\orm.md
+- id: deployment.ci-cd
+  category: deployment
+  name: CI/CD Pipelines
+  owning_agent: D-23
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - github-actions
+  - gitlab-ci
+  - jenkins
+  - pipeline
+  related:
+  - deployment.iaac
+  - security.dependency-scan
+  file: deployment\ci-cd.md
+- id: deployment.containers
+  category: deployment
+  name: Containerisation
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - docker
+  - dockerfile
+  - docker-compose
+  - image
+  related:
+  - deployment.orchestration
+  - deployment.ci-cd
+  file: deployment\containers.md
+- id: deployment.healthchecks
+  category: deployment
+  name: Health Checks
+  owning_agent: D-25
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - liveness
+  - readiness
+  - health-endpoint
+  - startup-probe
+  related:
+  - deployment.orchestration
+  - observability.metrics
+  file: deployment\healthchecks.md
+- id: deployment.iaac
+  category: deployment
+  name: Infrastructure as Code
+  owning_agent: D-24
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - terraform
+  - cloudformation
+  - pulumi
+  - bicep
+  related:
+  - deployment.orchestration
+  - cloud.cost-optimization
+  file: deployment\iaac.md
+- id: deployment.orchestration
+  category: deployment
+  name: Container Orchestration
+  owning_agent: D-22
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - kubernetes
+  - k8s
+  - helm
+  - argo-cd
+  - ecs
+  related:
+  - deployment.containers
+  - networking.service-mesh
+  file: deployment\orchestration.md
+- id: foundation.caching
+  category: foundation
+  owning_agent: F-01
+  maturity: stable
+  languages:
+  - any
   tags:
   - key-value
   - distributed
   - in-memory
+  - performance
   related:
   - foundation.connection-pooling
+  - foundation.cap-consistency
   file: foundation\caching.md
 - id: foundation.cap-consistency
   category: foundation
+  owning_agent: F-10
   maturity: stable
   languages:
   - any
   tags:
-  - distributed
-  - tradeoffs
   - consistency
+  - availability
+  - partition-tolerance
+  - tradeoffs
   related:
-  - foundation.message-queues
   - foundation.db-scaling
+  - foundation.caching
+  - foundation.idempotency
   file: foundation\cap-consistency.md
 - id: foundation.circuit-breaker
   category: foundation
+  owning_agent: F-04
   maturity: stable
   languages:
-  - python
-  - typescript
-  - go
-  - java
-  - kotlin
-  - ruby
+  - any
   tags:
+  - fault-tolerance
   - resilience
   - fallback
-  - external-calls
+  - health
   related:
   - foundation.retries
   - foundation.fault-tolerance
+  - foundation.message-queues
   file: foundation\circuit-breaker.md
 - id: foundation.client-server
   category: foundation
+  owning_agent: F-17
   maturity: stable
   languages:
   - any
   tags:
-  - architecture
-  - communication
-  - patterns
+  - request-response
+  - polling
+  - sse
+  - websocket
   related:
   - foundation.protocols
   - foundation.latency-bandwidth
+  - foundation.load-balancers
   file: foundation\client-server.md
 - id: foundation.connection-pooling
   category: foundation
-  maturity: stable
-  languages:
-  - python
-  - typescript
-  - go
-  - java
-  - kotlin
-  - ruby
-  tags:
-  - resources
-  - database
-  - http
-  related:
-  - foundation.caching
-  - foundation.fault-tolerance
-  file: foundation\connection-pooling.md
-- id: foundation.consistent-hashing
-  category: foundation
-  maturity: stable
-  languages:
-  - python
-  - typescript
-  - go
-  - java
-  - kotlin
-  tags:
-  - distributed
-  - hashing
-  - load-distribution
-  related:
-  - foundation.load-balancers
-  - foundation.db-scaling
-  file: foundation\consistent-hashing.md
-- id: foundation.db-scaling
-  category: foundation
+  owning_agent: F-06
   maturity: stable
   languages:
   - any
   tags:
+  - resource-management
   - database
-  - sharding
-  - replication
+  - http
+  - connection-limit
   related:
-  - foundation.connection-pooling
+  - foundation.caching
+  - foundation.circuit-breaker
+  file: foundation\connection-pooling.md
+- id: foundation.consistent-hashing
+  category: foundation
+  owning_agent: F-12
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - distributed-systems
+  - ring-topology
+  - virtual-nodes
+  - load-balancing
+  related:
+  - foundation.db-scaling
+  - foundation.load-balancers
+  - foundation.caching
+  file: foundation\consistent-hashing.md
+- id: foundation.db-scaling
+  category: foundation
+  owning_agent: F-11
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - sharding
+  - read-replicas
+  - indexing
+  - partitioning
+  related:
+  - foundation.cap-consistency
   - foundation.consistent-hashing
+  - foundation.connection-pooling
   file: foundation\db-scaling.md
 - id: foundation.fault-tolerance
   category: foundation
+  owning_agent: F-08
   maturity: stable
   languages:
   - any
   tags:
   - resilience
-  - degradation
-  - timeouts
+  - timeout
+  - bulkhead
+  - graceful-degradation
   related:
   - foundation.circuit-breaker
   - foundation.retries
+  - foundation.message-queues
   file: foundation\fault-tolerance.md
 - id: foundation.hld
   category: foundation
+  owning_agent: F-02
   maturity: stable
   languages:
   - any
   tags:
   - architecture
-  - design
-  - boundaries
+  - microservices
+  - monolith
+  - layers
+  - deployment
+  - system-design
+  - distributed-systems
   related:
   - foundation.lld
+  - foundation.load-balancers
+  - foundation.proxies
   - foundation.client-server
+  - foundation.scalability
   file: foundation\hld.md
 - id: foundation.idempotency
   category: foundation
+  owning_agent: F-09
   maturity: stable
   languages:
   - any
   tags:
-  - safety
   - deduplication
-  - repeatability
+  - safe-retry
+  - webhook
+  - payment
   related:
   - foundation.retries
   - foundation.message-queues
+  - foundation.cap-consistency
   file: foundation\idempotency.md
 - id: foundation.latency-bandwidth
   category: foundation
+  owning_agent: F-18
   maturity: stable
   languages:
   - any
   tags:
-  - performance
+  - latency
+  - throughput
   - p99
   - cdn
+  - bandwidth
   related:
+  - foundation.client-server
+  - foundation.protocols
   - foundation.caching
-  - foundation.load-balancers
   file: foundation\latency-bandwidth.md
 - id: foundation.lld
   category: foundation
+  owning_agent: F-03
   maturity: stable
   languages:
-  - python
-  - typescript
-  - go
-  - java
-  - kotlin
+  - any
   tags:
-  - code-quality
+  - solid
   - coupling
   - cohesion
-  - solid
+  - design-patterns
+  - oop
+  - clean-code
+  - single-responsibility
+  - dependency-inversion
   related:
   - foundation.hld
+  - foundation.circuit-breaker
+  - foundation.connection-pooling
+  - foundation.error-handling
+  - foundation.client-server
   file: foundation\lld.md
 - id: foundation.load-balancers
   category: foundation
+  owning_agent: F-14
   maturity: stable
   languages:
   - any
   tags:
-  - distribution
-  - availability
-  - traffic
+  - l4-l7
+  - health-checks
+  - session-affinity
+  - round-robin
   related:
   - foundation.rate-limiting
   - foundation.proxies
+  - foundation.consistent-hashing
   file: foundation\load-balancers.md
 - id: foundation.message-queues
   category: foundation
+  owning_agent: F-07
   maturity: stable
   languages:
-  - python
-  - typescript
-  - go
-  - java
-  - kotlin
-  - ruby
+  - any
   tags:
   - async
-  - decoupling
-  - events
+  - pub-sub
+  - event-driven
+  - dead-letter
   related:
-  - foundation.retries
+  - foundation.fault-tolerance
   - foundation.idempotency
+  - foundation.circuit-breaker
   file: foundation\message-queues.md
 - id: foundation.observability
   category: foundation
+  owning_agent: F-19
   maturity: stable
   languages:
-  - python
-  - typescript
-  - go
-  - java
-  - kotlin
-  - ruby
+  - any
   tags:
-  - logging
   - metrics
-  - tracing
+  - logs
+  - traces
   - slo
+  - prometheus
+  - opentelemetry
+  - apm
+  - alerting
+  - dashboards
   related:
   - foundation.fault-tolerance
   - foundation.latency-bandwidth
+  - foundation.security-fundamentals
+  - foundation.scalability
   file: foundation\observability.md
 - id: foundation.protocols
   category: foundation
+  owning_agent: F-16
   maturity: stable
   languages:
   - any
   tags:
-  - networking
   - http
-  - transport
+  - grpc
+  - websocket
+  - tcp-udp
   related:
-  - foundation.proxies
   - foundation.client-server
+  - foundation.proxies
+  - foundation.load-balancers
   file: foundation\protocols.md
 - id: foundation.proxies
   category: foundation
+  owning_agent: F-15
   maturity: stable
   languages:
   - any
   tags:
-  - gateway
-  - routing
-  - middleware
+  - reverse-proxy
+  - api-gateway
+  - sidecar
+  - forward-proxy
   related:
   - foundation.load-balancers
   - foundation.protocols
+  - foundation.rate-limiting
   file: foundation\proxies.md
 - id: foundation.rate-limiting
   category: foundation
+  owning_agent: F-13
   maturity: stable
   languages:
-  - python
-  - typescript
-  - go
-  - java
-  - kotlin
-  - ruby
+  - any
   tags:
-  - protection
+  - token-bucket
+  - sliding-window
+  - api-gateway
   - throttling
-  - api
   related:
   - foundation.load-balancers
-  - foundation.security-fundamentals
+  - foundation.circuit-breaker
+  - foundation.proxies
   file: foundation\rate-limiting.md
 - id: foundation.retries
   category: foundation
+  owning_agent: F-05
   maturity: stable
   languages:
-  - python
-  - typescript
-  - go
-  - java
-  - kotlin
-  - ruby
+  - any
   tags:
-  - resilience
   - backoff
-  - transient-errors
+  - resilience
+  - transient-faults
+  - retry-storm
   related:
   - foundation.circuit-breaker
-  - foundation.idempotency
+  - foundation.fault-tolerance
   file: foundation\retries.md
 - id: foundation.security-fundamentals
   category: foundation
+  owning_agent: F-20
   maturity: stable
   languages:
   - any
   tags:
   - owasp
   - auth
+  - injection
   - input-validation
-  - defense
+  - xss
+  - csrf
+  - secrets
+  - encryption
+  - authentication
+  - authorization
+  - security
   related:
-  - foundation.rate-limiting
-  - foundation.idempotency
+  - foundation.observability
+  - foundation.client-server
+  - foundation.circuit-breaker
+  - foundation.caching
+  - foundation.fault-tolerance
   file: foundation\security-fundamentals.md
+- id: ml.feature-store
+  category: ml-ai
+  name: Feature Store
+  owning_agent: M-38
+  maturity: emerging
+  languages:
+  - python
+  tags:
+  - feast
+  - tecton
+  - feature-view
+  - online-store
+  related:
+  - ml.mlops
+  - data.orm
+  file: ml-ai\feature-store.md
+- id: ml.mlops
+  category: ml-ai
+  name: MLOps Pipeline
+  owning_agent: M-36
+  maturity: emerging
+  languages:
+  - python
+  tags:
+  - mlflow
+  - kubeflow
+  - drift
+  - model-registry
+  - training
+  related:
+  - ml.nlp
+  - deployment.orchestration
+  file: ml-ai\mlops.md
+- id: ml.model-serving
+  category: ml-ai
+  name: Model Serving
+  owning_agent: M-37
+  maturity: emerging
+  languages:
+  - python
+  tags:
+  - torchserve
+  - triton
+  - bentoml
+  - inference
+  - predict
+  related:
+  - ml.mlops
+  - deployment.containers
+  file: ml-ai\model-serving.md
+- id: ml.nlp
+  category: ml-ai
+  name: NLP Pipelines
+  owning_agent: M-35
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  tags:
+  - transformers
+  - spacy
+  - nltk
+  - llm
+  - openai
+  - embedding
+  related:
+  - ml.transformers
+  - ml.model-serving
+  file: ml-ai\nlp.md
+- id: ml.transformers
+  category: ml-ai
+  name: Transformer Architectures
+  owning_agent: M-35
+  maturity: stable
+  languages:
+  - python
+  tags:
+  - attention
+  - encoder
+  - decoder
+  - bert
+  - gpt
+  related:
+  - ml.nlp
+  - ml.mlops
+  file: ml-ai\transformers.md
+- id: networking.dns
+  category: networking
+  name: DNS & Service Discovery
+  owning_agent: N-42
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - dns
+  - consul
+  - core-dns
+  - service-discovery
+  related:
+  - networking.proxy
+  - deployment.orchestration
+  file: networking\dns.md
+- id: networking.load-balancer
+  category: networking
+  name: Load Balancer
+  owning_agent: N-40
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - alb
+  - elb
+  - lb
+  - round-robin
+  - least-connections
+  related:
+  - networking.proxy
+  - foundation.load-balancers
+  file: networking\load-balancer.md
+- id: networking.proxy
+  category: networking
+  name: Reverse Proxy
+  owning_agent: N-39
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - nginx
+  - traefik
+  - kong
+  - envoy
+  related:
+  - networking.load-balancer
+  - foundation.proxies
+  file: networking\proxy.md
+- id: networking.service-mesh
+  category: networking
+  name: Service Mesh
+  owning_agent: N-41
+  maturity: emerging
+  languages:
+  - any
+  tags:
+  - istio
+  - linkerd
+  - sidecar
+  - mtls
+  - envoy
+  related:
+  - networking.proxy
+  - deployment.orchestration
+  file: networking\service-mesh.md
+- id: observability.alerting
+  category: observability
+  name: Alerting & Paging
+  owning_agent: O-16
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - alertmanager
+  - pagerduty
+  - opsgenie
+  - slo
+  - error-budget
+  related:
+  - observability.metrics
+  - resilience.timeouts
+  file: observability\alerting.md
+- id: observability.metrics
+  category: observability
+  name: Metrics & Monitoring
+  owning_agent: O-14
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - prometheus
+  - datadog
+  - statsd
+  - histogram
+  - counter
+  related:
+  - observability.tracing
+  - observability.alerting
+  file: observability\metrics.md
+- id: observability.tracing
+  category: observability
+  name: Distributed Tracing
+  owning_agent: O-15
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - opentelemetry
+  - jaeger
+  - zipkin
+  - trace-id
+  - span
+  related:
+  - observability.metrics
+  - streaming.event-streaming
+  file: observability\tracing.md
+- id: performance.async
+  category: performance
+  name: Async Processing
+  owning_agent: P-27
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - async-await
+  - asyncio
+  - event-loop
+  - non-blocking
+  related:
+  - streaming.message-broker
+  - performance.connection-pool
+  file: performance\async.md
+- id: performance.cdn
+  category: performance
+  name: CDN & Edge Caching
+  owning_agent: P-29
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - cloudflare
+  - cloudfront
+  - fastly
+  - edge
+  related:
+  - performance.async
+  - foundation.caching
+  file: performance\cdn.md
+- id: performance.connection-pool
+  category: performance
+  name: Connection Pooling
+  owning_agent: P-26
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - pgbouncer
+  - pool-size
+  - max-connections
+  - pooling
+  related:
+  - data.orm
+  - foundation.connection-pooling
+  file: performance\connection-pool.md
+- id: performance.pagination
+  category: performance
+  name: Pagination Strategy
+  owning_agent: P-28
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - cursor-pagination
+  - offset
+  - keyset
+  - limit
+  related:
+  - data.indexing
+  - performance.connection-pool
+  file: performance\pagination.md
+- id: resilience.circuit-breaker
+  category: resilience
+  name: Circuit Breaker
+  owning_agent: R-17
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - pybreaker
+  - resilience4j
+  - hystrix
+  - opossum
+  related:
+  - resilience.retries
+  - resilience.timeouts
+  file: resilience\circuit-breaker.md
+- id: resilience.dead-letter
+  category: resilience
+  name: Dead Letter Queues
+  owning_agent: R-20
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - dlq
+  - poison-message
+  - requeue
+  - sqs-dead-letter
+  related:
+  - streaming.message-broker
+  - resilience.retries
+  file: resilience\dead-letter.md
+- id: resilience.retries
+  category: resilience
+  name: Retry Strategy
+  owning_agent: R-18
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - tenacity
+  - backoff
+  - exponential
+  - jitter
+  related:
+  - resilience.circuit-breaker
+  - foundation.idempotency
+  file: resilience\retries.md
+- id: resilience.timeouts
+  category: resilience
+  name: Timeouts & Deadlines
+  owning_agent: R-19
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - connect-timeout
+  - read-timeout
+  - deadline
+  - context-timeout
+  related:
+  - resilience.circuit-breaker
+  - resilience.retries
+  file: resilience\timeouts.md
+- id: security.dependency-scan
+  category: security
+  name: Dependency Scanning
+  owning_agent: F-09
+  maturity: emerging
+  languages:
+  - any
+  tags:
+  - snyk
+  - dependabot
+  - pip-audit
+  - trivy
+  related:
+  - deployment.ci-cd
+  - security.sanitization
+  file: security\dependency-scan.md
+- id: security.headers
+  category: security
+  name: Security Headers
+  owning_agent: F-09
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - helmet
+  - csp
+  - hsts
+  - x-frame-options
+  related:
+  - security.https
+  - security.cors
+  file: security\headers.md
+- id: security.https
+  category: security
+  name: HTTPS / TLS
+  owning_agent: F-09
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - tls
+  - ssl
+  - encryption
+  - certificates
+  related:
+  - security.cors
+  - security.headers
+  file: security\https.md
+- id: security.sanitization
+  category: security
+  name: Input Sanitization
+  owning_agent: F-09
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - xss
+  - sql-injection
+  - sanitize
+  - escape
+  related:
+  - security.dependency-scan
+  - foundation.validation
+  file: security\sanitization.md
+- id: security.secrets-management
+  category: security
+  name: Secrets Management
+  owning_agent: F-09
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - vault
+  - secrets
+  - credentials
+  - rotation
+  related:
+  - foundation.config
+  - security.https
+  file: security\secrets-management.md
+- id: streaming.event-streaming
+  category: streaming
+  name: Event Streaming
+  owning_agent: S-32
+  maturity: emerging
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - kafka-streams
+  - kinesis
+  - event-driven
+  - consumer-group
+  related:
+  - streaming.message-broker
+  - observability.tracing
+  file: streaming\event-streaming.md
+- id: streaming.live-streaming
+  category: streaming
+  name: Live Streaming
+  owning_agent: S-34
+  maturity: emerging
+  languages:
+  - python
+  - typescript
+  - go
+  tags:
+  - rtmp
+  - hls
+  - dash
+  - ffmpeg
+  - transcode
+  related:
+  - streaming.webrtc
+  - cdn.cdn
+  file: streaming\live-streaming.md
+- id: streaming.message-broker
+  category: streaming
+  name: Message Broker
+  owning_agent: S-30
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - kafka
+  - rabbitmq
+  - nats
+  - pulsar
+  - sqs
+  related:
+  - streaming.event-streaming
+  - resilience.dead-letter
+  file: streaming\message-broker.md
+- id: streaming.webrtc
+  category: streaming
+  name: WebRTC
+  owning_agent: S-33
+  maturity: emerging
+  languages:
+  - python
+  - typescript
+  - go
+  tags:
+  - webrtc
+  - mediasoup
+  - livekit
+  - p2p
+  - sfu
+  related:
+  - streaming.websockets
+  - streaming.live-streaming
+  file: streaming\webrtc.md
+- id: streaming.websockets
+  category: streaming
+  name: WebSocket Connections
+  owning_agent: S-31
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - websocket
+  - socket-io
+  - real-time
+  - pub-sub
+  related:
+  - streaming.message-broker
+  - streaming.webrtc
+  file: streaming\websockets.md
 categories:
+- compliance
+- data
+- deployment
 - foundation
+- ml-ai
+- networking
+- observability
+- performance
+- resilience
+- security
+- streaming
