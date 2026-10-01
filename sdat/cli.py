@@ -38,8 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "audit":
         try:
             run_audit_pipeline(
-                target=args.target,
-                config_path=args.config,
+                target_root=args.target,
                 output_dir=args.output_dir,
             )
             return 0
