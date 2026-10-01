@@ -51,12 +51,50 @@ Every agent receives a **project_context** bundle containing:
       "related": ["foundation.circuit-breaker"]
     }
   ],
+  "evidence_facts": [
+    {
+      "kind": "import",
+      "subject": "redis",
+      "language": "python",
+      "file_path": "app/cache.py",
+      "line_range": [3, 3],
+      "snippet": "import redis",
+      "library": "redis-py",
+      "framework": null,
+      "extraction_confidence": 1.0
+    },
+    {
+      "kind": "instantiation",
+      "subject": "redis.Redis",
+      "language": "python",
+      "file_path": "app/cache.py",
+      "line_range": [5, 5],
+      "snippet": "client = redis.Redis(host='localhost', port=6379)",
+      "scope": "get_redis_client",
+      "extraction_confidence": 0.95
+    },
+    {
+      "kind": "call",
+      "subject": "client.set",
+      "language": "python",
+      "file_path": "app/cache.py",
+      "line_range": [8, 8],
+      "snippet": "client.set('user_profile', data)",
+      "call_target": "redis.Redis.set",
+      "call_args_schema": "(str, any)",
+      "ttl_observed": false,
+      "extraction_confidence": 0.95,
+      "identifier_hints": ["cache"]
+    }
+  ],
   "signals": [
     {"signal": "redis import", "file": "app/cache.py", "line": 3, "snippet": "import redis"},
-    {"signal": "no TTL configured", "file": "app/cache.py", "line": 8, "snippet": "r.set('key', value)"}
+    {"signal": "no TTL configured", "file": "app/cache.py", "line": 8, "snippet": "client.set('user_profile', data)"}
   ]
 }
 ```
+
+> **Note on Compatibility:** `evidence_facts` is the primary, strongly-typed structural input. `signals` is preserved as a legacy view during the v0.4.0 migration.
 
 ---
 
@@ -162,19 +200,20 @@ always_on: true
 The prompt must:
 1. State the agent's role and scope
 2. Reference the concept definitions from the KB
-3. Process the signals list mechanically
-4. Apply judgment using the concept's smells and recommendations
-5. Output strictly valid JSON matching the output schema
-6. Cite file paths and line numbers for every evidence entry
-7. Include `confidence` scores (0.0–1.0)
+3. Process the `evidence_facts` (and legacy signals) structurally, examining call paths, imports, configuration keys, and control flow
+4. Treat identifier names and filenames as weak hints, never as conclusive evidence
+5. Apply judgment using the concept's smells and recommendations
+6. Output strictly valid JSON matching the output schema
+7. Cite file paths and line numbers for every evidence entry
+8. Include `confidence` scores (0.0–1.0) representing the agent's architectural assessment certainty
 
 ---
 
 ## 5. Agent Execution Rules
 
 1. **Stick to owned concepts only.** If the input includes concepts not owned by this agent, ignore them. The merger handles cross-agent decisions.
-2. **Cite or don't claim.** Every `implemented` or `misconfigured` decision must have at least one evidence entry with file + line + snippet. If you can't cite, set status to `unknown`.
-3. **Use confidence honestly.** High confidence (>0.8) = strong evidence. Low confidence (<0.5) = weak signal, many assumptions.
+2. **Cite structural facts or don't claim.** Every `implemented` or `misconfigured` decision must have at least one concrete evidence entry (file + line + snippet). Filenames, class names, or comments alone are weak corroborating hints, not architectural truth. If structural proof is absent, mark as `missing` or `unknown`.
+3. **Use confidence honestly.** High confidence (>0.8) = strong structural evidence (call graph, configuration, control flow). Low confidence (<0.5) = weak hint or ambiguous pattern. Note: agent `confidence` is architectural certainty, distinct from scanner `extraction_confidence`.
 4. **Don't duplicate.** If another agent already covered a related concept, trust their output and move on.
 5. **Report only actionable findings.** No fluff. Every `missing` must have a `recommendation`. Every `misconfigured` must explain what's wrong and how to fix it.
 6. **Respect research_report.** If the research agent found peer patterns for this concept, factor them in. A peer using a pattern correctly is evidence this concept is implemented in this project too.
@@ -217,18 +256,20 @@ You audit ONLY these concepts:
 - `[concept-id]`: [one-line definition]
 
 ## Input you receive
-- `project_context.signals`: a list of factual observations from code scanners
+- `project_context.evidence_facts`: structured AST, control-flow, and config facts from code scanners
+- `project_context.signals`: legacy signal list (for backward compatibility)
 - `project_context.concepts`: the KB entries for concepts you own
 - `project_context.research_report`: optional peer analysis and literature findings
 - `project_context.target_root`: absolute path to the project being audited
 
 ## Your task
 For each concept you own:
-1. Scan the signals for evidence of implementation or misconfiguration
-2. Consider the research_report peer patterns if available
-3. Apply the concept's "smells" checklist
-4. Decide: `implemented` | `missing` | `misconfigured` | `unknown`
-5. Output a structured decision with evidence, gaps, and recommendations
+1. Scan `evidence_facts` for structural evidence of implementation, absence, or misconfiguration
+2. Look past symbol/file names to verify actual behavioral execution and configuration
+3. Consider the research_report peer patterns if available
+4. Apply the concept's "smells" checklist
+5. Decide: `implemented` | `missing` | `misconfigured` | `unknown`
+6. Output a structured decision with evidence, gaps, and recommendations
 
 ## Output format
 Output ONLY valid JSON matching this schema:
@@ -286,6 +327,36 @@ pytest test_agent.py
 2. Domain agents (D-01 through D-24) run in parallel with each other
 3. F-99 (general) runs last as a fallback for any concepts no other agent claimed
 4. Within each tier, agents run in parallel (bounded by `max_concurrent_agents` in config)
+
+---
+
+## 11. AI Layer Integration & Developer Invariants
+
+When developing or integrating agents and downstream enhancement tools:
+
+1. **SDAT Core Independence:**
+   - The core audit engine (scanners, rules, knowledge base, merger, and deterministic reporting) MUST remain fully functional without any AI model configured.
+   - AI is strictly an **optional enhancement layer**. Never introduce a mandatory runtime AI dependency into the core audit path.
+
+2. **AI Gateway / Provider Abstraction:**
+   - Any AI interaction must pass through the **AI Gateway** abstraction layer (`sdat/ai/gateway.py`).
+   - Agents and tools must never bind directly to a single provider (e.g. OpenAI, Anthropic, Gemini, Groq, Ollama).
+   - Local models (Qwen Coder, DeepSeek, GPT-OSS, Devstral, Gemma, Phi, GLM), hosted free-access APIs, and Bring-Your-Own-Key (BYOK) providers must remain plug-and-play interchangeable.
+
+3. **Deterministic Evidence is Authoritative:**
+   - AI models assist in generating plain-language explanations, executive summaries, and conversational Q&A.
+   - AI MUST NEVER silently modify, invent, suppress, or override factual evidence, detection status, or severity scores produced by deterministic scanners and verified rules.
+
+4. **Context Grounding for Chatbot & Multimodal Tools:**
+   - Future conversational assistants and multimodal tools (e.g., architecture diagram understanding) must operate with strictly bounded, grounded context drawn from SDAT findings.
+   - If a selected model lacks vision or tool capabilities, the feature must gracefully degrade while core SDAT continues normal execution.
+
+5. **Secret Hygiene:**
+   - Never embed, log, or commit API keys or authentication tokens into source files, fixtures, or version-controlled configs. All credentials must resolve via environment variables or secure storage.
+
+6. **Solution Phase Placement:**
+   - The interactive, guided remediation "Solution Phase" is strictly reserved as the **final implementation phase** of SDAT, after all audit, gateway, reporting, and evaluation capabilities are solid.
+   - Any future solution workflow must operate in an interactive proposal mode requiring explicit human consent before touching user code.
 
 ---
 
