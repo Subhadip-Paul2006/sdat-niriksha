@@ -48,15 +48,17 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
 
 ## Phase 2 — Python Scanner
 
-**Status:** 🟡 In Progress (~70%)
+**Status:** ✅ Complete (100%)
+**Completed on:** 2026-10-01
 
 **Definition of Done:**
-- [x] `sdat/scanners/python.py` implements comprehensive AST and regex pattern detection (608 lines covering 11+ categories)
-- [x] ≥ 15 concept signals detected (30+ signals implemented: config, logging, caching, error-handling, circuit-breaker, retries, dead-letter, timeouts, metrics, tracing, orm, migrations, indexing, backup, ci-cd, containers, iaac, healthchecks, orchestration, async, connection-pool, cdn, pagination, websockets, message-broker, https, headers, sanitization, secrets-management, cors, dependency-scan)
-- [ ] Connect `sdat/scanners/python.py` directly to the `PythonScanner` protocol in `sdat/scanners/python_scanner.py` and `registry.py`
-- [ ] `tests/scanners/test_python_scanner.py` — expand from 5 stub tests to ≥ 15 passing tests on real code snippets
+- [x] `sdat/scanners/python.py` implements comprehensive AST and regex pattern detection conforming to `LanguageScanner` protocol
+- [x] ≥ 15 concept signals detected (33 unique concepts and 108 presence signals detected on realistic code)
+- [x] Connected `sdat/scanners/python.py` directly to the `PythonScanner` protocol in `sdat/scanners/python_scanner.py` and `registry.py`
+- [x] `tests/scanners/test_python_scanner.py` — expanded to 41 passing tests covering all required concept categories, protocol conformance, registry lookups, and edge cases
 
-**Exit condition:** Scanning a 500-line FastAPI project produces ≥ 15 signals.
+**Exit condition:** Scanning a 500-line FastAPI project produces ≥ 15 signals (verified: 538 LOC fixture produces 33 concepts and 108 presence signals).
+
 
 ---
 
@@ -263,7 +265,7 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
 |-------|------|--------|------------|-------------------|
 | 0 | Repository Scaffolding | ✅ Complete | 100% | — |
 | 1 | KB Foundation (61 concepts, 44 agents, 27 categories) | ✅ Complete | 100% | Phase 0 |
-| 2 | Python Scanner | 🟡 In Progress | ~70% | Phase 1 |
+| 2 | Python Scanner | ✅ Complete | 100% | Phase 1 |
 | 3 | TS/Node Scanner | 🔵 Planned (Stub) | ~10% | Phase 1 |
 | 4 | Go/Rust/C/C++/PHP/Java/Ruby/Swift/Dart Scanners | 🔵 Planned (Stubs) | ~5% | Phase 1 |
 | 5 | Frontend Framework Scanners | 🔵 Planned (Stubs) | ~5% | Phase 1 |
@@ -277,4 +279,4 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
 | 13 | Diff & CI Integration | 🔵 Planned | 0% | Phase 10 |
 | 14 | Agent & Domain Expansion | 🟡 In Progress | ~30% | Phase 9, 12 |
 
-**Overall SDAT Completion:** **~38%**
+**Overall SDAT Completion:** **~42%**
