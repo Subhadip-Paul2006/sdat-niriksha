@@ -23,58 +23,59 @@ This document defines HOW SDAT achieves the requirements specified in `PRD.md`. 
 │   │   └──────▲───────┘                                            │    │
 │   │          │                                                     │    │
 │   │   ┌──────┴───────┐                                            │    │
-│   │   │  Scanners    │                                            │    │
+│   │   │  Scanners    │ ──► emits typed EvidenceFact stream        │    │
 │   │   │  (L1.5)      │                                            │    │
 │   │   └──────┬───────┘                                            │    │
 │   │          │                                                     │    │
-│   │   ┌──────▼───────┐                                            │    │
-│   │   │  Classifier  │──► project-classification.json             │    │
-│   │   │  (L2.0)      │                                            │    │
-│   │   └──────┬───────┘                                            │    │
-│   │          │                                                     │    │
-│   │   ┌──────▼───────┐                                            │    │
-│   │   │  Research    │──► 00-research-report.md                   │    │
-│   │   │  Agent       │    + .sdat-cache/research/custom-kb/       │    │
-│   │   │  (L2.5)      │                                            │    │
-│   │   └──────┬───────┘                                            │    │
-│   │          │                                                     │    │
-│   │          ▼                                                     │    │
-│   │   ┌──────────────┐     ┌──────────────────────────────┐       │    │
-│   │   │ Orchestrator │────►│ Dynamic Agent Selection      │       │    │
-│   │   │  (L3.0)      │     │ (from classification)        │       │    │
-│   │   └──────┬───────┘     └──────────────────────────────┘       │    │
-│   │          │                                                     │    │
-│   │          ▼                                                     │    │
-│   │   ┌────────────────────────────────────────────┐               │    │
-│   │   │     Swarm (subset of 20 agents)            │               │    │
-│   │   │     + F-99: General (fallback)                   │               │    │
-│   │   └────────────────────┬───────────────────────┘               │    │
-│   │                        │                                       │    │
-│   │                        ▼                                       │    │
-│   │                 ┌──────────────┐                                │    │
-│   │                 │   Merger     │ ──► unified decisions.json     │    │
-│   │                 └──────┬───────┘                                │    │
-│   │                        │                                       │    │
-│   │                        ▼                                       │    │
-│   │                 ┌──────────────┐                                │    │
-│   │                 │   Renderer   │ ──► docs/audit/*.md            │    │
-│   │                 └──────────────┘                                │    │
+│   │   ┌──────▼───────────────┐                                    │    │
+│   │   │ Evidence Aggregator  │ ──► EvidenceBundle per concept     │    │
+│   │   │ (L1.8)               │                                    │    │
+│   │   └──────┬───────────────┘                                    │    │
+│   │          ├──────────────────────────────┐                      │    │
+│   │          ▼                              ▼                      │    │
+│   │   ┌──────────────┐              ┌──────────────┐               │    │
+│   │   │  Classifier  │              │ Orchestrator │               │    │
+│   │   │  (L2.0)      │              │  (L3.0)      │               │    │
+│   │   └──────┬───────┘              └──────┬───────┘               │    │
+│   │          │                             │                       │    │
+│   │          ▼                             │                       │    │
+│   │   ┌──────────────┐                     │                       │    │
+│   │   │  Research    │                     │                       │    │
+│   │   │  Agent (L2.5)│                     │                       │    │
+│   │   └──────┬───────┘                     │                       │    │
+│   │          └─────────────────────────────┤                       │    │
+│   │                                        ▼                       │    │
+│   │                         ┌────────────────────────────┐         │    │
+│   │                         │  Swarm (20 foundation +    │         │    │
+│   │                         │  up to 24 domain agents)   │         │    │
+│   │                         └──────────────┬─────────────┘         │    │
+│   │                                        │                       │    │
+│   │                                        ▼                       │    │
+│   │                                 ┌──────────────┐               │    │
+│   │                                 │   Merger     │               │    │
+│   │                                 └──────┬───────┘               │    │
+│   │                                        │                       │    │
+│   │                                        ▼                       │    │
+│   │                                 ┌──────────────┐               │    │
+│   │                                 │   Renderer   │ ──► docs/     │    │
+│   │                                 └──────────────┘               │    │
 │   │                                                               │    │
 │   └───────────────────────────────────────────────────────────────┘    │
 │                                                                         │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Five logical layers:**
+**Logical pipeline layers:**
 
-| Layer | Name | Deterministic | Uses LLM |
-|-------|------|---------------|----------|
-| L1 | Knowledge Base | ✅ | No |
-| L1.5 | Language Scanners | ✅ | No |
-| L2.0 | Classifier | Partial (heuristic) | Optional (refinement) |
-| L2.5 | Research Agent | ❌ | Yes (web + reasoning) |
-| L3.0 | Orchestrator + Swarm | ❌ | Yes (agents only) |
-| L4 | Merger + Renderer | ✅ | No |
+| Layer | Name | Deterministic | Uses LLM | Role |
+|-------|------|---------------|----------|------|
+| L1 | Knowledge Base | ✅ | No | Concept definitions, smells, rules, and owning agent bindings |
+| L1.5 | Language Scanners | ✅ | No | AST, control-flow, and config static analysis; emits typed `EvidenceFact`s |
+| L1.8 | Evidence Aggregator | ✅ | No | Groups, correlates, and indexes facts into concept `EvidenceBundle`s |
+| L2.0 | Classifier | Partial (heuristic) | Optional (refinement) | Identifies project taxonomy (28 categories) and selects domain agents |
+| L2.5 | Research Agent | ❌ | Yes (web + reasoning) | Gathers peer patterns & literature to produce priority overrides |
+| L3.0 | Orchestrator + Swarm | ❌ | Yes (agents only) | Dispatches 20 foundation + domain agents to reason over evidence |
+| L4 | Merger + Renderer | ✅ | No | Deduplicates decisions, resolves conflicts, and renders 5 markdown reports |
 
 ---
 
@@ -462,9 +463,51 @@ related: [blockchain-web3.reentrancy-guard, blockchain-web3.event-emission]
 - `game-development-*` (NEW)
 - `sensor-projects-*` (NEW)
 
-### 4.2 Layer 1.5 — Language Scanners (extended)
+### 4.2 Layer 1.5 — Language Scanners (Common Evidence Model)
 
-New scanners required:
+Scanners are **concept-agnostic fact extractors**. They inspect source files using AST parsing, control-flow analysis, call-graph analysis, and configuration inspection, emitting typed `EvidenceFact` records.
+
+> **Principle:** A scanner reports *what it observed* (imports, decorators, call patterns, control flow, config keys). An agent decides *what it means* (whether a concept is implemented, missing, or misconfigured).
+
+#### Scanner Protocol (`sdat/scanners/base.py`)
+
+```python
+@runtime_checkable
+class LanguageScanner(Protocol):
+    language_id: str
+    file_extensions: tuple[str, ...]
+
+    def discover_files(
+        self,
+        root: Path | str,
+        exclude_dirs: set[str] | None = None,
+    ) -> list[Path]:
+        """Discover source files matching this scanner's extensions."""
+        ...
+
+    def extract_evidence(self, files: list[Path]) -> list[EvidenceFact]:
+        """Extract typed, structural EvidenceFacts from a collection of files."""
+        ...
+
+    def scan_file(self, file_path: Path | str) -> list[EvidenceFact]:
+        """Scan a single source file and return detected EvidenceFacts."""
+        ...
+
+    def scan_project(
+        self,
+        root: Path | str,
+        exclude_dirs: set[str] | None = None,
+    ) -> list[FileEvidence]:
+        """Scan entire project directory and return FileEvidence records."""
+        ...
+
+    # Backward compatibility bridge:
+    def extract_signals(self, files: list[Path]) -> list[Signal]:
+        """Legacy signal extraction method, bridged to EvidenceFact."""
+        ...
+```
+
+Scanner catalog:
 
 ```
 scanners/
@@ -485,6 +528,17 @@ scanners/
 ```
 
 `scanners/registry.yaml` updated with the new entries.
+
+### 4.2.1 Layer 1.8 — Evidence Aggregator
+
+**Location:** `sdat/evidence/aggregator.py`
+
+The Evidence Aggregator consumes the raw stream of `EvidenceFact`s emitted by all active scanners, correlates facts across files and languages, and packages them into per-concept `EvidenceBundle`s:
+
+1. **Correlation:** Connects import facts with instantiation facts and downstream call-graph facts (e.g. `import redis` + `client = redis.Redis()` + `client.get()`).
+2. **Indexing:** Groups facts against concept IDs using the knowledge base concept criteria and rules.
+3. **Absence Synthesis:** Analyzes what structural patterns were expected for detected architectures but absent (e.g., external HTTP calls with no retry or circuit breaker wrapper).
+4. **Bundle Generation:** Emits `EvidenceBundle(concept_id, facts, peer_patterns, literature_findings)` delivered directly to the owning agent.
 
 ### 4.3 Layer 2.0 — Classifier
 
@@ -660,6 +714,79 @@ docs/audit/
 
 ## 5. Data Models
 
+### 5.0 Common Evidence Model (`EvidenceFact` & `EvidenceKind`)
+
+```python
+class EvidenceKind(str, Enum):
+    # Structural
+    IMPORT = "import"                     # Module/package imported
+    CALL = "call"                         # Function or method invocation
+    DECORATOR = "decorator"               # Decorator applied to function/class/method
+    INHERITANCE = "inheritance"           # Class inheritance hierarchy
+    INSTANTIATION = "instantiation"       # Object or class instantiation
+    ANNOTATION = "annotation"             # Type hint or structural annotation
+    # Behavioral & Control Flow
+    CONTROL_FLOW = "control_flow"         # Loop, try/except/retry, fallback branch
+    ASYNC_PATTERN = "async_pattern"       # Async/await, coroutine, event loop interaction
+    CONCURRENCY = "concurrency"           # Threads, multiprocessing, worker pool
+    # Configuration & Environment
+    CONFIG_KEY = "config_key"             # Key-value declaration in settings/config
+    ENV_VAR = "env_var"                   # Environment variable access or definition
+    # Data & Storage
+    DB_QUERY = "db_query"                 # SQL statement, ORM query, transaction block
+    SCHEMA_DEF = "schema_def"             # DB model, migration table, Pydantic/Zod schema
+    MIGRATION = "migration"               # Schema migration step
+    # Architecture & Manifest
+    DEPENDENCY = "dependency"             # Manifest package dependency (package.json, pyproject.toml)
+    FRAMEWORK_MARKER = "framework_marker" # Sentinel file or framework-specific boilerplate
+    ARCHITECTURE_PATTERN = "architecture_pattern" # High-level architectural pattern
+    # Explicit Absence
+    ABSENT_PATTERN = "absent_pattern"     # Explicitly verified absence of required safeguard
+    # Backward Compatibility
+    LEGACY_SIGNAL = "legacy_signal"       # Bridge representation for legacy Signal instances
+
+
+@dataclass(frozen=True)
+class EvidenceFact:
+    """A typed, structural, concept-agnostic observation in source code."""
+    kind: EvidenceKind
+    subject: str                         # Target symbol/module/key (e.g. 'redis', 'retry')
+    language: str                        # 'python', 'typescript', etc.
+    file_path: Path
+    line_range: tuple[int, int] | None
+    snippet: str                         # Verbatim source code snippet (<= 200 chars)
+    scope: str | None = None             # Enclosing function or class name
+    call_target: str | None = None       # Resolved/qualified call target
+    call_args_schema: str | None = None  # Summary of arguments passed
+    parent_symbol: str | None = None     # Base class or decorated symbol
+    value_observed: str | None = None    # Config or constant value
+    value_schema: str | None = None      # Type/format of observed value
+    extraction_confidence: float = 1.0   # Scanner extraction certainty (not architectural verdict)
+    identifier_hints: list[str] = field(default_factory=list) # Weak corroborating hints only
+    framework: str | None = None         # 'fastapi', 'express', etc.
+    library: str | None = None           # 'tenacity', 'redis-py', etc.
+    ttl_observed: bool | None = None
+    retry_count_observed: int | None = None
+    timeout_observed: bool | None = None
+    circuit_breaker_threshold: int | None = None
+
+
+@dataclass(frozen=True)
+class FileEvidence:
+    """Collection of EvidenceFacts extracted from a single source file."""
+    file: str
+    facts: list[EvidenceFact] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class EvidenceBundle:
+    """Pre-correlated bundle of facts dispatched to an agent for concept evaluation."""
+    concept_id: str
+    facts: list[EvidenceFact]
+    peer_patterns: list[str] = field(default_factory=list)
+    literature_findings: list[str] = field(default_factory=list)
+```
+
 ### 5.1 Classification Output
 
 See §2.4.
@@ -688,13 +815,34 @@ class PeerProject:
     relevance_score: float
 ```
 
-### 5.3 Per-Agent Decision (unchanged)
+### 5.3 Per-Agent Decision & Citations
 
-Same as v0.2.0.
+```python
+@dataclass(frozen=True)
+class EvidenceCitation:
+    """Ground-truth citation attached to an agent's decision."""
+    file: str
+    line: int
+    snippet: str
+    note: str = ""
 
-### 5.4 Unified Decision (unchanged)
+@dataclass(frozen=True)
+class Decision:
+    """An evaluated verdict on a concept by its owning agent."""
+    concept_id: str
+    concept_name: str
+    status: DecisionStatus              # IMPLEMENTED | MISSING | MISCONFIGURED | UNKNOWN
+    confidence: float                   # 0.0 - 1.0 (Agent's architectural confidence)
+    priority: Priority = Priority.INFO  # CRITICAL | HIGH | MEDIUM | LOW | INFO | N_A
+    evidence: list[EvidenceCitation] = field(default_factory=list)
+    misconfiguration: str | None = None
+    gaps: list[str] = field(default_factory=list)
+    recommendation: str | None = None
+```
 
-Same as v0.2.0.
+### 5.4 Unified Decision Output
+
+The merger consolidates all agent `Decision` records into a canonical `decisions.json`, validating ownership and breaking ties with higher confidence scores.
 
 ### 5.5 Manifest (extended)
 
@@ -845,10 +993,11 @@ swarm:
 | ADR-031 | **28-category taxonomy covers emerging domains** | Web3, IoT, OS dev, agentic automation, RAG, multi-agent, DevOps, game dev, sensors all require specialized agents |
 | ADR-032 | **20 foundation agents + 24 domain agents + F-99 general** | Tier 1: universal concepts (F-01–F-20) always-on; Tier 2: domain-specific (D-01–D-24); F-99 catches uncategorized |
 | ADR-033 | **Two-tier swarm architecture** | Foundation agents are the bedrock; domain agents extend coverage to niche areas |
-| ADR-034 | **Research Agent runs before swarm** | Peer patterns inform priority overrides; cheaper than re-running agents |
-| ADR-035 | **Self-improvement mode when no peers found** | Don't fail on novel domains; synthesize custom KB from literature |
 | ADR-034 | **Research output feeds `priority_overrides`** | Peer consensus elevates concepts to audit priority |
 | ADR-035 | **Custom KB slice lives in `.sdat-cache/` only** | Don't pollute the main KB with auto-generated, lower-confidence concepts |
+| ADR-036 | **Common Evidence Model** | Scanners emit typed, structural `EvidenceFact`s rather than pre-assigning concepts; decouples syntax from architectural evaluation |
+| ADR-037 | **Concept-Agnostic Scanners** | Scanners report what was observed (imports, AST nodes, call patterns, configs). Agents determine whether concepts are implemented, missing, or misconfigured |
+| ADR-038 | **Evidence Aggregation & Legacy Signal Bridge** | Layer 1.8 groups facts into `EvidenceBundle`s per concept. Legacy `Signal` records are converted via `SignalBridge` for backward compatibility |
 
 ---
 
