@@ -8,13 +8,12 @@ The rule engine:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import List
 
-from sdat.models import FileSignals, Signal, SignalKind, Decision, DecisionStatus, Evidence
-from sdat.rules.signals import SignalRule, load_rules
 from sdat.concepts import CONCEPTS_BY_ID
+from sdat.models import Decision, DecisionStatus, Evidence, FileSignals, Signal, SignalKind
+from sdat.rules.signals import load_rules
 
 
 def build_decisions(file_signals: List[FileSignals], project_type: str = "backend") -> List[Decision]:

@@ -562,6 +562,82 @@ When working with the optional Archify integration:
 
 ---
 
+## RULE 33 — EVIDENCE MODEL & SCANNER INTEGRITY
+
+When developing, auditing, or refactoring scanners and agents in SDAT:
+
+1. **Scanners observe; Agents decide:**
+   - Scanners MUST report *what was observed* as typed `EvidenceFact` records (imports, calls, decorators, control-flow branches, config keys, dependencies).
+   - Scanners MUST NOT pre-assign concept IDs or make architectural verdicts. Architectural interpretation belongs strictly to the owning agent.
+2. **Identifier names and filenames are weak corroborating hints, not architectural truth:**
+   - A file named `circuit_breaker.py` or a class named `CacheManager` does NOT prove a concept is implemented.
+   - Proof requires structural and behavioral evidence: actual invocations, control flow, configuration values, and failure handling.
+   - Agents must never output `status: "implemented"` solely because a filename or class name matches a concept keyword.
+3. **Distinguish Extraction Confidence from Architectural Confidence:**
+   - `extraction_confidence` (0.0–1.0) on `EvidenceFact` is the scanner's certainty of parsing/extraction.
+   - `confidence` (0.0–1.0) on `Decision` is the agent's architectural judgment on whether the concept requirements are met.
+4. **Backward Compatibility & Non-Breaking Evolution:**
+   - The legacy `Signal` class, `FileSignals`, and `extract_signals()` MUST remain operational through `SignalBridge`.
+   - Never break existing scanner tests or CLI workflows while introducing the Common Evidence Model.
+
+---
+
+## RULE 34 — AI LAYER GOVERNANCE & OPTIONALITY
+
+When designing, implementing, or executing AI-layer capabilities within SDAT:
+
+### 1. Mandatory AI Optionality
+- **SDAT without AI = Fully functional core auditing tool.** Scanners, classifiers, swarm agents, research agent (heuristic/offline mode), merger, and deterministic report generation (via Archify) MUST operate with zero external or local AI configuration.
+- **SDAT with AI = Core auditing + AI-enhanced experience.** AI introduces simpler explanations, executive summaries, conversational assistance, and multimodal insights.
+- Never write code, tests, or documentation treating an AI model or API key as a mandatory prerequisite for auditing.
+
+### 2. AI Gateway & Provider Abstraction
+- All AI features MUST interact exclusively through the **AI Gateway** (`sdat/ai/gateway.py`).
+- SDAT core must remain strictly provider-agnostic. No core logic may couple directly to any specific vendor or runtime.
+- The AI Gateway must support three distinct provider classes:
+  1. **Local / Open-Source Models:** Executed via local runtimes (e.g., Ollama, llama.cpp, OpenAI-compatible local servers) supporting model families such as Qwen Coder, DeepSeek, GPT-OSS, Devstral, Gemma, Phi, GLM, etc.
+  2. **Hosted / Free-Access Providers:** Cloud-hosted or developer-tier endpoints offering free or community access (e.g., Groq, NVIDIA inference endpoints).
+  3. **Bring-Your-Own-Key (BYOK) / Paid APIs:** Direct API integration using user-supplied keys (e.g., Google Gemini, OpenAI, Anthropic, Kimi, and custom OpenAI-compatible endpoints).
+- Model family (e.g., Gemma, Qwen Coder) is strictly distinct from runtime/provider (e.g., Ollama, llama.cpp). Gemma is a supported model option, never mandatory.
+
+### 3. Model Capability Discovery & Dynamic Gating
+- The AI Gateway must inspect and expose model capabilities:
+  - `text_generation`, `reasoning`, `coding`, `structured_output`, `tool_calling`, `vision`, `long_context`, `streaming`.
+- Features requiring specific capabilities (e.g. vision for multimodal diagram parsing) MUST dynamically disable themselves when unsupported, providing clear, informative messaging to the user while leaving core auditing fully intact.
+
+### 4. Grounding & Report Enhancement Invariants
+- **Archify Foundation:** Archify remains the report-generation and visualization foundation. AI enhances Archify reports; it does NOT replace Archify or become the factual source of truth.
+- **Traceability:** AI may produce executive summaries, "why this matters" sidebars, and simplified terminology, but MUST NEVER alter factual findings, detection states (`implemented`/`missing`/`misconfigured`), line numbers, or code citations.
+- **Distinguish Interpretation from Fact:** AI-generated commentary in reports must be clearly labeled and visually distinguished from deterministic evidence.
+
+### 5. Conversational Assistant (Chatbot) Discipline
+- The SDAT chatbot is available **only** when a compatible AI model is configured and reachable.
+- The chatbot must distinguish between:
+  1. **SDAT-Aware Questions** (e.g., "Why is this finding high priority?", "Which files caused the caching alert?"): Responses MUST be strictly grounded in parsed audit findings and evidence facts. Hallucinating audit issues is a critical failure.
+  2. **General Conceptual Questions** (e.g., "What is a circuit breaker?", "Explain CAP theorem"): Answered using standard system design definitions grounded in the SDAT Knowledge Base.
+- When tool or function calling is utilized, the model must request data via explicit SDAT tools that execute with deterministic validation.
+
+### 6. Multimodal Feature Scope
+- Multimodal features are strictly optional and enabled only when the selected model supports `vision`.
+- Initial multimodal scope is limited to:
+  1. **Architecture Diagram Understanding:** Analyzing user-provided system diagrams and correlating components with audit findings.
+  2. **Screenshot / Visual Finding Explanation:** Explaining technical visuals (dashboards, trace diagrams, errors) within the context of the audit.
+- Visual inspection is an interpretive aid and must never replace deterministic AST/code scanning.
+
+### 7. Focused AI Tools (Separation of Concerns)
+- Avoid monolithic agents. AI capabilities must be factored into discrete single-responsibility tools:
+  - `ReportEnhancer`, `FindingExplainer`, `ReportSimplifier`, `ArchitectureExplainer`, `RiskSummaryGenerator`, `RecommendationExplainer`, `SDATChatAssistant`.
+
+### 8. Solution Phase Discipline (Reserved for Final Phase)
+- The guided remediation "Solution Phase" (interactive phase-by-phase resolution: Problem → Impact → Proposal → Step-by-step verification) is reserved strictly for the **final implementation phase**.
+- It must operate as an interactive proposal and validation assistant, NEVER as an automatic or silent repository modifier. Explicit user consent is mandatory before any action affecting user files.
+
+### 9. Prompt Neutrality & Credential Security
+- System prompts must avoid vendor-specific quirks and remain portable across local, hosted, and cloud LLMs.
+- Zero secrets in version control. All API keys must be loaded from environment variables or secure credential stores.
+
+---
+
 ## Summary: Agent Decision Flow
 
 ```mermaid

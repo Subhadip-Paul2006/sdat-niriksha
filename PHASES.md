@@ -81,35 +81,37 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
 
 ## Phase 2.5 — Common Evidence Model & Evidence Aggregator
 
-**Status:** 🔵 Planned (0%) — High Priority Architectural Evolution
+**Status:** ✅ Complete (100%)
 
 **Definition of Done:**
-- [ ] Core Evidence Data Models in `sdat/models.py`:
+- [x] Core Evidence Data Models in `sdat/models.py`:
   - `EvidenceKind` enum (17 typed structural, behavioral, config, and dependency kinds)
   - `EvidenceFact` dataclass (concept-agnostic typed fact with extraction confidence and metadata)
   - `FileEvidence` dataclass (facts per file)
   - `EvidenceBundle` dataclass (pre-correlated facts grouped per concept)
   - `SignalBridge` utility (bi-directional compatibility between legacy `Signal` and `EvidenceFact`)
-- [ ] Scanner Protocol Evolution in `sdat/scanners/base.py`:
+- [x] Scanner Protocol Evolution in `sdat/scanners/base.py`:
   - `LanguageScanner` declares `extract_evidence(files: list[Path]) -> list[EvidenceFact]`
-  - `scan_file()` returns `list[EvidenceFact]`
-  - `scan_project()` returns `list[FileEvidence]`
-  - `extract_signals()` preserved as backward-compatibility method
-- [ ] Evidence Aggregator in `sdat/evidence/aggregator.py`:
+  - `scan_file_evidence()` returns `list[EvidenceFact]`
+  - `scan_project_evidence()` returns `list[FileEvidence]`
+  - `extract_signals()`, `scan_file()`, `scan_project()` preserved for backward-compatibility
+- [x] Evidence Aggregator in `sdat/evidence/aggregator.py`:
   - Correlates cross-file facts (imports -> instantiations -> calls -> configs)
   - Indexes facts to concepts using KB rules and heuristics
   - Synthesizes explicit absence facts where expected patterns are missing
   - Produces `EvidenceBundle`s ready for agent ingestion
-- [ ] Scanner Upgrades:
+- [x] Scanner Upgrades:
   - `sdat/scanners/python.py` emits native `EvidenceFact`s via `extract_evidence()`
   - `sdat/scanners/typescript.py` emits native `EvidenceFact`s via `extract_evidence()`
   - All existing unit tests (41 Python, 61 TypeScript) continue to pass
-- [ ] Test Suite:
+- [x] Test Suite:
   - `tests/evidence/test_evidence_models.py` (model validation, immutability, serialization)
   - `tests/evidence/test_signal_bridge.py` (seamless round-trip and conversion)
   - `tests/evidence/test_aggregator.py` (cross-file correlation and bundle creation)
+  - `tests/evidence/test_name_independence.py` (structural proof independent of symbol naming)
+  - `tests/evidence/test_fixture_validation.py` (FastAPI and Node/TS end-to-end execution)
 
-**Exit condition:** Running scan on test fixtures produces structured `EvidenceBundle`s with zero dependency on keyword/filename heuristics.
+**Exit condition:** Running scan on test fixtures produces structured `EvidenceBundle`s with zero dependency on keyword/filename heuristics. (Verified on `fastapi_project` and `node_ts_project`).
 
 ---
 
@@ -494,7 +496,7 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
 | 1 | KB Foundation (61 concepts, 44 agents, 27 categories) | Core | ✅ Complete | 100% | Phase 0 |
 | 2 | Python Scanner | Core | ✅ Complete | 100% | Phase 1 |
 | 3 | TS/Node Scanner | Core | ✅ Complete | 100% | Phase 1 |
-| 2.5 | Common Evidence Model & Aggregator | Core | 🔵 Planned | 0% | Phase 2, 3 |
+| 2.5 | Common Evidence Model & Aggregator | Core | ✅ Complete | 100% | Phase 2, 3 |
 | 4 | Go/Rust/C/C++/PHP/Java/Ruby/Swift/Dart Scanners | Core | 🔵 Planned (Stubs) | ~5% | Phase 2.5 |
 | 5 | Frontend Framework Scanners | Core | 🔵 Planned (Stubs) | ~5% | Phase 1 |
 | 6 | Classifier | Core | 🟡 Partial | ~25% | Phase 2-5 |

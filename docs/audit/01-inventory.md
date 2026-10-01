@@ -1,6 +1,6 @@
 # System Design Audit — Inventory
 
-**Generated:** 2026-09-30T02:44:56+00:00
+**Generated:** 2026-10-01T02:38:53+00:00
 **Target:** D:\system-design-tool
 **SDAT version:** 0.1.0
 
@@ -10,6 +10,33 @@
 ---
 
 ## Data
+
+### Backup & Recovery
+- **Status:** implemented
+- **Priority:** high
+- **Confidence:** 0.75/1.0
+- **Evidence:**
+  - `D:\system-design-tool\scripts\phase1_bootstrap.py:205`
+    ```text
+    snapshot
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:84`
+    ```text
+    database_backup
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:87`
+    ```text
+    pg_dump
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:85`
+    ```text
+    snapshot
+    ```
+  - `D:\system-design-tool\sdat\concepts\__init__.py:279`
+    ```text
+    pg_dump
+    ```
+- **Recommendation:** Document and automate database backups (pg_dump, mongodump, snapshots, PITR).
 
 ### Database Migrations
 - **Status:** implemented
@@ -28,13 +55,13 @@
     ```text
     liquibase
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:259`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:180`
+    ```text
+    from alembic
+    ```
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:189`
     ```text
     alembic
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:259`
-    ```text
-    flyway
     ```
 - **Recommendation:** Use a migration tool (Alembic, Flyway, Prisma Migrate, Django migrations) to evolve schemas safely.
 
@@ -43,25 +70,25 @@
 - **Priority:** high
 - **Confidence:** 0.75/1.0
 - **Evidence:**
-  - `D:\system-design-tool\sdat\scanners\python.py:102`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:164`
     ```text
-    SQLAlchemy
+    from sqlalchemy
     ```
-  - `D:\system-design-tool\sdat\scanners\python.py:102`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:165`
     ```text
     declarative_base
     ```
-  - `D:\system-design-tool\sdat\scanners\python.py:103`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:181`
     ```text
-    PrismaClient
+    import sqlalchemy
     ```
-  - `D:\system-design-tool\sdat\scanners\python.py:104`
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:7`
     ```text
-    TypeORM
+    from sqlalchemy
     ```
-  - `D:\system-design-tool\sdat\scanners\python.py:104`
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:17`
     ```text
-    createConnection
+    declarative_base
     ```
 - **Recommendation:** Use an ORM (SQLAlchemy, Prisma, TypeORM, Sequelize) to avoid SQL injection and gain schema tooling.
 
@@ -70,25 +97,25 @@
 - **Priority:** medium
 - **Confidence:** 0.75/1.0
 - **Evidence:**
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:36`
+    ```text
+    index=True
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:46`
+    ```text
+    Index(
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:37`
+    ```text
+    unique=True
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:45`
+    ```text
+    __table_args__
+    ```
   - `D:\system-design-tool\sdat\concepts\__init__.py:269`
     ```text
     unique_index
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:269`
-    ```text
-    CREATE INDEX
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:269`
-    ```text
-    @index
-    ```
-  - `D:\system-design-tool\sdat\scanners\python.py:125`
-    ```text
-    unique_index
-    ```
-  - `D:\system-design-tool\sdat\scanners\python.py:125`
-    ```text
-    add_index
     ```
 - **Recommendation:** Add database indexes on high-cardinality columns used in WHERE/ORDER BY queries.
 
@@ -138,13 +165,13 @@
     ```text
     version:
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:371`
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:1`
     ```text
-    Dockerfile
+    services:
     ```
   - `D:\system-design-tool\sdat\concepts\__init__.py:371`
     ```text
-    docker-compose
+    Dockerfile
     ```
 - **Recommendation:** Containerise the application with Docker for reproducible builds and environment parity.
 
@@ -161,15 +188,15 @@
     ```text
     /live
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:411`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:328`
     ```text
     /health
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:411`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:329`
     ```text
-    /ready
+    def health
     ```
-  - `D:\system-design-tool\sdat\scanners\python.py:254`
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:74`
     ```text
     /health
     ```
@@ -236,25 +263,25 @@
 - **Priority:** critical
 - **Confidence:** 0.75/1.0
 - **Evidence:**
-  - `D:\system-design-tool\sdat\concepts\__init__.py:121`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:274`
     ```text
     jwt
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:121`
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:39`
     ```text
-    oauth
+    jwt
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:121`
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:39`
     ```text
-    passport
+    JWT
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:121`
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:10`
     ```text
-    bcrypt
+    jwt
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:121`
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:86`
     ```text
-    argon2
+    JWT
     ```
 - **Recommendation:** Implement authentication using JWT, OAuth, sessions, or a dedicated auth library.
 
@@ -266,6 +293,10 @@
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:1126`
     ```text
     RBAC
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:106`
+    ```text
+    role-based
     ```
   - `D:\system-design-tool\sdat\concepts\__init__.py:129`
     ```text
@@ -279,10 +310,6 @@
     ```text
     casbin
     ```
-  - `D:\system-design-tool\sdat\rules\architecture.py:96`
-    ```text
-    rbac
-    ```
 - **Recommendation:** Add role-based or attribute-based access control (RBAC/ABAC).
 
 ### Environment Configuration
@@ -290,17 +317,25 @@
 - **Priority:** critical
 - **Confidence:** 0.75/1.0
 - **Evidence:**
-  - `D:\system-design-tool\sdat\rules\architecture.py:41`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:287`
     ```text
-    getenv
+    from dotenv
     ```
-  - `D:\system-design-tool\sdat\scanners\python.py:26`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:287`
     ```text
     load_dotenv
     ```
-  - `D:\system-design-tool\sdat\scanners\python.py:27`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:290`
     ```text
-    getenv
+    os.getenv
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:7`
+    ```text
+    from dotenv
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:7`
+    ```text
+    load_dotenv
     ```
 - **Recommendation:** Use python-dotenv or os.environ to manage configuration. Never hard-code secrets.
 
@@ -313,21 +348,21 @@
     ```text
     if exclude_dirs is None
     ```
-  - `D:\system-design-tool\sdat\rules\engine.py:54`
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:8`
     ```text
-    if not concept:
+    from pydantic
     ```
-  - `D:\system-design-tool\sdat\rules\signals.py:79`
-    ```text
-    if not required:
-    ```
-  - `D:\system-design-tool\sdat\scanners\python.py:64`
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:8`
     ```text
     BaseModel
     ```
-  - `D:\system-design-tool\sdat\scanners\python.py:68`
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:7`
     ```text
-    @IsString
+    from pydantic
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:7`
+    ```text
+    BaseModel
     ```
 - **Recommendation:** Add input validation using Pydantic, Zod, Joi, or a validation library.
 
@@ -340,50 +375,23 @@
     ```text
     import redis
     ```
-  - `D:\system-design-tool\sdat\scanners\python.py:48`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:148`
     ```text
-    pylibmc
+    import redis
     ```
-  - `D:\system-design-tool\sdat\scanners\python.py:48`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:150`
     ```text
-    pymemcache
+    redis.from_url
     ```
-  - `D:\system-design-tool\sdat\scanners\python.py:49`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:149`
     ```text
     lru_cache
     ```
-  - `D:\system-design-tool\sdat\scanners\python.py:49`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:151`
     ```text
-    @cache
+    @lru_cache
     ```
 - **Recommendation:** Add a caching layer (Redis, Memcached, or functools.lru_cache) to reduce latency and DB load.
-
-### Centralised Error Handling
-- **Status:** implemented
-- **Priority:** high
-- **Confidence:** 0.75/1.0
-- **Evidence:**
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:903`
-    ```text
-    middleware
-    ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:903`
-    ```text
-    Middleware
-    ```
-  - `D:\system-design-tool\sdat\cli.py:39`
-    ```text
-    try:
-    ```
-  - `D:\system-design-tool\sdat\kb.py:27`
-    ```text
-    try:
-    ```
-  - `D:\system-design-tool\sdat\orchestrator.py:117`
-    ```text
-    try:
-    ```
-- **Recommendation:** Add a central error handler. Avoid bare except: and print(e); use proper error handlers.
 
 ### Rate Limiting
 - **Status:** implemented
@@ -411,6 +419,21 @@
     express-rate-limit
     ```
 - **Recommendation:** Add rate limiting (express-rate-limit, SlowAPI, Django Ratelimit) to prevent abuse.
+
+### Structured Logging
+- **Status:** implemented
+- **Priority:** high
+- **Confidence:** 0.75/1.0
+- **Evidence:**
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:206`
+    ```text
+    import logging
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:5`
+    ```text
+    import logging
+    ```
+- **Recommendation:** Add structured logging (loguru, structlog, or stdlib logging with JSON formatter).
 
 ## Networking
 
@@ -464,9 +487,9 @@
     ```text
     opentelemetry
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:293`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:219`
     ```text
-    prometheus
+    from prometheus
     ```
 - **Recommendation:** Add metrics (Prometheus, OpenTelemetry, Datadog) using RED (Rate, Errors, Duration) or USE (Utilization, Saturation, Errors) method.
 
@@ -487,13 +510,13 @@
     ```text
     zipkin
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:293`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:232`
     ```text
     opentelemetry
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:301`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:233`
     ```text
-    Jaeger
+    trace.get_tracer
     ```
 - **Recommendation:** Add distributed tracing (OpenTelemetry, Jaeger, Zipkin) to trace requests across services.
 
@@ -512,17 +535,17 @@
     ```text
     pgbouncer
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:346`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:191`
     ```text
     pool
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:425`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:151`
+    ```text
+    maxsize
+    ```
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:195`
     ```text
     pool_size
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:425`
-    ```text
-    pgbouncer
     ```
 - **Recommendation:** Use a connection pool (SQLAlchemy pool, PgBouncer, HikariCP) for database connections.
 
@@ -547,7 +570,7 @@
     ```text
     event loop
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:435`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:92`
     ```text
     async def
     ```
@@ -562,19 +585,19 @@
     ```text
     cursor
     ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:69`
+    ```text
+    .limit(
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:69`
+    ```text
+    .offset(
+    ```
   - `D:\system-design-tool\sdat\concepts\__init__.py:440`
     ```text
     Cursor
     ```
   - `D:\system-design-tool\sdat\concepts\__init__.py:445`
-    ```text
-    cursor
-    ```
-  - `D:\system-design-tool\sdat\rules\architecture.py:358`
-    ```text
-    cursor
-    ```
-  - `D:\system-design-tool\sdat\scanners\python.py:280`
     ```text
     cursor
     ```
@@ -641,6 +664,14 @@
 - **Priority:** high
 - **Confidence:** 0.75/1.0
 - **Evidence:**
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:120`
+    ```text
+    timeout=
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:39`
+    ```text
+    timeout=
+    ```
   - `D:\system-design-tool\sdat\concepts\__init__.py:347`
     ```text
     readTimeout
@@ -652,14 +683,6 @@
   - `D:\system-design-tool\sdat\scanners\python.py:205`
     ```text
     timeout=
-    ```
-  - `D:\system-design-tool\sdat\scanners\python.py:206`
-    ```text
-    read_timeout
-    ```
-  - `D:\system-design-tool\sdat\scanners\python.py:206`
-    ```text
-    readTimeout
     ```
 - **Recommendation:** Set explicit connect, read, and write timeouts on all HTTP clients and DB connections.
 
@@ -691,6 +714,60 @@
 - **Recommendation:** Add a dead-letter queue to capture poison messages without blocking the main processing pipeline.
 
 ## Security
+
+### HTTPS / TLS Enforcement
+- **Status:** implemented
+- **Priority:** critical
+- **Confidence:** 0.75/1.0
+- **Evidence:**
+  - `D:\system-design-tool\scripts\phase1_bootstrap.py:924`
+    ```text
+    https://
+    ```
+  - `D:\system-design-tool\scripts\phase1_bootstrap.py:903`
+    ```text
+    HTTPSRedirectMiddleware
+    ```
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:94`
+    ```text
+    https://
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:42`
+    ```text
+    https://
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:35`
+    ```text
+    https://
+    ```
+- **Recommendation:** Enforce HTTPS/TLS in production via redirects and managed certs (Let's Encrypt, ACM).
+
+### Input Sanitisation
+- **Status:** implemented
+- **Priority:** critical
+- **Confidence:** 0.75/1.0
+- **Evidence:**
+  - `D:\system-design-tool\scripts\phase1_bootstrap.py:138`
+    ```text
+    sanitize
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:11`
+    ```text
+    sanitize
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:114`
+    ```text
+    html.escape
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:112`
+    ```text
+    sanitize
+    ```
+  - `D:\system-design-tool\sdat\concepts\__init__.py:111`
+    ```text
+    sanitize
+    ```
+- **Recommendation:** Use parameterised queries (ORM, prepared statements) to prevent SQL injection. Never concatenate user input into SQL.
 
 ### Dependency Vulnerability Scanning
 - **Status:** implemented
@@ -769,9 +846,9 @@
     ```text
     pulsar
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:515`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:246`
     ```text
-    Kafka
+    pika
     ```
 - **Recommendation:** Use a message broker (Kafka, RabbitMQ, NATS, Redis Streams) to decouple producers and consumers.
 
@@ -788,17 +865,17 @@
     ```text
     WebSocket
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:557`
-    ```text
-    socket.io
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:551`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:258`
     ```text
     websocket
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:552`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:261`
     ```text
     WebSocket
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:53`
+    ```text
+    serve(
     ```
 - **Recommendation:** Add WebSocket support (ws, Socket.IO, FastAPI WebSocket) for real-time bidirectional communication.
 

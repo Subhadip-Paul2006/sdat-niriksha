@@ -1,75 +1,79 @@
 # SDAT — System Design Audit Tool
 
-**Version:** 0.4.0 (Two-Tier Swarm + Research Edition)
-**Status:** 🔵 Planned
+**Version:** 0.4.0 (Two-Tier Swarm + Research Edition + AI Gateway)
+**Status:** 🔵 Active Development
 **License:** MIT
 
-A portable, language-agnostic system-design auditor that rides along with any repo you fork. Run it via your AI coding assistant (Claude Code, Anti-gravity, etc.) and get three structured reports: what's implemented, what's missing, and what's misconfigured.
+An open-source, provider-agnostic, portable system-design auditor that rides along with any repository. SDAT scans codebases for distributed system patterns, evaluates architecture health across 28 domains, and produces evidence-grounded reports powered by **Archify**.
 
 ---
 
-## What it does
+## The Core Philosophy: AI is Optional
 
-You fork a project. You drop SDAT in as a submodule. You ask your AI coding assistant to run the audit.
+SDAT is architected so that **auditing never requires an AI model**:
 
-SDAT:
-- **Classifies** the project type (backend, ML, mobile, blockchain, IoT, etc.) — 28 categories
-- **Researches** peer projects (when online) to learn best-in-class patterns
-- **Scans** the codebase with language-specific static analysis
-- **Runs 20 foundation agents** (always-on) + 24 domain agents (classification-driven) = **44 agents total** in a two-tier swarm
-- **Produces three reports:**
-  1. **Inventory** — system-design concepts already implemented
-  2. **Gaps** — concepts that should be there but aren't
-  3. **Misconfigurations** — concepts that exist but are broken or fragile
+```
+SDAT WITHOUT AI = FULLY FUNCTIONAL CORE AUDITING TOOL
+SDAT WITH AI    = CORE AUDITING + AI-ENHANCED EXPERIENCE
+```
+
+- **Without AI:** Scanners perform deep AST and control-flow analysis, 44 specialist agents audit concepts, and the **Archify** reporting engine outputs structured markdown reports and architecture diagrams. 100% deterministic, private, and offline.
+- **With AI:** An optional **AI Gateway** layer adds plain-language executive summaries, "Why This Matters" contextual analysis, an interactive conversational **Chatbot**, and multimodal architecture diagram understanding.
 
 ---
 
-## Installation
+## What It Audits
 
+SDAT analyzes repositories across 44 core system-design concepts:
+- **Tier 1 (20 Foundation Agents — Always-On):** Caching, Circuit Breaker, Retries & Backoff, Connection Pooling, Message Queues, Rate Limiting, Idempotency, CAP Consistency, Database Scaling, Load Balancers, Proxies, Observability, Security Fundamentals, and more.
+- **Tier 2 (24 Domain Agents — Classification-Driven):** Microservices, AI/LLM, RAG pipelines, Mobile, Web3/Blockchain, IoT/Sensors, Kernel/OS, DevOps, Game Dev, and more.
+
+All reports are grounded in verified **`EvidenceFact`** citations (exact file paths, line ranges, and AST snippets).
+
+---
+
+## AI Gateway: Freedom of Choice (Local, Hosted, BYOK)
+
+When AI enhancement is enabled, SDAT never locks you into a single vendor. Choose what fits your workflow:
+
+1. **Local / Open-Source Models:** Run 100% locally on your machine via runtimes like **Ollama** or **llama.cpp**. Compatible with open model families such as **Qwen Coder**, **DeepSeek**, **GPT-OSS**, **Devstral**, **Gemma** (e.g. Gemma 4), **Phi**, and **GLM**.
+2. **Hosted / Free-Access Providers:** Fast developer inference via endpoints like **Groq** or **NVIDIA**.
+3. **Bring-Your-Own-Key (BYOK):** Direct commercial APIs including **Google Gemini**, **OpenAI**, **Anthropic**, **Kimi**, or any custom OpenAI-compatible endpoint.
+4. **Continue Without AI:** Decline AI configuration with a single keystroke. Core auditing remains completely functional.
+
+*(Note: Model families like Gemma or Qwen are supported options; no single model is ever mandatory.)*
+
+---
+
+## Interactive Capabilities (Optional AI Layer)
+
+- **AI-Enhanced Archify Reports:** Executive summaries, simplified technical breakdowns, and risk prioritizations layered over deterministic findings.
+- **SDAT Chatbot (`sdat chat`):** Ask grounded questions about your audit (*"Why did rate limiting fail?"*) or general architecture questions (*"Explain the circuit breaker pattern"*).
+- **Multimodal Visual Inspection:** Upload system architecture diagrams or screenshots to compare your intended design against what SDAT discovered in code.
+- **Guided Solution Phase (Coming in Final Stage):** Interactive, step-by-step proposals to resolve architectural smells with explicit human-in-the-loop approval.
+
+---
+
+## Quick Start
+
+### 1. Add SDAT to your project:
 ```bash
 git submodule add https://github.com/subhadip-paul/system-design-audit-tool .system-design-tool
 cd .system-design-tool
-pip install -r requirements.txt   # Python 3.10+
-# or use any language runner that can execute the orchestrator
 ```
 
----
-
-## Usage
-
-### Quick start (with Claude Code / Anti-gravity):
-
-```
-Run the system-design audit in `.system-design-tool/` against this repo
-and produce the three reports under `docs/audit/`.
-```
-
-### CLI:
-
+### 2. Run the audit (Core Mode — Zero AI Required):
 ```bash
-# Basic audit (foundation agents only, no research):
-python sdav1/swarm/orchestrator.py --target /path/to/project --mode basic
-
-# Full audit with research + all agents:
-python sdav1/swarm/orchestrator.py --target /path/to/project --mode full
-
-# With specific agents forced:
-python sdav1/swarm/orchestrator.py --target /path/to/project --force-agents F-13,F-19
-
-# Skip agents:
-python sdav1/swarm/orchestrator.py --target /path/to/project --skip-agents D-16,D-17
-
-# With config file:
-python sdav1/swarm/orchestrator.py --target /path/to/project --config sdat.config.yaml
+make audit TARGET=../
 ```
 
-### Makefile shortcut:
-
+### 3. (Optional) Configure AI Enhancement:
 ```bash
-make audit              # basic mode
-make audit-full         # full mode with research
-make audit REPORT_MODE=full FORCE_AGENTS=F-13,F-19
+sdat ai setup
+# Choose: [1] Local, [2] Hosted/Free, [3] BYOK, or [4] Continue Without AI
 ```
+
+Detailed installation, local model setup, and provider credential configuration are documented in [SETUP.md](file:///D:/system-design-tool/SETUP.md).
 
 ---
 
@@ -155,7 +159,8 @@ sdav1/
 │   ├── backend-web/       # Domain concepts (Tier 2, classification-driven)
 │   ├── ml/                # ML/AI domain concepts
 │   └── ... (24 domains total)
-├── scanners/              # Language-specific static analyzers
+├── scanners/              # Language-specific AST & static analyzers
+├── evidence/              # Evidence Aggregator & bundle correlation
 ├── classifier/            # Project type classifier (28 categories)
 ├── research_agent/        # Peer analysis + literature research
 ├── swarm/                 # Two-tier agent swarm

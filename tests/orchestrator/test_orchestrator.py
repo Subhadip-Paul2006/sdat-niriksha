@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from sdat.orchestrator import _resolve_target, run_audit_pipeline
-from sdat.renderer.renderer import render_inventory, render_gaps, render_misconfigurations
-from sdat.models import Decision, DecisionStatus, Priority, Evidence
+from sdat.models import Decision, DecisionStatus, Evidence, Priority
+from sdat.orchestrator import _resolve_target
+from sdat.renderer.renderer import render_gaps, render_inventory, render_misconfigurations
 
 
 class TestResolveTarget:

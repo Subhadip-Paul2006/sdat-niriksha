@@ -1,20 +1,21 @@
-"""PHP scanner — Phase 0 stub. Real implementation: Phase 4."""
+"""PHP scanner for SDAT — conforms to LanguageScanner protocol."""
 
 from __future__ import annotations
 
-from pathlib import Path
+from .php import (
+    PhpScanner,
+    _scan_php_evidence,
+    _scan_php_file,
+    discover_php_files,
+    scan_php_project,
+    scan_php_project_evidence,
+)
 
-from ..models import Signal
-
-
-class PHPScanner:
-    language_id = "php"
-    file_extensions = (".php",)
-
-    def discover_files(self, root: Path) -> list[Path]:
-        if not root.exists() or not root.is_dir():
-            return []
-        return sorted(list(root.rglob("*.php")))
-
-    def extract_signals(self, files: list[Path]) -> list[Signal]:
-        return []
+__all__ = [
+    "PhpScanner",
+    "_scan_php_evidence",
+    "_scan_php_file",
+    "discover_php_files",
+    "scan_php_project",
+    "scan_php_project_evidence",
+]

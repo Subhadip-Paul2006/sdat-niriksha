@@ -1,6 +1,6 @@
 # System Design Audit — Misconfigurations
 
-**Generated:** 2026-09-30T02:44:56+00:00
+**Generated:** 2026-10-01T02:38:53+00:00
 **Target:** D:\system-design-tool
 **SDAT version:** 0.1.0
 
@@ -9,13 +9,47 @@
 
 ---
 
+## Foundation
+
+### Centralised Error Handling
+- **Status:** misconfigured
+- **Priority:** high
+- **Confidence:** 0.80/1.0
+- **Misconfiguration:** [WEAKNESS] except:
+- **Evidence:**
+  - `D:\system-design-tool\scripts\phase1_bootstrap.py:903`
+    ```text
+    middleware
+    ```
+  - `D:\system-design-tool\scripts\phase1_bootstrap.py:903`
+    ```text
+    Middleware
+    ```
+  - `D:\system-design-tool\sdat\cli.py:39`
+    ```text
+    try:
+    ```
+  - `D:\system-design-tool\sdat\kb.py:27`
+    ```text
+    try:
+    ```
+  - `D:\system-design-tool\sdat\orchestrator.py:117`
+    ```text
+    try:
+    ```
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:354`
+    ```text
+    [WEAKNESS] except:
+    ```
+- **Fix:** Add a central error handler. Avoid bare except: and print(e); use proper error handlers.
+
 ## Resilience
 
 ### Retry with Backoff
 - **Status:** misconfigured
 - **Priority:** high
 - **Confidence:** 0.80/1.0
-- **Misconfiguration:** [WEAKNESS] time.sleep(1)
+- **Misconfiguration:** [WEAKNESS] time.sleep(1); [WEAKNESS] time.sleep(1)
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:262`
     ```text
@@ -33,11 +67,15 @@
     ```text
     exponential
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:335`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:105`
     ```text
-    backoff
+    from tenacity
     ```
   - `D:\system-design-tool\tests\orchestrator\test_orchestrator.py:87`
+    ```text
+    [WEAKNESS] time.sleep(1)
+    ```
+  - `D:\system-design-tool\.kilo\worktrees\amenable-shift\tests\orchestrator\test_orchestrator.py:87`
     ```text
     [WEAKNESS] time.sleep(1)
     ```
@@ -45,33 +83,69 @@
 
 ## Security
 
+### Secrets Management
+- **Status:** misconfigured
+- **Priority:** critical
+- **Confidence:** 0.80/1.0
+- **Misconfiguration:** [WEAKNESS] API_KEY = 'sk_live_1234567890abcdef123456'
+- **Evidence:**
+  - `D:\system-design-tool\scripts\phase1_bootstrap.py:149`
+    ```text
+    vault
+    ```
+  - `D:\system-design-tool\scripts\phase1_bootstrap.py:1051`
+    ```text
+    sops
+    ```
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:299`
+    ```text
+    vault
+    ```
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:301`
+    ```text
+    hvac
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:42`
+    ```text
+    vault
+    ```
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:341`
+    ```text
+    [WEAKNESS] API_KEY = 'sk_live_1234567890abcdef123456'
+    ```
+- **Fix:** Use a secrets manager (Vault, AWS Secrets Manager, Azure KeyVault) instead of .env files in production.
+
 ### CORS Policy
 - **Status:** misconfigured
 - **Priority:** high
 - **Confidence:** 0.80/1.0
-- **Misconfiguration:** [WEAKNESS] Access-Control-Allow-Origin.*\*
+- **Misconfiguration:** [WEAKNESS] Access-Control-Allow-Origin.*\*; [WEAKNESS] Access-Control-Allow-Origin.*\*
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:903`
     ```text
     from fastapi.middleware
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:198`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:314`
+    ```text
+    CORSMiddleware
+    ```
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:314`
+    ```text
+    from fastapi.middleware
+    ```
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:5`
     ```text
     CORS
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:205`
+  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:15`
     ```text
-    Access-Control-Allow-Origin
-    ```
-  - `D:\system-design-tool\sdat\rules\architecture.py:135`
-    ```text
-    CORS
-    ```
-  - `D:\system-design-tool\sdat\scanners\python.py:131`
-    ```text
-    CORS
+    CORSMiddleware
     ```
   - `D:\system-design-tool\sdat\scanners\python.py:137`
+    ```text
+    [WEAKNESS] Access-Control-Allow-Origin.*\*
+    ```
+  - `D:\system-design-tool\.kilo\worktrees\amenable-shift\sdat\scanners\python.py:137`
     ```text
     [WEAKNESS] Access-Control-Allow-Origin.*\*
     ```

@@ -10,12 +10,20 @@ concept_id, kind (SignalKind), file_path, line_range, evidence, confidence.
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
-from typing import List, Optional, Set
+from typing import List, Set
 
-from sdat.models import FileSignals, Signal, SignalKind
-
+from sdat.models import (
+    EvidenceFact,
+    EvidenceKind,
+    FileEvidence,
+    FileSignals,
+    Signal,
+    SignalBridge,
+    SignalKind,
+)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Pattern definitions — each (concept_id, signal_kind, regex, language_tag)
@@ -421,6 +429,46 @@ COMPLIANCE_PII_PATTERNS: List[tuple] = [
     ("compliance.pii", SignalKind.PRESENCE, re.compile(r"redact|redaction"), "python"),
 ]
 
+# Security: Secrets Management
+SECURITY_SECRETS_MANAGEMENT_PATTERNS: List[tuple] = [
+    ("security.secrets-management", SignalKind.PRESENCE, re.compile(r"vault|hvac|hvac\.Client|HVAC"), "python"),
+    ("security.secrets-management", SignalKind.PRESENCE, re.compile(r"secretsmanager|get_secret_value|aws_secretsmanager"), "python"),
+    ("security.secrets-management", SignalKind.PRESENCE, re.compile(r"azure\.keyvault|SecretClient|SecretStr"), "python"),
+    ("security.secrets-management", SignalKind.PRESENCE, re.compile(r"doppler|sops"), "python"),
+]
+
+# Security: HTTPS
+SECURITY_HTTPS_PATTERNS: List[tuple] = [
+    ("security.https", SignalKind.PRESENCE, re.compile(r"ssl\.create_default_context|SSLContext|HTTPSConnection|https://"), "python"),
+    ("security.https", SignalKind.PRESENCE, re.compile(r"ssl_certfile|ssl_keyfile|certfile|keyfile"), "python"),
+    ("security.https", SignalKind.PRESENCE, re.compile(r"HTTPSRedirectMiddleware|force_https"), "python"),
+]
+
+# Security: Sanitization
+SECURITY_SANITIZATION_PATTERNS: List[tuple] = [
+    ("security.sanitization", SignalKind.PRESENCE, re.compile(r"bleach|bleach\.clean"), "python"),
+    ("security.sanitization", SignalKind.PRESENCE, re.compile(r"html\.escape|markupsafe|Markup|escape\("), "python"),
+    ("security.sanitization", SignalKind.PRESENCE, re.compile(r"sanitize|clean_html"), "python"),
+]
+
+# Data: Backup
+DATA_BACKUP_PATTERNS: List[tuple] = [
+    ("data.backup", SignalKind.PRESENCE, re.compile(r"pg_dump|mysqldump|sqlite3.*backup|database_backup"), "python"),
+    ("data.backup", SignalKind.PRESENCE, re.compile(r"snapshot|boto3.*create_db_snapshot|BackupManager"), "python"),
+]
+
+# Foundation: OpenAPI
+FOUNDATION_OPENAPI_PATTERNS: List[tuple] = [
+    ("foundation.openapi", SignalKind.PRESENCE, re.compile(r"FastAPI\(|APIRouter\(|openapi_url|swagger_ui"), "python"),
+    ("foundation.openapi", SignalKind.PRESENCE, re.compile(r"redoc|swagger|get_openapi"), "python"),
+]
+
+# Foundation: Client-Server / HTTP Client & Server
+FOUNDATION_CLIENT_SERVER_PATTERNS: List[tuple] = [
+    ("foundation.client-server", SignalKind.PRESENCE, re.compile(r"FastAPI\(|Flask\(|Starlette\(|Django"), "python"),
+    ("foundation.client-server", SignalKind.PRESENCE, re.compile(r"requests\.(get|post|put|delete|patch)|httpx\.(get|post|put|delete|patch|AsyncClient|Client)|aiohttp\.ClientSession"), "python"),
+]
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Concept groups for absence checking
 # ─────────────────────────────────────────────────────────────────────────────
@@ -434,12 +482,18 @@ CONCEPT_GROUPS: list[tuple] = [
     ("foundation.auth", FOUNDATION_AUTH_PATTERNS),
     ("foundation.authorization", FOUNDATION_AUTHORIZATION_PATTERNS),
     ("foundation.rate-limiting", FOUNDATION_RATE_LIMITING_PATTERNS),
+    ("foundation.openapi", FOUNDATION_OPENAPI_PATTERNS),
+    ("foundation.client-server", FOUNDATION_CLIENT_SERVER_PATTERNS),
     ("data.orm", DATA_ORM_PATTERNS),
     ("data.migrations", DATA_MIGRATIONS_PATTERNS),
     ("data.indexing", DATA_INDEXING_PATTERNS),
+    ("data.backup", DATA_BACKUP_PATTERNS),
     ("security.cors", SECURITY_CORS_PATTERNS),
     ("security.headers", SECURITY_HEADERS_PATTERNS),
     ("security.dependency-scan", SECURITY_DEPENDENCY_SCAN_PATTERNS),
+    ("security.secrets-management", SECURITY_SECRETS_MANAGEMENT_PATTERNS),
+    ("security.https", SECURITY_HTTPS_PATTERNS),
+    ("security.sanitization", SECURITY_SANITIZATION_PATTERNS),
     ("observability.metrics", OBS_METRICS_PATTERNS),
     ("observability.tracing", OBS_TRACING_PATTERNS),
     ("observability.alerting", OBS_ALERTING_PATTERNS),
@@ -470,6 +524,7 @@ CONCEPT_GROUPS: list[tuple] = [
     ("networking.load-balancer", NET_LOAD_BALANCER_PATTERNS),
     ("networking.service-mesh", NET_SERVICE_MESH_PATTERNS),
     ("networking.dns", NET_DNS_PATTERNS),
+    ("compliance.pii", COMPLIANCE_PII_PATTERNS),
 ]
 
 # Misconfiguration patterns (global scan)
@@ -485,42 +540,17 @@ MISCONFIG_PATTERNS: List[tuple] = [
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Scanner helpers
-# ─────────────────────────────────────────────────────────────────────────────
-
-def _emit_signal(
-    file_path: Path,
-    concept_id: str,
-    kind: SignalKind,
-    match_start: int,
-    match_end: int,
-    total_lines: int,
-    snippet: str,
-    confidence: float = 0.7,
-    language: str = "python",
-) -> Signal:
-    """Create a Signal from a regex match position."""
-    line_start = content[:match_start].count("\n") + 1 if total_lines > 0 else 1
-    line_end = content[:match_end].count("\n") + 1 if total_lines > 0 else 1
-    return Signal(
-        concept_id=concept_id,
-        kind=kind,
-        file_path=file_path,
-        line_range=(line_start, line_end) if line_start != line_end else (line_start, line_start),
-        evidence=snippet[:300],
-        confidence=confidence,
-        metadata={"language": language},
-    )
-
-
-# ─────────────────────────────────────────────────────────────────────────────
 # Python file scanner
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _scan_python_file(file_path: Path) -> List[Signal]:
+def _scan_python_file(file_path: Path | str) -> List[Signal]:
     """Scan a single Python file and return all signals found."""
+    path = Path(file_path)
+    if not path.exists() or not path.is_file():
+        return []
+
     try:
-        content = file_path.read_text(encoding="utf-8", errors="replace")
+        content = path.read_text(encoding="utf-8", errors="replace")
     except (OSError, PermissionError):
         return []
 
@@ -541,7 +571,7 @@ def _scan_python_file(file_path: Path) -> List[Signal]:
                     signals.append(Signal(
                         concept_id=cid,
                         kind=SignalKind.PRESENCE,
-                        file_path=file_path,
+                        file_path=path,
                         line_range=(line_start, line_end),
                         evidence=m.group(0)[:300],
                         confidence=0.7,
@@ -553,7 +583,7 @@ def _scan_python_file(file_path: Path) -> List[Signal]:
             signals.append(Signal(
                 concept_id=concept_id,
                 kind=SignalKind.ABSENCE,
-                file_path=file_path,
+                file_path=path,
                 line_range=(1, 1),
                 evidence="(not found in this file)",
                 confidence=0.3,
@@ -568,7 +598,7 @@ def _scan_python_file(file_path: Path) -> List[Signal]:
             signals.append(Signal(
                 concept_id=concept_id,
                 kind=SignalKind.WEAKNESS,
-                file_path=file_path,
+                file_path=path,
                 line_range=(line_start, line_end),
                 evidence=f"[WEAKNESS] {m.group(0)[:250]}",
                 confidence=0.6,
@@ -587,21 +617,376 @@ def discover_python_files(target_root: str | Path, exclude_dirs: Set[str] | None
     if exclude_dirs is None:
         exclude_dirs = {"venv", ".venv", "__pycache__", "node_modules", ".git", "dist", "build"}
     root = Path(target_root)
-    if not root.exists():
+    if not root.exists() or not root.is_dir():
         return []
-    return [
+    return sorted([
         f
         for f in root.rglob("*.py")
         if not any(part in exclude_dirs for part in f.parts)
-    ]
+    ])
 
 
-def scan_python_project(target_root: str | Path) -> List[FileSignals]:
+def scan_python_project(target_root: str | Path, exclude_dirs: Set[str] | None = None) -> List[FileSignals]:
     """Scan a Python project and return FileSignals for all files."""
-    py_files = discover_python_files(target_root)
+    py_files = discover_python_files(target_root, exclude_dirs=exclude_dirs)
     results: List[FileSignals] = []
     for f in py_files:
         sigs = _scan_python_file(f)
         if sigs:
             results.append(FileSignals(file=str(f), signals=sigs))
     return results
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Phase 2.5: AST-based EvidenceFact extraction
+# ─────────────────────────────────────────────────────────────────────────────
+
+class PythonASTVisitor(ast.NodeVisitor):
+    """Walks Python AST to extract structural, concept-agnostic EvidenceFacts."""
+
+    def __init__(self, file_path: Path, source_lines: List[str]) -> None:
+        self.file_path = file_path
+        self.source_lines = source_lines
+        self.facts: List[EvidenceFact] = []
+        self.scope_stack: List[str] = []
+
+    @property
+    def current_scope(self) -> str | None:
+        return self.scope_stack[-1] if self.scope_stack else None
+
+    def _get_snippet(self, start_line: int, end_line: int) -> str:
+        if not self.source_lines:
+            return ""
+        start_idx = max(0, start_line - 1)
+        end_idx = min(len(self.source_lines), end_line)
+        lines = self.source_lines[start_idx:end_idx]
+        snippet = " ".join(line.strip() for line in lines)
+        return snippet[:200]
+
+    def visit_Import(self, node: ast.Import) -> None:
+        end_lineno = getattr(node, "end_lineno", node.lineno)
+        snippet = self._get_snippet(node.lineno, end_lineno)
+        for alias in node.names:
+            base_mod = alias.name.split(".")[0]
+            self.facts.append(
+                EvidenceFact(
+                    kind=EvidenceKind.IMPORT,
+                    subject=alias.name,
+                    language="python",
+                    file_path=self.file_path,
+                    line_range=(node.lineno, end_lineno),
+                    snippet=snippet,
+                    scope=self.current_scope,
+                    library=base_mod,
+                    extraction_confidence=1.0,
+                )
+            )
+        self.generic_visit(node)
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+        end_lineno = getattr(node, "end_lineno", node.lineno)
+        snippet = self._get_snippet(node.lineno, end_lineno)
+        mod = node.module or ""
+        base_mod = mod.split(".")[0] if mod else ""
+        for alias in node.names:
+            full_sub = f"{mod}.{alias.name}" if mod else alias.name
+            self.facts.append(
+                EvidenceFact(
+                    kind=EvidenceKind.IMPORT,
+                    subject=full_sub,
+                    language="python",
+                    file_path=self.file_path,
+                    line_range=(node.lineno, end_lineno),
+                    snippet=snippet,
+                    scope=self.current_scope,
+                    library=base_mod,
+                    extraction_confidence=1.0,
+                )
+            )
+        self.generic_visit(node)
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        end_lineno = getattr(node, "end_lineno", node.lineno)
+        snippet = self._get_snippet(node.lineno, min(end_lineno, node.lineno + 1))
+        for base in node.bases:
+            base_name = ""
+            if isinstance(base, ast.Name):
+                base_name = base.id
+            elif isinstance(base, ast.Attribute):
+                base_name = f"{getattr(base.value, 'id', '')}.{base.attr}"
+            if base_name:
+                is_schema = any(x in base_name.lower() for x in ("basemodel", "schema", "entity", "model"))
+                self.facts.append(
+                    EvidenceFact(
+                        kind=EvidenceKind.SCHEMA_DEF if is_schema else EvidenceKind.INHERITANCE,
+                        subject=node.name,
+                        language="python",
+                        file_path=self.file_path,
+                        line_range=(node.lineno, end_lineno),
+                        snippet=snippet,
+                        parent_symbol=base_name,
+                        scope=self.current_scope,
+                        extraction_confidence=1.0,
+                    )
+                )
+        self.scope_stack.append(node.name)
+        self.generic_visit(node)
+        self.scope_stack.pop()
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        self._handle_func(node, is_async=False)
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        self._handle_func(node, is_async=True)
+
+    def _handle_func(self, node: ast.FunctionDef | ast.AsyncFunctionDef, is_async: bool) -> None:
+        end_lineno = getattr(node, "end_lineno", node.lineno)
+        snippet = self._get_snippet(node.lineno, min(end_lineno, node.lineno + 1))
+        if is_async:
+            self.facts.append(
+                EvidenceFact(
+                    kind=EvidenceKind.ASYNC_PATTERN,
+                    subject=node.name,
+                    language="python",
+                    file_path=self.file_path,
+                    line_range=(node.lineno, end_lineno),
+                    snippet=snippet,
+                    scope=self.current_scope,
+                    extraction_confidence=1.0,
+                )
+            )
+        # Decorators
+        for dec in node.decorator_list:
+            dec_name = ""
+            if isinstance(dec, ast.Name):
+                dec_name = dec.id
+            elif isinstance(dec, ast.Attribute):
+                dec_name = f"{getattr(dec.value, 'id', '')}.{dec.attr}"
+            elif isinstance(dec, ast.Call):
+                if isinstance(dec.func, ast.Name):
+                    dec_name = dec.func.id
+                elif isinstance(dec.func, ast.Attribute):
+                    dec_name = f"{getattr(dec.func.value, 'id', '')}.{dec.func.attr}"
+            if dec_name:
+                self.facts.append(
+                    EvidenceFact(
+                        kind=EvidenceKind.DECORATOR,
+                        subject=dec_name,
+                        language="python",
+                        file_path=self.file_path,
+                        line_range=(dec.lineno, getattr(dec, "end_lineno", dec.lineno)),
+                        snippet=self._get_snippet(dec.lineno, getattr(dec, "end_lineno", dec.lineno)),
+                        parent_symbol=node.name,
+                        scope=self.current_scope,
+                        extraction_confidence=1.0,
+                    )
+                )
+        self.scope_stack.append(node.name)
+        self.generic_visit(node)
+        self.scope_stack.pop()
+
+    def visit_Call(self, node: ast.Call) -> None:
+        end_lineno = getattr(node, "end_lineno", node.lineno)
+        snippet = self._get_snippet(node.lineno, end_lineno)
+        call_target = ""
+        sub = ""
+        if isinstance(node.func, ast.Name):
+            sub = node.func.id
+            call_target = node.func.id
+        elif isinstance(node.func, ast.Attribute):
+            sub = node.func.attr
+            val_name = ""
+            if isinstance(node.func.value, ast.Name):
+                val_name = node.func.value.id
+            elif isinstance(node.func.value, ast.Attribute):
+                val_name = f"{getattr(node.func.value.value, 'id', '')}.{node.func.value.attr}"
+            call_target = f"{val_name}.{sub}" if val_name else sub
+
+        if sub:
+            ttl_observed = None
+            timeout_observed = None
+            retry_count = None
+            cb_threshold = None
+
+            for kw in node.keywords:
+                if kw.arg in ("ex", "px", "ttl"):
+                    ttl_observed = True
+                elif kw.arg == "timeout":
+                    timeout_observed = True
+                elif kw.arg in ("max_retries", "attempts"):
+                    if isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, int):
+                        retry_count = kw.value.value
+                    else:
+                        retry_count = 1
+                elif kw.arg in ("failure_threshold", "fail_max"):
+                    if isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, int):
+                        cb_threshold = kw.value.value
+
+            if call_target in ("client.set", "redis.set", "r.set", "cache.set") or (sub == "set" and "client" in call_target):
+                if ttl_observed is None:
+                    ttl_observed = False
+
+            is_instantiation = sub[0].isupper() if sub else False
+            kind = EvidenceKind.INSTANTIATION if is_instantiation else EvidenceKind.CALL
+
+            if sub in ("execute", "select", "filter", "commit", "rollback") or "query" in call_target.lower():
+                kind = EvidenceKind.DB_QUERY
+
+            self.facts.append(
+                EvidenceFact(
+                    kind=kind,
+                    subject=sub,
+                    language="python",
+                    file_path=self.file_path,
+                    line_range=(node.lineno, end_lineno),
+                    snippet=snippet,
+                    call_target=call_target,
+                    scope=self.current_scope,
+                    ttl_observed=ttl_observed,
+                    timeout_observed=timeout_observed,
+                    retry_count_observed=retry_count,
+                    circuit_breaker_threshold=cb_threshold,
+                    extraction_confidence=0.95,
+                )
+            )
+        self.generic_visit(node)
+
+    def visit_Try(self, node: ast.Try) -> None:
+        end_lineno = getattr(node, "end_lineno", node.lineno)
+        snippet = self._get_snippet(node.lineno, min(end_lineno, node.lineno + 2))
+        bare_except = any(h.type is None for h in node.handlers)
+        hints = ("bare_except",) if bare_except else ()
+        self.facts.append(
+            EvidenceFact(
+                kind=EvidenceKind.CONTROL_FLOW,
+                subject="try_except",
+                language="python",
+                file_path=self.file_path,
+                line_range=(node.lineno, end_lineno),
+                snippet=snippet,
+                scope=self.current_scope,
+                identifier_hints=hints,
+                extraction_confidence=1.0,
+            )
+        )
+        self.generic_visit(node)
+
+
+def _scan_python_evidence(path: Path) -> List[EvidenceFact]:
+    """Scan a Python file and return native EvidenceFacts."""
+    path = Path(path)
+    if not path.exists() or not path.is_file():
+        return []
+
+    try:
+        content = path.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        return []
+
+    source_lines = content.splitlines()
+    facts: List[EvidenceFact] = []
+
+    # 1. Structural AST parsing
+    try:
+        tree = ast.parse(content, filename=str(path))
+        visitor = PythonASTVisitor(path, source_lines)
+        visitor.visit(tree)
+        facts.extend(visitor.facts)
+    except SyntaxError:
+        pass
+
+    # 2. Bridge positive and weakness pattern signals into facts
+    legacy_sigs = _scan_python_file(path)
+    for sig in legacy_sigs:
+        if sig.kind != SignalKind.ABSENCE:
+            fact = SignalBridge.to_evidence_fact(sig)
+            # Avoid duplicate if an identical fact exists
+            if not any(
+                f.file_path == fact.file_path
+                and f.line_range == fact.line_range
+                and f.subject == fact.subject
+                for f in facts
+            ):
+                facts.append(fact)
+
+    return facts
+
+
+def scan_python_project_evidence(
+    target_root: str | Path,
+    exclude_dirs: Set[str] | None = None,
+) -> List[FileEvidence]:
+    """Scan a Python project and return FileEvidence per file."""
+    py_files = discover_python_files(target_root, exclude_dirs=exclude_dirs)
+    results: List[FileEvidence] = []
+    for f in py_files:
+        facts = _scan_python_evidence(f)
+        if facts:
+            results.append(FileEvidence(file=str(f), facts=tuple(facts)))
+    return results
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Official PythonScanner conforming to LanguageScanner protocol
+# ─────────────────────────────────────────────────────────────────────────────
+
+class PythonScanner:
+    """Authoritative Python source code scanner for SDAT.
+
+    Scans Python codebases for system design patterns, presence/absence signals,
+    and architectural smells across 40+ concept categories.
+    Conforms to the LanguageScanner protocol.
+    """
+
+    language_id: str = "python"
+    file_extensions: tuple[str, ...] = (".py",)
+
+    def discover_files(
+        self,
+        root: Path | str,
+        exclude_dirs: Set[str] | None = None,
+    ) -> List[Path]:
+        """Walk root and return discovered Python source files."""
+        return discover_python_files(root, exclude_dirs=exclude_dirs)
+
+    # Phase 2.5 Common Evidence Model
+    def scan_file_evidence(self, file_path: Path | str) -> List[EvidenceFact]:
+        """Scan a single Python file and return native EvidenceFacts."""
+        return _scan_python_evidence(Path(file_path))
+
+    def extract_evidence(self, files: List[Path]) -> List[EvidenceFact]:
+        """Extract concept-agnostic EvidenceFacts from a list of Python files."""
+        all_facts: List[EvidenceFact] = []
+        for f in files:
+            all_facts.extend(self.scan_file_evidence(f))
+        return all_facts
+
+    def scan_project_evidence(
+        self,
+        root: Path | str,
+        exclude_dirs: Set[str] | None = None,
+    ) -> List[FileEvidence]:
+        """Scan an entire Python project directory and return FileEvidence per file."""
+        return scan_python_project_evidence(root, exclude_dirs=exclude_dirs)
+
+    # Legacy Signal Protocol (backward compatibility)
+    def scan_file(self, file_path: Path | str) -> List[Signal]:
+        """Scan a single Python file and return all detected signals."""
+        return _scan_python_file(Path(file_path))
+
+    def extract_signals(self, files: List[Path]) -> List[Signal]:
+        """Extract signals from a list of Python files."""
+        all_signals: List[Signal] = []
+        for f in files:
+            all_signals.extend(self.scan_file(f))
+        return all_signals
+
+    def scan_project(
+        self,
+        root: Path | str,
+        exclude_dirs: Set[str] | None = None,
+    ) -> List[FileSignals]:
+        """Scan an entire Python project directory and return FileSignals per file."""
+        return scan_python_project(root, exclude_dirs=exclude_dirs)
+
+

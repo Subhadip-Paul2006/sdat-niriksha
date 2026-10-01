@@ -49,7 +49,6 @@ def merge_decisions(agent_outputs: list[dict[str, Any]]) -> MergedOutput:
 def _dict_to_decision(d: dict[str, Any]) -> Decision:
     """Convert a JSON-decoded decision dict back to a Decision dataclass."""
 
-    from ..models import DecisionStatus
 
     evidence_list = []
     for ev in d.get("evidence", []):

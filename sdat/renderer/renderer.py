@@ -13,7 +13,6 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from ..models import Decision, DecisionStatus, Priority
 
-
 SDAT_VERSION = "0.1.0"
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 

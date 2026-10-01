@@ -1,23 +1,21 @@
-"""Java/Kotlin scanner — Phase 0 stub. Real implementation: Phase 4."""
+"""Java/Kotlin scanner for SDAT — conforms to LanguageScanner protocol."""
 
 from __future__ import annotations
 
-from pathlib import Path
+from .java import (
+    JavaScanner,
+    _scan_java_evidence,
+    _scan_java_file,
+    discover_java_files,
+    scan_java_project,
+    scan_java_project_evidence,
+)
 
-from ..models import Signal
-
-
-class JavaScanner:
-    language_id = "java"
-    file_extensions = (".java", ".kt")
-
-    def discover_files(self, root: Path) -> list[Path]:
-        if not root.exists() or not root.is_dir():
-            return []
-        result: list[Path] = []
-        for ext in self.file_extensions:
-            result.extend(list(root.rglob(f"*{ext}")))
-        return sorted(result)
-
-    def extract_signals(self, files: list[Path]) -> list[Signal]:
-        return []
+__all__ = [
+    "JavaScanner",
+    "_scan_java_evidence",
+    "_scan_java_file",
+    "discover_java_files",
+    "scan_java_project",
+    "scan_java_project_evidence",
+]
