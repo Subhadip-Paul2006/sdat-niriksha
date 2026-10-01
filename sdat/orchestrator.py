@@ -9,20 +9,18 @@ Pipeline:
 
 from __future__ import annotations
 
-import os
-import shutil
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional, Set
 
-from sdat.models import FileSignals, Decision, DecisionStatus, Evidence
-from sdat.rules.engine import build_decisions
+from sdat.models import Decision, DecisionStatus, FileSignals
 from sdat.renderer.renderer import (
-    render_inventory,
     render_gaps,
+    render_inventory,
     render_misconfigurations,
 )
+from sdat.rules.engine import build_decisions
 
 
 def _resolve_target(target: str | Path) -> Path:
