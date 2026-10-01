@@ -190,29 +190,41 @@ For each concept file:
 
 ## Phase 2 — Classification + Research + Dynamic Dispatch
 
-### 2.1 Classifier
+### 2.1 Profiling & Classifier
 
-- [ ] 2.1.1 Implement `manifest_parser.py`: detect package.json, pyproject.toml, etc.
+- [ ] 2.1.1 Implement `manifest_parser.py`: detect package.json, pyproject.toml, Cargo.toml, go.mod, etc.
 - [ ] 2.1.2 Implement `heuristics.yaml`: all 28 classification rules
-- [ ] 2.1.3 Implement `classify.py`: entry point, outputs `project-classification.json`
-- [ ] 2.1.4 (Optional) Implement LLM refinement pass
-- [ ] 2.1.5 Test classifier against repos of each category
+- [ ] 2.1.3 Implement layered profiling:
+  - Language / Ecosystem discovery ("how it is written")
+  - Project / Workload classification ("what it is doing")
+  - Multi-workload assignment (e.g., Python + FastAPI + Web3 maps to both `backend-web` and `blockchain-web3`)
+- [ ] 2.1.4 Implement `ProjectProfile` synthesizer: emits `project_profile.json` (languages, frameworks, ecosystems, project_types, capabilities, deployment_model, blockchain context, applicable_rule_packs)
+- [ ] 2.1.5 Implement Web3 detection & Chain identification: distinct states (Ethereum, Polygon, Arbitrum, multi-chain, or unknown chain)
+- [ ] 2.1.6 Implement `classify.py`: entry point, outputs `project_profile.json` and `classification.json`
+- [ ] 2.1.7 (Optional) Implement LLM refinement pass
+- [ ] 2.1.8 Test classifier against repos of each category
 
-### 2.2 Research Agent
+### 2.2 Research Agent (Peer & Chain-Specific Research)
 
 - [ ] 2.2.1 Implement `research_agent.py`: orchestrate searches + analysis
 - [ ] 2.2.2 Implement `peer_analyzer.py`: find GitHub peers, fetch, analyze signals
 - [ ] 2.2.3 Implement `literature_analyzer.py`: search academic sources
-- [ ] 2.2.4 Implement `custom_kb_builder.py`: synthesize custom KB when no peers found
-- [ ] 2.2.5 Trusted domain allowlist enforcement (github.com, arxiv.org, official docs)
-- [ ] 2.2.6 Content sanitization (strip scripts, limit excerpt length)
+- [ ] 2.2.4 Implement Chain-Specific AI Research:
+  - Deep-dive into network constraints (Polygon gas spikes, finality block counts, custom RPC quirks)
+  - Strict evidence rule: research provides context, NEVER target proof
+- [ ] 2.2.5 Implement `custom_kb_builder.py`: synthesize custom KB when no peers found
+- [ ] 2.2.6 Trusted domain allowlist enforcement (github.com, arxiv.org, official docs)
+- [ ] 2.2.7 Content sanitization (strip scripts, limit excerpt length)
+- [ ] 2.2.8 Implement `DesignDelta` Architecture Plan generator: reconciles baseline findings with chain/domain research into actionable plans
 
-### 2.3 Dynamic Agent Dispatch
+### 2.3 Dynamic Agent Dispatch & Knowledge Packs
 
-- [ ] 2.3.1 Update orchestrator to read `project-classification.json`
-- [ ] 2.3.2 Implement `swarm_agent_map.yaml` with all 24 domain agents
-- [ ] 2.3.3 Implement dispatch logic: always-on (F-01–F-20) + classification-driven (D-agents)
-- [ ] 2.3.4 Implement user overrides: `force_agents`, `skip_agents` in config
+- [ ] 2.3.1 Implement Domain Knowledge Packs (`KnowledgePack` abstraction): modular domain rules decoupled from generic system design
+- [ ] 2.3.2 Implement Tier 1 Chain-Neutral Web3 Baseline audit rules (wallet lifecycle, transaction signing/submission, nonce tracking, RPC error handling, retries, idempotency, event processing, reorg tolerance, key protection, queues, observability)
+- [ ] 2.3.3 Update orchestrator to read `ProjectProfile` and activate corresponding KnowledgePacks and agents
+- [ ] 2.3.4 Implement `swarm_agent_map.yaml` with all 24 domain agents
+- [ ] 2.3.5 Implement dispatch logic: always-on (F-01–F-20) + classification-driven (D-agents)
+- [ ] 2.3.6 Implement user overrides: `force_agents`, `skip_agents` in config
 
 ### 2.4 Tier 2 Domain Agents (Stubs First, Then Full)
 
@@ -222,12 +234,13 @@ For each concept file:
 - [ ] D-02 billing_agent (backend-web, rag-langchain)
 - [ ] D-03 data_layer_agent (backend-web, database, ml)
 - [ ] D-04 ai_llm_agent (ml, nlp, transformers, rag)
+- [ ] D-09 blockchain_agent (blockchain-web3)
 - [ ] D-18 networking_agent (networking)
 - [ ] D-15 devops_agent (devops)
 - [ ] D-16 game_dev_agent (game-development)
 - [ ] D-17 sensor_iot_agent (sensor-projects, hardware-iot)
 - [ ] D-11 os_embedded_agent (os-building)
-- [ ] D-05 through D-14, D-19 through D-24 (remaining agents)
+- [ ] D-05 through D-08, D-10, D-12 through D-14, D-19 through D-24 (remaining agents)
 
 ---
 
@@ -241,7 +254,7 @@ For each concept file:
 - [ ] 3.6 Java scanner (Spring Boot)
 - [ ] 3.7 Swift scanner (Vapor, iOS patterns)
 - [ ] 3.8 Dart scanner (Flutter)
-- [ ] 3.9 Frontend scanners: Vue, Svelte, Angular
+- [x] 3.9 Frontend System-Design Auditing Architecture (Framework-agnostic KnowledgePack, 15 rule categories, Page Analyzer, Explainable Scoring, Browser Runtime Layer, D-21 Agent)
 
 ---
 

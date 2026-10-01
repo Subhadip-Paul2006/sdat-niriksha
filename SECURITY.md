@@ -159,6 +159,8 @@ Same as v0.2.0, plus:
 | INV-10 | Research Agent responses MUST be schema-validated before LLM ingestion | JSON schema validation in `peer_analyzer.py` and `literature_search.py` |
 | INV-11 | Custom KB slices MUST NOT be written to `concepts/` | Custom slices only in `.sdat-cache/research/custom-kb-slice/` |
 | INV-12 | All Research Agent HTTP requests MUST be logged | Network log in `.sdat-cache/run-<ts>/research/network.log` |
+| INV-13 | Blockchain private keys, seeds, and wallet secrets MUST NEVER be logged or extracted into EvidenceFacts | AST sanitization & secret filtering |
+| INV-14 | External research data MUST NEVER be converted into or cited as target repository EvidenceFacts | Strict type distinction & provenance checks |
 
 ---
 
@@ -197,9 +199,12 @@ Users can extend this list in `config.yaml > research.allowed_domains`. The Rese
 
 ---
 
-## 6. Secrets Handling
+## 6. Secrets & Cryptographic Hygiene
 
-Same as v0.2.0. Research Agent never extracts, logs, or transmits secret values.
+1. **Host Repository Secrets:** SDAT never extracts, logs, or transmits secret values, API keys, database credentials, or private cryptographic material.
+2. **Blockchain & Wallet Credentials:** SDAT never accesses, reads, or records wallet private keys, seed phrases, mnemonic phrases, keystore files, or hardware wallet credentials. Scanners only detect structural signing API calls and library usages (e.g. `web3.eth.account.sign_transaction`), never the actual private keys or secrets.
+3. **AI Gateway & Research Provider Credentials:** All provider API keys (Groq, Gemini, OpenAI, Anthropic, GitHub) resolve strictly via environment variables or OS credential stores. They are never written to cache files, report artifacts, or version-controlled configs.
+4. **Evidence Provenance & Research Separation:** Every `EvidenceFact` maintains strict provenance (file, line range, AST node). External research data from the Research Agent is quarantined into `.sdat-cache/research/` and is strictly labeled as contextual external data, preventing it from ever being cited as target codebase evidence.
 
 ---
 

@@ -17,6 +17,9 @@ class ProcessPayment implements ShouldQueue
     public function handle()
     {
         Log::info("Processing payment asynchronously for order " . $this->orderId);
-        // Execute payment gateway call
+        \Illuminate\Support\Facades\Http::timeout(5)->post("https://payment.gateway/charge", [
+            'order_id' => $this->orderId,
+        ]);
     }
 }
+

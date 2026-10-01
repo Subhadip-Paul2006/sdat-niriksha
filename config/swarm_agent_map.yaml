@@ -133,5 +133,26 @@ foundation:
 
 domain:
   always_on: false
-  # Populated in Phase 2 by classifier output.
-  # See LAUNCH.md Day 17-21 and PHASES.md Phase 13 for the 24 domain agents.
+  agents:
+    - id: D-21
+      name: frontend_agent
+      category: frontend
+      directory: d21_frontend_agent
+      concept_ids:
+        - frontend.rendering
+        - frontend.routing
+        - frontend.loading
+        - frontend.runtime-performance
+        - frontend.component-architecture
+        - frontend.responsive-design
+        - frontend.assets
+        - frontend.state-management
+        - frontend.data-fetching
+        - frontend.caching
+        - frontend.error-handling
+        - frontend.accessibility
+        - frontend.security
+        - frontend.network-api
+        - frontend.perceived-latency
+        - frontend.web3
+

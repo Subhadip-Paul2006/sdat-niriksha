@@ -84,13 +84,21 @@ SDAT WITH AI    = CORE AUDITING + AI-ENHANCED EXPERIENCE
 
 ## 3. Project Classification Taxonomy
 
-SDAT classifies the target repository against 24+ project types. A project can match **one or more** types (multi-label classification).
+> **Fundamental Principle:** *"A programming language describes how software is written; project classification describes what the software is doing."*
+
+SDAT classifies the target repository across 28 project categories. A project can match **one or more** types simultaneously (multi-label classification). For example, a repository combining Python + FastAPI + Redis + Web3 RPC client will be classified under both `Backend (Web)` and `Blockchain / Web3`.
+
+SDAT strictly separates language detection from project classification:
+- **Language Detection:** Asks *"What languages and ecosystems are present?"* (e.g., Python, Go, Rust, TypeScript).
+- **Project Classification:** Asks *"What is this software actually being built to do?"* (e.g., API microservice, game engine, network proxy, blockchain client).
+- **Architecture Analysis:** Asks *"What structural behavior is present?"* (e.g., connection pools, retry loops, transaction signing).
+- **Rule Evaluation:** Asks *"Given this project profile and evidence, what system-design requirements or gaps exist?"*
 
 | # | Category | Detection Signals |
 |---|----------|-------------------|
 | 1 | **Networking** | Socket code, TCP/UDP servers, packet handling, network protocols, DNS |
 | 2 | **Cybersecurity** | Encryption, auth flows, pentest tools, WAF, SIEM, zero-trust configs |
-| 3 | **Blockchain / Web3** | Smart contracts, Solidity/Vyper, wallet integration, consensus code, Merkle trees |
+| 3 | **Blockchain / Web3** | Smart contracts, Solidity/Vyper, wallet integration, RPC calls, consensus code, Merkle trees (Ecosystem/workload, not a programming language) |
 | 4 | **Hardware / IoT** | Embedded C, microcontrollers, sensor drivers, firmware, GPIO, MQTT, LoRa |
 | 5 | **Sensor Projects** | Sensor data collection, telemetry, time-series ingestion, industrial IoT, SCADA |
 | 6 | **Machine Learning** | Training loops, model weights, PyTorch/TensorFlow, feature pipelines, GPU code |
@@ -121,18 +129,18 @@ SDAT classifies the target repository against 24+ project types. A project can m
 
 ```json
 {
-  "primary": ["backend-web", "ai-ml"],
+  "primary": ["backend-web", "blockchain-web3"],
   "secondary": ["rag-langchain"],
   "confidence": {
     "backend-web": 0.94,
-    "ai-ml": 0.87,
+    "blockchain-web3": 0.88,
     "rag-langchain": 0.71
   },
   "languages_detected": ["python", "typescript"],
-  "frameworks_detected": ["fastapi", "react", "langchain"],
-  "recommended_domain_agents": ["D-01", "D-02", "D-04"],
+  "frameworks_detected": ["fastapi", "react", "web3py"],
+  "recommended_domain_agents": ["D-01", "D-03", "D-09"],
   "skipped_domain_agents": ["D-16", "D-17"],
-  "reasoning": "FastAPI backend with LangChain RAG pipeline"
+  "reasoning": "FastAPI backend with Web3 blockchain integration"
 }
 ```
 
@@ -146,11 +154,55 @@ SDAT deploys as a Git submodule inside the target repository at `.system-design-
 
 ### FR-2 — Scanner Layer & Common Evidence Model
 
-14 language scanners + 4 frontend framework scanners (full list in TRD §4.2). Scanners do not make architectural conclusions or pre-assign concept verdicts based on keywords. Instead, scanners extract typed, structural `EvidenceFact` records (AST nodes, call targets, argument patterns, decorators, control-flow graphs, configuration keys, and manifest dependencies). The Evidence Aggregator groups these facts into concept `EvidenceBundle`s for agent reasoning.
+14 language scanners + 4 frontend framework scanners (full list in TRD §4.2). Scanners are **capability extractors**, not architectural evaluators. They do not make architectural conclusions or pre-assign concept verdicts based on keywords. Instead, scanners extract typed, structural `EvidenceFact` records (AST nodes, call targets, argument patterns, decorators, control-flow graphs, configuration keys, and manifest dependencies). The Evidence Aggregator groups these facts into concept `EvidenceBundle`s for agent and rule reasoning.
+
+### FR-2.1 — Language Scanners as Capability Extractors
+Language scanners extract structural evidence from their respective syntax and ecosystems:
+- `PythonScanner` → Python structural facts
+- `GoScanner` → Go structural facts
+- `RustScanner` → Rust structural facts
+Scanners never assume a project purpose. A Go scanner does not assume server rules, and a Python scanner does not assume backend REST rules. Applicable rules are decided by the project classification and domain knowledge packs.
+
+### FR-2.2 — ProjectProfile (Planned Architectural Concept)
+SDAT captures the target repository's holistic characteristics in a structured `ProjectProfile`:
+```
+ProjectProfile
+├── languages (detected languages and versions)
+├── frameworks (detected web/system/specialized frameworks)
+├── ecosystems (runtime environments and package managers)
+├── project_types (multi-label workload classifications)
+├── capabilities (structural capabilities detected by scanners)
+├── deployment_model (monolith, microservice, serverless, embedded)
+├── data_stores (relational, document, key-value, vector, cache)
+├── communication_patterns (sync REST, gRPC, async messaging, P2P)
+├── external_services (third-party APIs, SaaS, cloud services)
+├── blockchain
+│   ├── detected (boolean)
+│   ├── chains (list of identified chains or ["unknown"])
+│   └── confidence (0.0 - 1.0)
+└── applicable_rule_packs (list of KnowledgePack IDs to evaluate)
+```
+*Rule:* `ProjectProfile` is derived from verified structural evidence across multiple sources, never from language name alone.
+
+### FR-2.3 — Knowledge Packs / Domain Rule Packs (Planned Concept)
+System design evaluation is decoupled into reusable packs:
+```
+KnowledgePack
+├── domain (e.g. Core System Design, Web Apps, Distributed Systems, Web3)
+├── concepts (cataloged design patterns)
+├── rules (architectural requirements and heuristics)
+├── questions (audit questions to verify)
+├── evidence_requirements (required EvidenceFact kinds and signatures)
+├── severity (critical, high, medium, low, info)
+└── recommendations (remediation guidance)
+```
+- **Core System Design Pack:** Universal concepts applicable across all software workloads.
+- **Domain Knowledge Packs:** Specialized requirements (e.g., Web3 transaction lifecycles, Game ECS loops, IoT sensor timeouts) activated based on `ProjectProfile.project_types`.
+- *Rule:* Knowledge packs dictate what *should* be verified; target repository `EvidenceFacts` provide the *proof* of what is actually implemented.
 
 ### FR-3 — Project Classifier
 
-Before the audit begins, SDAT classifies the target project against 24+ categories using manifest analysis, directory structure, framework detection, and sampled file content. Output drives Tier 2 agent selection.
+Before agent evaluation, SDAT classifies the target project against 28 categories using manifest analysis, directory structure, framework detection, and sampled file content. Output populates the `ProjectProfile` and drives Tier 2 agent and KnowledgePack selection.
 
 ### FR-4 — Two-Tier Swarm Architecture
 
@@ -166,7 +218,7 @@ D-01 API Design, D-02 Billing & Tokenization, D-03 Data Layer, D-04 AI/LLM Integ
 
 These run based on classifier output.
 
-**Total: 40 agents. 20 always-on + up to 24 domain-specific.**
+**Total: 44 specialist agents. 20 always-on + up to 24 domain-specific.**
 
 Each concept in the knowledge base MUST declare its `owning_agent` in frontmatter. Foundation concepts get `F-01` through `F-20`. Domain concepts get `D-01` through `D-24`.
 
@@ -177,6 +229,30 @@ When an agent finds evidence of a concept outside its scope, it MUST emit a redi
 ### FR-5 — Research Agent (Pre-Audit Intelligence)
 
 Before the audit, the Research Agent searches the internet for similar projects, compares peer architectures, extracts patterns, and produces a research report. If no peers found, it enters self-improvement mode and synthesizes a custom knowledge base slice from literature.
+*Authoritative Rule:* Research findings provide external context, industry patterns, and recommendations. Research findings MUST NEVER be treated as proof that the target repository implements a pattern. Target repository facts come strictly from scanner `EvidenceFact`s.
+
+### FR-5.1 — Two-Tiered Web3 Auditing
+Web3 is evaluated in two distinct operational tiers:
+1. **Tier 1 — Chain-Neutral Baseline Audit (Deterministic, Zero AI):**
+   - Evaluates universal blockchain client responsibilities across wallet lifecycle, transaction signing/submission, nonce tracking, RPC error handling, retries, idempotency, event indexing, on-chain/off-chain data boundaries, reorg tolerance, key protection, and background queues.
+   - Fully operational offline without any AI or external API.
+2. **Tier 2 — Chain-Specific AI Research (Optional Enhancement):**
+   - When AI is active, determines or receives chain context (e.g. Polygon, Ethereum, Arbitrum, or unknown).
+   - Researches chain-specific parameters (gas limits, block confirmation times, reorg depth conventions, bridge/RPC quirks).
+   - Generates contextual recommendations without fabricating code evidence.
+
+### FR-5.2 — DesignDelta Architectural Plan (Planned, Optional AI)
+When chain-specific or domain-specific AI research is enabled, SDAT synthesizes a `DesignDelta`:
+```
+DesignDelta
+├── baseline_finding (finding from deterministic audit)
+├── chain_specific_consideration (gas volatility, finality time, reorg risk)
+├── architectural_implication (e.g. queue stalling, orphaned state)
+├── proposed_change (concrete architectural modification)
+├── rationale (why this matters for the identified chain)
+└── evidence_and_research_citations (traceable scanner facts + research sources)
+```
+`DesignDelta` bridges generic baseline findings and chain-specific realities into an actionable architecture improvement plan.
 
 ### FR-5.5 — Research Agent Security
 
@@ -305,24 +381,24 @@ SDAT core code must contain zero vendor-specific lock-in or credentials. All API
 
 ---
 
-## 7. Extended Language Support
+## 7. Extended Language Support & Implementation Status
 
-| Language | Extensions | Scanner |
-|----------|-----------|---------|
-| Python | `.py` | `python_scanner.py` |
-| TypeScript | `.ts`, `.tsx`, `.js`, `.jsx` | `typescript_scanner.py` |
-| Go | `.go` | `go_scanner.py` |
-| Rust | `.rs` | `rust_scanner.py` |
-| C / C++ | `.c`, `.cpp`, `.h`, `.hpp` | `c_cpp_scanner.py` |
-| PHP | `.php` | `php_scanner.py` |
-| Java | `.java`, `.kt` | `java_scanner.py` |
-| Ruby | `.rb` | `ruby_scanner.py` |
-| Swift | `.swift` | `swift_scanner.py` |
-| Dart / Flutter | `.dart` | `dart_scanner.py` |
-| React | `.jsx`, `.tsx` | `react_scanner.py` |
-| Vue | `.vue` | `vue_scanner.py` |
-| Svelte | `.svelte` | `svelte_scanner.py` |
-| Angular | `.ts` + templates | `angular_scanner.py` |
+| Language | Extensions | Scanner | Status |
+|----------|-----------|---------|--------|
+| Python | `.py` | `python_scanner.py` | **Implemented** (Phase 2) |
+| TypeScript / JS | `.ts`, `.tsx`, `.js`, `.jsx` | `typescript_scanner.py` | **Implemented** (Phase 2) |
+| Go | `.go` | `go_scanner.py` | **Implemented** (Phase 4A) |
+| Rust | `.rs` | `rust_scanner.py` | **Implemented** (Phase 4B) |
+| C / C++ | `.c`, `.cpp`, `.h`, `.hpp` | `c_cpp_scanner.py` | **Implemented** (Phase 4C) |
+| PHP | `.php` | `php_scanner.py` | **Implemented** (Phase 4D) |
+| Java / Kotlin | `.java`, `.kt` | `java_scanner.py` | **Implemented** (Phase 4E) |
+| Ruby | `.rb` | `ruby_scanner.py` | *Planned / In Progress* (Phase 4F) |
+| Swift | `.swift` | `swift_scanner.py` | *Planned / In Progress* (Phase 4G) |
+| Dart / Flutter | `.dart` | `dart_scanner.py` | *Planned / In Progress* (Phase 4H) |
+| React | `.jsx`, `.tsx` | `react_scanner.py` | *Planned* |
+| Vue | `.vue` | `vue_scanner.py` | *Planned* |
+| Svelte | `.svelte` | `svelte_scanner.py` | *Planned* |
+| Angular | `.ts` + templates | `angular_scanner.py` | *Planned* |
 
 ---
 
@@ -330,11 +406,17 @@ SDAT core code must contain zero vendor-specific lock-in or credentials. All API
 
 | Term | Definition |
 |------|-----------|
-| **Foundation Agent** | Tier 1 agent (F-01 through F-20) — always-on, covers universal system-design concepts |
-| **Domain Agent** | Tier 2 agent (D-01 through D-24) — classification-driven, covers project-specific concepts |
-| **Classifier** | Module that identifies the project type(s) from 24+ categories |
-| **Research Agent** | Module that searches the internet/books/GitHub for similar projects |
+| **Foundation Agent** | Tier 1 agent (F-01 through F-20) — always-on, covers universal system-design capabilities |
+| **Domain Agent** | Tier 2 agent (D-01 through D-24) — classification-driven, covers specialized workload concepts |
+| **Classifier / Profiler** | Module that identifies languages, frameworks, and project types across 28 categories |
+| **ProjectProfile** | Structured profile capturing observed languages, ecosystems, workloads, and applicable rule packs (Planned) |
+| **KnowledgePack** | Domain rule pack containing specialized architectural rules, questions, and evidence requirements (Planned) |
+| **EvidenceFact** | Canonical, strongly-typed AST/config structural fact emitted by language scanners (file, line range, AST node, snippet) |
+| **EvidenceBundle** | Grouped and correlated collection of `EvidenceFact`s mapped to a specific system-design concept |
+| **Research Agent** | Module that searches external peers and literature to extract best-practice context (context only, never target proof) |
 | **Two-Tier Swarm** | Foundation agents (always-on) + Domain agents (classification-driven) |
-| **Signal** | Detected pattern in source code linking to a concept |
-| **Decision** | AI-evaluated verdict: implemented, missing, misconfigured, unknown |
-| **Concept** | System-design pattern defined in the knowledge base |
+| **Two-Tier Web3** | Chain-neutral deterministic baseline audit (Tier 1) + optional chain-specific AI research & DesignDelta (Tier 2) |
+| **DesignDelta** | Planned structured plan reconciling baseline findings with chain/domain-specific research (Planned) |
+| **Decision** | Architectural verdict: `implemented`, `missing`, `misconfigured`, or `unknown` |
+| **Concept** | System-design pattern defined in the knowledge base (e.g. `foundation.circuit-breaker`) |
+| **Signal** | Legacy string-based pattern match preserved for backward compatibility |

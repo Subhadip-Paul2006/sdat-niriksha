@@ -8,82 +8,157 @@ This document defines HOW SDAT achieves the requirements specified in `PRD.md`. 
 
 ---
 
-## 1. System Topology — Five-Layer Pipeline
+## 1. System Topology — Layered Architecture Pipeline
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                         Host Repository (target)                        │
-│                                                                         │
-│   ┌───────────────────────────────────────────────────────────────┐    │
-│   │                  .system-design-tool/  (submodule)           │    │
-│   │                                                               │    │
-│   │   ┌──────────────┐                                            │    │
-│   │   │  Knowledge   │ ◄─── shared by classifier + agents         │    │
-│   │   │  Base (KB)   │                                            │    │
-│   │   └──────▲───────┘                                            │    │
-│   │          │                                                     │    │
-│   │   ┌──────┴───────┐                                            │    │
-│   │   │  Scanners    │ ──► emits typed EvidenceFact stream        │    │
-│   │   │  (L1.5)      │                                            │    │
-│   │   └──────┬───────┘                                            │    │
-│   │          │                                                     │    │
-│   │   ┌──────▼───────────────┐                                    │    │
-│   │   │ Evidence Aggregator  │ ──► EvidenceBundle per concept     │    │
-│   │   │ (L1.8)               │                                    │    │
-│   │   └──────┬───────────────┘                                    │    │
-│   │          ├──────────────────────────────┐                      │    │
-│   │          ▼                              ▼                      │    │
-│   │   ┌──────────────┐              ┌──────────────┐               │    │
-│   │   │  Classifier  │              │ Orchestrator │               │    │
-│   │   │  (L2.0)      │              │  (L3.0)      │               │    │
-│   │   └──────┬───────┘              └──────┬───────┘               │    │
-│   │          │                             │                       │    │
-│   │          ▼                             │                       │    │
-│   │   ┌──────────────┐                     │                       │    │
-│   │   │  Research    │                     │                       │    │
-│   │   │  Agent (L2.5)│                     │                       │    │
-│   │   └──────┬───────┘                     │                       │    │
-│   │          └─────────────────────────────┤                       │    │
-│   │                                        ▼                       │    │
-│   │                         ┌────────────────────────────┐         │    │
-│   │                         │  Swarm (20 foundation +    │         │    │
-│   │                         │  up to 24 domain agents)   │         │    │
-│   │                         └──────────────┬─────────────┘         │    │
-│   │                                        │                       │    │
-│   │                                        ▼                       │    │
-│   │                                 ┌──────────────┐               │    │
-│   │                                 │   Merger     │               │    │
-│   │                                 └──────┬───────┘               │    │
-│   │                                        │                       │    │
-│   │                                        ▼                       │    │
-│   │                                 ┌──────────────┐               │    │
-│   │                                 │   Renderer   │ ──► docs/     │    │
-│   │                                 └──────────────┘               │    │
-│   │                                                               │    │
-│   └───────────────────────────────────────────────────────────────┘    │
-│                                                                         │
-└─────────────────────────────────────────────────────────────────────────┘
+```text
+                       TARGET REPOSITORY
+                              │
+                              ▼
+                     Repository Discovery
+                              │
+                              ▼
+                Language / Ecosystem Profiling
+                              │
+                              ▼
+                   Project / Workload Profile (ProjectProfile)
+                              │
+                 ┌────────────┴────────────┐
+                 │                         │
+                 ▼                         ▼
+        Language / Structural       Domain Context
+             Scanners              / Knowledge Packs
+                 │                         │
+                 └────────────┬────────────┘
+                              ▼
+                         EvidenceFact
+                              │
+                              ▼
+                    Evidence Aggregator
+                              │
+                              ▼
+                       EvidenceBundle
+                              │
+                              ▼
+                  Deterministic Baseline
+                         Audit
+                              │
+                 ┌────────────┴────────────┐
+                 │                         │
+              NO AI                      AI ON
+                 │                         │
+                 │                         ▼
+                 │                Research / Context
+                 │                         │
+                 │                         ▼
+                 │                Domain / Chain-Specific
+                 │                    Analysis
+                 │                         │
+                 │                         ▼
+                 │                   DesignDelta
+                 │                         │
+                 └────────────┬────────────┘
+                              ▼
+                       Final Audit / Plan
 ```
 
 **Logical pipeline layers:**
 
 | Layer | Name | Deterministic | Uses LLM | Role |
 |-------|------|---------------|----------|------|
-| L1 | Knowledge Base | ✅ | No | Concept definitions, smells, rules, and owning agent bindings |
-| L1.5 | Language Scanners | ✅ | No | AST, control-flow, and config static analysis; emits typed `EvidenceFact`s |
-| L1.8 | Evidence Aggregator | ✅ | No | Groups, correlates, and indexes facts into concept `EvidenceBundle`s |
-| L2.0 | Classifier | Partial (heuristic) | Optional (refinement) | Identifies project taxonomy (28 categories) and selects domain agents |
-| L2.5 | Research Agent | ❌ | Yes (web + reasoning) | Gathers peer patterns & literature to produce priority overrides |
-| L3.0 | Orchestrator + Swarm | ❌ | Yes (agents only) | Dispatches 20 foundation + domain agents to reason over evidence |
-| L4 | Merger + Renderer | ✅ | No | Deduplicates decisions, resolves conflicts, and renders 5 markdown reports |
+| L0.5 | Repository Profiler | ✅ | No | Discovers source files, dependencies, manifests, and ecosystem markers |
+| L1.0 | Knowledge Base & Packs | ✅ | No | Defines universal concepts, domain rules, questions, and evidence requirements |
+| L1.5 | Language Scanners | ✅ | No | AST, control-flow, and config static analysis; extracts typed `EvidenceFact`s |
+| L1.8 | Evidence Aggregator | ✅ | No | Correlates, indexes, and bundles facts into per-concept `EvidenceBundle`s |
+| L2.0 | Project Classifier | Partial (heuristic) | Optional (refinement) | Synthesizes `ProjectProfile` across 28 categories and selects active Knowledge Packs |
+| L3.0 | Deterministic Baseline | ✅ | No | Evaluates foundation and domain baseline rules (including chain-neutral Web3) |
+| L3.5 | Optional AI Layer | ❌ | Yes (AI Gateway) | Researches peer/chain constraints, grounds explanations, and creates `DesignDelta` |
+| L4.0 | Merger & Renderer | ✅ | No | Deduplicates decisions, resolves conflicts, and renders Archify reports/diagrams |
 
 ---
 
 ## 2. Project Classifier
 
-### 2.1 Purpose
+### 2.1 Purpose & Core Architectural Principles
 
-Determine what kind of project this is. Output drives agent selection.
+Determine the observed technical and workload profile of the repository.
+
+> **Fundamental Principle:** *"A programming language describes how software is written; project classification describes what the software is doing."*
+
+SDAT explicitly rejects one-language-to-one-purpose mappings:
+- `Python` is not inherently `backend-web`; it may be a CLI tool, game engine, ML pipeline, or Web3 client.
+- `Go` is not inherently `backend-server`; it may be a network proxy, systems daemon, or blockchain client.
+- `Rust` is not inherently `systems`; it may be an async microservice, embedded controller, or P2P daemon.
+- `Web3` is an application architecture, not a programming language.
+
+**Multi-Domain Classification:**
+A project may belong to multiple workloads simultaneously (e.g., Python + FastAPI + Redis + Web3 RPC client maps to both `backend-web` and `blockchain-web3`). SDAT evaluates applicable rules across all matched domains.
+
+### 2.1.1 ProjectProfile Concept (Planned Specification)
+
+The classifier synthesizes a unified `ProjectProfile` object that acts as the single source of truth for repository characteristics:
+
+```yaml
+ProjectProfile:
+  languages:
+    - name: python
+      version_hint: ">=3.11"
+      confidence: 1.0
+  frameworks:
+    - name: fastapi
+      confidence: 0.95
+    - name: web3py
+      confidence: 0.90
+  ecosystems:
+    - python-pip
+  project_types:
+    - backend-web
+    - blockchain-web3
+  capabilities:
+    - async_event_loop
+    - rpc_client
+    - relational_db_access
+  deployment_model: microservice
+  data_stores:
+    - postgresql
+    - redis
+  communication_patterns:
+    - rest_api
+    - json_rpc
+  external_services:
+    - alchemy_rpc
+  blockchain:
+    detected: true
+    chains: ["polygon", "ethereum"] # or ["unknown"]
+    confidence: 0.88
+  applicable_rule_packs:
+    - core.system-design
+    - domain.backend-web
+    - domain.blockchain-web3
+```
+
+### 2.1.2 KnowledgePack Concept (Planned Specification)
+
+Knowledge is organized into modular `KnowledgePack` bundles:
+```yaml
+KnowledgePack:
+  id: domain.blockchain-web3
+  domain: blockchain-web3
+  concepts:
+    - blockchain-web3.rpc-retry
+    - blockchain-web3.tx-idempotency
+    - blockchain-web3.reorg-tolerance
+  rules:
+    - rule_id: web3-rpc-fallback
+      severity: high
+      requires_evidence:
+        kind: call
+        call_target: "web3.*"
+  questions:
+    - "Does the client implement failover across multiple RPC providers?"
+    - "Are transactions idempotent with deterministic nonce allocation?"
+  recommendations:
+    - "Configure fallback RPC provider endpoints and retry with exponential backoff."
+```
 
 ### 2.2 Classifier Inputs
 
@@ -114,16 +189,16 @@ classify(target):
   "schema_version": "1.0.0",
   "target_root": "/abs/path/to/target",
   "classified_at": "2026-09-30T14:22:01Z",
-  "primary": ["backend-web", "ai-ml"],
+  "primary": ["backend-web", "blockchain-web3"],
   "secondary": ["rag-langchain"],
   "confidence": {
     "backend-web": 0.94,
-    "ai-ml": 0.87,
+    "blockchain-web3": 0.88,
     "rag-langchain": 0.71,
     "cli-tools": 0.18
   },
   "languages_detected": ["python", "typescript"],
-  "frameworks_detected": ["fastapi", "react", "langchain", "chromadb"],
+  "frameworks_detected": ["fastapi", "react", "web3py"],
   "manifest_files_analyzed": ["package.json", "pyproject.toml"],
   "directory_signals": {
     "ios/": false,
@@ -133,15 +208,20 @@ classify(target):
     "models/": true,
     "agents/": false
   },
-  "recommended_agents": ["D-01", "D-03", "D-04", "D-02", "F-01", "F-04", "F-05", "F-06", "F-07", "F-08", "F-09", "F-13", "F-19", "F-20"],
-  "skipped_agents": ["D-08", "D-09", "D-11", "D-15", "D-16", "D-17"],
+  "blockchain_context": {
+    "detected": true,
+    "chains": ["polygon"],
+    "confidence": 0.85
+  },
+  "recommended_agents": ["D-01", "D-03", "D-09", "F-01", "F-04", "F-05", "F-06", "F-07", "F-08", "F-09", "F-13", "F-19", "F-20"],
+  "skipped_agents": ["D-08", "D-11", "D-15", "D-16", "D-17"],
   "skip_reasons": {
     "D-08": "No mobile directory or mobile manifest files detected",
     "D-15": "No Terraform/Helm/Ansible manifests detected",
     "D-16": "No game engine project files detected",
     "D-17": "No sensor/IoT/SCADA imports detected"
   },
-  "reasoning": "FastAPI backend with LangChain RAG pipeline. ML models in models/. No async messaging layer detected. Confidence in cli-tools is low because no cli/ directory or entry-point script found."
+  "reasoning": "FastAPI backend with Web3 client integration. RPC endpoints targeted at Polygon network."
 }
 ```
 
@@ -226,6 +306,80 @@ for category in classification.primary + classification.secondary:
 
 dispatch_set -= set(swarm_config.skip_agents)  # user override
 dispatch_set |= set(swarm_config.force_agents)  # user override
+```
+
+---
+
+### 2.7 Language Scanners as Capability Extractors
+
+Language scanners are **capability extractors**, not architectural evaluators. 
+- Scanners parse language ASTs, configuration manifests, and dependency declarations to emit strongly-typed `EvidenceFact` records.
+- Scanners NEVER infer or enforce project workload rules:
+  - `PythonScanner` extracts Python AST, call, and config facts (never assumes REST API).
+  - `GoScanner` extracts Go goroutines, channels, and package calls (never assumes server rules).
+  - `RustScanner` extracts Rust traits, async blocks, and crate usage (never assumes systems rules).
+- The canonical pipeline remains:
+  ```text
+  Language Scanner → EvidenceFact[] → Evidence Aggregator → EvidenceBundle[] → Swarm / Rule Evaluation
+  ```
+- *Backward Compatibility:* Scanners preserve the `extract_signals()` method as a compatibility bridge, but all internal reasoning consumes `EvidenceFact`s and `EvidenceBundle`s.
+
+### 2.8 Two-Tiered Web3 Auditing Architecture
+
+Web3 is an application architecture and workload category, **not a programming language**. It can be written in Solidity, Rust, Go, TypeScript, Python, C++, etc. Furthermore, Web3 detection is distinct from Chain identification ("unknown chain" is a valid, normal state).
+
+#### Tier 1 — Chain-Neutral Web3 Baseline Audit (Deterministic, Zero AI)
+The core audit engine evaluates universal blockchain client responsibilities deterministically without any AI model:
+- **Wallet Lifecycle:** Secure client instantiation, provider connection, session cleanup.
+- **Transaction Lifecycle:** Creation, signing, submission, and confirmation tracking.
+- **RPC Communication:** Timeout limits, connection failover, multi-provider redundancy.
+- **Retries & Idempotency:** Exponential backoff with jitter on transient RPC drops; idempotency tokens.
+- **Nonce & Sequencing:** Local nonce tracking, replacement fee handling, and sequence queues.
+- **Event Processing:** Filter subscriptions, event polling, and persistent indexing.
+- **On-chain / Off-chain Boundaries:** Appropriate caching of on-chain state; separating compute from storage.
+- **Reorg & Finality:** Waiting for safe block confirmations before treating state as finalized.
+- **Credential Protection:** Zero hardcoded private keys or mnemonic phrases; KMS or env resolution.
+- **Queues & Rate Limiting:** Background queues for broadcast batches; provider rate-limit throttling.
+- **Observability:** Metrics for gas spent, transaction failure rates, and RPC latency.
+
+#### Tier 2 — Chain-Specific AI Research (Optional Enhancement)
+When an AI model is configured via the AI Gateway, SDAT investigates network-specific realities:
+- Context identification: Ethereum, Polygon, Arbitrum, Solana, or unknown.
+- Gathers chain-specific gas volatility profiles, reorg depth conventions, and custom RPC quirks.
+- **Strict Evidence Integrity:** External research findings provide context and operational recommendations. They MUST NEVER be cited as proof that the target codebase implements a pattern. Code facts come strictly from scanner `EvidenceFact`s.
+
+### 2.9 DesignDelta Specification (Planned Concept)
+
+The `DesignDelta` reconciles generic baseline findings with chain-specific or domain-specific research:
+
+```yaml
+DesignDelta:
+  finding_id: "D09-TX-01"
+  baseline_finding:
+    concept_id: "blockchain-web3.transaction-confirmation"
+    status: "misconfigured"
+    note: "Transactions assumed final after 1 block confirmation."
+  chain_context:
+    chain: "polygon"
+    network_id: 137
+  chain_specific_consideration:
+    issue: "Polygon PoS reorgs can frequently exceed 5 blocks during network congestion."
+    reference: "Polygon developer documentation on reorg depth"
+  architectural_implication:
+    severity: "critical"
+    impact: "Transactions thought confirmed may be orphaned, causing inconsistent off-chain order state."
+  proposed_change:
+    summary: "Increase confirmation threshold to 32 blocks or adopt the 2-step state commitment pattern."
+    actionable_steps:
+      - "Update ConfirmationBlocks parameter in config/web3.py from 1 to 32."
+      - "Emit off-chain event status as 'unconfirmed' until finality block is mined."
+  evidence_citations:
+    - file: "services/tx_manager.py"
+      line_range: [45, 52]
+      fact_kind: "call"
+      snippet: "receipt = client.wait_for_transaction_receipt(tx_hash, timeout=120)"
+  research_citations:
+    - "Polygon PoS Reorg Analysis & Finality Guide (2025)"
 ```
 
 ---
@@ -710,6 +864,55 @@ docs/audit/
 └── 04-misconfigurations.md
 ```
 
+### 4.7 Frontend Auditing Architecture & KnowledgePack
+
+Frontend auditing in SDAT is fundamentally a **workload and system-design audit**, not visual inspection or programming language syntax analysis. Language scanners (JavaScript, TypeScript, etc.) emit structural `EvidenceFact`s; the Project Classifier detects the `frontend-web` workload; the **Frontend KnowledgePack** and **D-21 Frontend Agent** evaluate architectural principles across 15 core dimensions.
+
+```text
+Target Repository
+       ↓
+Language Scanners (JS, TS, HTML)
+       ↓
+structural EvidenceFacts
+       +
+Optional Browser Runtime Evidence (Offline marks unmeasured)
+       ↓
+Frontend Page Analyzer (Routes, Complexity, Rendering models)
+       ↓
+Frontend KnowledgePack (15 System-Design Rule Categories)
+       ↓
+Frontend Scoring Engine (Explainable Dimensional Scores)
+       ↓
+D-21 Agent Decisions (AGENTS.md Contract)
+```
+
+#### 4.7.1 Rule Dimensions (15 Categories)
+1. **Rendering Architecture**: SSR, SSG, CSR, Hydration, Streaming, and server/client component boundaries.
+2. **Page / Route Architecture**: SPA vs MPA, dynamic route matching, and 404/not-found fallbacks.
+3. **Loading Strategy**: Dynamic imports, code-splitting, lazy loading, and Suspense progressive loading.
+4. **Runtime Performance**: Memoization (`useMemo`, `useCallback`), DOM depth, and list virtualization.
+5. **DOM / Component Architecture**: Component boundaries, hook limits, and structural nesting.
+6. **Responsive Design**: Viewport meta, CSS media queries, and fluid layout behavior.
+7. **Asset Architecture**: Native lazy loading, Next/Image optimization, and modern asset handling.
+8. **State Management**: Separation of local, shared, and global state (e.g. Redux, Zustand, Pinia).
+9. **Data Fetching**: REST, GraphQL, WebSockets, Server-Sent Events, and request waterfall prevention.
+10. **Caching & Client Storage**: Stale-while-revalidate queries, cache invalidation, and localStorage discipline.
+11. **Error Handling & Loading UX**: Error boundaries, fallback UIs, and skeleton screens.
+12. **Accessibility**: Semantic HTML5 tags, ARIA roles, alt descriptions, and keyboard navigability.
+13. **Frontend Security**: XSS prevention, raw HTML sanitization (`dangerouslySetInnerHTML`), and client-side secret shielding.
+14. **Network / API Architecture**: AbortController request cancellation and timeout wrappers.
+15. **UX & Perceived Latency**: Progressive section loading and separating perceived latency from runtime latency.
+*Web3 Intersection*: Evaluates wallet connection lifecycles, transaction states, and RPC fallbacks when a frontend interacts with Web3.
+
+#### 4.7.2 Page-Specific vs Application-Level Analysis
+The `FrontendPageAnalyzer` maps route hierarchies and generates `PageAnalysis` objects before application aggregation. High complexity on a single page is evaluated in context (e.g., dashboards with virtualization) rather than blindly penalizing element counts.
+
+#### 4.7.3 Static vs Runtime Evidence Separation
+SDAT strictly distinguishes static potential hazards from empirical runtime observations:
+- Static analysis flags potential request waterfalls, eager heavy assets, or missing skeletons.
+- The `RuntimePerformanceLayer` captures actual page load time, route transition time, TFR, and resource waterfalls when connected to telemetry.
+- If runtime measurement is unavailable (offline run), SDAT explicitly flags metrics as `unmeasured` without fabricating synthetic numbers.
+
 ---
 
 ## 5. Data Models
@@ -886,11 +1089,12 @@ The merger consolidates all agent `Decision` records into a canonical `decisions
 | Artifact | Location | Lifecycle |
 |----------|----------|-----------|
 | Knowledge base | `concepts/` | Versioned via Git |
-| Classification | `.sdat-cache/run-<ts>/classification.json` | Per-run |
-| Signals (light) | `.sdat-cache/run-<ts>/signals-light.json` | Per-run (used by classifier) |
-| Signals (full) | `.sdat-cache/run-<ts>/signals.json` | Per-run |
-| Research output | `.sdat-cache/run-<ts>/research/` | Per-run |
+| ProjectProfile / Classification | `.sdat-cache/run-<ts>/project_profile.json` | Per-run |
+| EvidenceFacts (canonical) | `.sdat-cache/run-<ts>/evidence_facts.json` | Per-run |
+| Signals (legacy compatibility) | `.sdat-cache/run-<ts>/signals.json` | Per-run |
+| Research output | `.sdat-cache/run-<ts>/research/` | Per-run, optional |
 | Custom KB slice | `.sdat-cache/run-<ts>/research/custom-kb-slice/` | Per-run, optional |
+| DesignDelta (AI research) | `.sdat-cache/run-<ts>/design_delta.json` | Per-run, optional |
 | Per-agent I/O | `.sdat-cache/run-<ts>/agents/<id>/` | Per-run |
 | Decisions | `.sdat-cache/run-<ts>/decisions.json` | Per-run |
 | Reports | `docs/audit/*.md` | Per-run, overwritten |

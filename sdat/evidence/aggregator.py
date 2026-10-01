@@ -102,6 +102,57 @@ CONCEPT_KEYWORDS: dict[str, list[str]] = {
     "resilience.timeout": [
         "timeout", "connect_timeout", "read_timeout", "request_timeout",
     ],
+    "frontend.rendering": [
+        "createroot", "hydrate", "hydrateroot", "serversideprops", "getserversideprops",
+        "getstaticprops", "generatestaticparams", "prerender", "streaming", "ssr", "ssg", "csr",
+    ],
+    "frontend.routing": [
+        "router", "routes", "route", "createrouter", "createbrowserrouter", "link",
+        "navlink", "navigate", "next/navigation", "next/router", "vue-router", "page.tsx",
+    ],
+    "frontend.loading": [
+        "lazy", "suspense", "dynamic", "import(", "skeleton", "fallback",
+        "loading.tsx", "code-splitting",
+    ],
+    "frontend.runtime-performance": [
+        "usememo", "usecallback", "react.memo", "web-vitals", "inp", "lcp", "fcp",
+    ],
+    "frontend.component-architecture": [
+        "virtualizer", "react-window", "react-virtualized", "virtual-list",
+    ],
+    "frontend.responsive-design": [
+        "@media", "breakpoint", "viewport", "mobile", "desktop", "container-query",
+    ],
+    "frontend.assets": [
+        "next/image", "next/font", "@font-face", "webp", "avif", "preload", "srcset",
+    ],
+    "frontend.state-management": [
+        "redux", "zustand", "recoil", "jotai", "vuex", "pinia", "context", "createstore",
+    ],
+    "frontend.data-fetching": [
+        "usequery", "useswr", "tanstack", "apollo", "graphql", "fetch", "axios",
+    ],
+    "frontend.caching": [
+        "cache-control", "localstorage", "sessionstorage", "indexeddb", "swr", "queryclient",
+    ],
+    "frontend.error-handling": [
+        "errorboundary", "error-boundary", "error.tsx", "fallbackrender", "componentdidcatch",
+    ],
+    "frontend.accessibility": [
+        "aria-", "role=", "alt=", "sr-only", "tabindex", "aria-label",
+    ],
+    "frontend.security": [
+        "dangerouslysetinnerhtml", "v-html", "sanitizer", "dompurify", "xss",
+    ],
+    "frontend.network-api": [
+        "abortcontroller", "retry", "backoff", "websocket", "reconnect",
+    ],
+    "frontend.perceived-latency": [
+        "optimistic", "useoptimistic", "skeleton", "prefetch",
+    ],
+    "frontend.web3": [
+        "wagmi", "rainbowkit", "web3modal", "useaccount", "useconnect", "sendtransaction",
+    ],
 }
 
 

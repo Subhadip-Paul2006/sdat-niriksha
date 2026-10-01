@@ -22,13 +22,122 @@ SDAT WITH AI    = CORE AUDITING + AI-ENHANCED EXPERIENCE
 
 ---
 
-## What It Audits
-
-SDAT analyzes repositories across 44 core system-design concepts:
+SDAT analyzes codebases across system-design concepts using a two-tier swarm of **44 specialist agents**:
 - **Tier 1 (20 Foundation Agents — Always-On):** Caching, Circuit Breaker, Retries & Backoff, Connection Pooling, Message Queues, Rate Limiting, Idempotency, CAP Consistency, Database Scaling, Load Balancers, Proxies, Observability, Security Fundamentals, and more.
 - **Tier 2 (24 Domain Agents — Classification-Driven):** Microservices, AI/LLM, RAG pipelines, Mobile, Web3/Blockchain, IoT/Sensors, Kernel/OS, DevOps, Game Dev, and more.
 
 All reports are grounded in verified **`EvidenceFact`** citations (exact file paths, line ranges, and AST snippets).
+
+---
+
+## Core Architectural Principles
+
+### 1. Language Describes How; Classification Describes What
+> **Fundamental Principle:** *"A programming language describes how software is written; project classification describes what the software is doing."*
+
+SDAT never assumes fixed mappings such as `Python = backend`, `Go = backend`, `Rust = systems`, `PHP = web`, or `Dart = mobile`. A single language can power diverse workloads:
+- **Python** may be a FastAPI backend, a PyGame game engine, an automation script, a cybersecurity pentest tool, or a Web3 dApp client.
+- **Go** may be an API microservice, a high-throughput network proxy, a CLI developer tool, or a blockchain node.
+- **Rust** may be a systems driver, an embedded controller, an async web service, a P2P networking daemon, or a smart contract engine.
+
+Scanners extract structural code evidence; project profiling determines which domain rules apply.
+
+**Concrete Example 1 (Non-Web3 Workload Separation):**
+Consider a Python repository using PyGame with a game loop, sprite rendering, input handling, and asset loading:
+- The Python scanner extracts Python/PyGame structural `EvidenceFact`s.
+- Project profiling classifies the codebase as a **Game Development** workload.
+- SDAT evaluates **Game Development + Core System Design** rules.
+- SDAT does **NOT** apply generic Python-backend rules (e.g. demanding REST API rate limiters or SQL connection pooling) merely because the repository is written in Python.
+- Similarly, Go with sockets and epoll-like behavior indicates a **Networking / Systems** workload, whereas Go with RPC client calls, wallet signing, and consensus listeners indicates a **Web3 / Blockchain** workload. Same language; completely different system-design criteria.
+
+**Concrete Example 2 (Multi-Domain Workloads):**
+A repository can belong to multiple workloads simultaneously (e.g., Python + FastAPI + Redis + Web3 RPC client). SDAT assigns multiple applicable categories (`Backend / Web API` + `Web3`) and evaluates rule packs for Core System Design, Backend, Web3, and Resilience concurrently.
+
+### 2. Names are Clues; Behavior is Evidence
+- **Weak evidence:** Filenames (e.g., `polygonService.ts`), class names, function names, variable names, comments, and isolated keywords.
+- **Authoritative evidence:** AST relationships, invocations, call graphs, control-flow paths, configuration declarations, concurrency primitives, and manifest dependencies.
+- *Rule:* Isolated names or keywords must never independently establish architectural conclusions.
+
+### 3. Layered Pipeline Architecture
+
+```text
+                       TARGET REPOSITORY
+                              │
+                              ▼
+                     Repository Discovery
+                              │
+                              ▼
+                Language / Ecosystem Profiling
+                              │
+                              ▼
+                   Project / Workload Profile (ProjectProfile)
+                              │
+                 ┌────────────┴────────────┐
+                 │                         │
+                 ▼                         ▼
+        Language / Structural       Domain Context
+             Scanners              / Knowledge Packs
+                 │                         │
+                 └────────────┬────────────┘
+                              ▼
+                         EvidenceFact
+                              │
+                              ▼
+                    Evidence Aggregator
+                              │
+                              ▼
+                       EvidenceBundle
+                              │
+                              ▼
+                  Deterministic Baseline
+                         Audit
+                              │
+                 ┌────────────┴────────────┐
+                 │                         │
+              NO AI                      AI ON
+                 │                         │
+                 │                         ▼
+                 │                Research / Context
+                 │                         │
+                 │                         ▼
+                 │                Domain / Chain-Specific
+                 │                    Analysis
+                 │                         │
+                 │                         ▼
+                 │                   DesignDelta
+                 │                         │
+                 └────────────┬────────────┘
+                              ▼
+                       Final Audit / Plan
+```
+
+### 4. Two-Tiered Web3 Auditing
+Web3 / Blockchain is an application architecture and workload category, **not a programming language**. It can be implemented across Solidity, Rust, Go, TypeScript, Python, C++, etc. Furthermore, Web3 detection is distinct from Chain identification ("unknown chain" is a valid, normal state).
+
+Web3 auditing operates across two distinct tiers:
+1. **Tier 1 — Chain-Neutral Baseline (Deterministic, Zero AI):**
+   Evaluates universal blockchain client responsibilities without AI or external APIs:
+   - Wallet lifecycle & key protection (zero secrets in code)
+   - Transaction lifecycle (creation, signing, submission, confirmation)
+   - RPC communication, timeout handling, retries, and idempotency
+   - Nonce management & transaction sequencing
+   - Event processing, listening, and indexing
+   - On-chain vs. off-chain data boundaries
+   - Reorganization (reorg) tolerance and finality handling
+   - Background queues, rate limiting, and failure recovery
+2. **Tier 2 — Chain-Specific AI Research (Optional Enhancement):**
+   - If AI is active and a chain context is identified (e.g. **Polygon** or **Ethereum**), the research layer investigates network-specific constraints (e.g. Polygon gas spikes, reorg depth conventions, custom RPC endpoints, bridge dynamics).
+   - **Research is never proof:** Research findings establish context, external constraints, and recommended practices; they NEVER count as proof that the target code implements them. Target code truth comes strictly from scanner `EvidenceFact`s.
+   - **`DesignDelta`:** The AI compares chain-specific research against observed `EvidenceFact`s to generate a structured `DesignDelta` proposing concrete, grounded architectural improvements tailored to the target chain.
+
+> **SDAT Architectural Axiom:**
+> *"Language tells SDAT how the code is written.
+> Project classification tells SDAT what the system is doing.
+> Evidence tells SDAT what the repository actually implements.
+> Knowledge packs tell SDAT what should be checked.
+> AI research adds domain/chain-specific context.
+> DesignDelta turns grounded findings into a proposed architecture improvement plan."*
+
 
 ---
 
@@ -82,16 +191,16 @@ Detailed installation, local model setup, and provider credential configuration 
 See `config/sdat.config.yaml`:
 
 ```yaml
-# Which scanner to enable for your stack
+# Which scanners to enable for your stack
 scanners:
-  enabled: [python, typescript, rust, go, c_cpp, swift, dart]
+  enabled: [python, typescript, go, rust, c_cpp, php, java] # active; ruby, swift, dart in progress
 
 # Classification
 classifier:
   enabled: true
   use_llm_refinement: false
 
-# Research Agent (requires network)
+# Research Agent (requires network, optional)
 research:
   enabled: true
   max_search_queries: 10
@@ -118,11 +227,11 @@ All reports are generated under `docs/audit/`:
 
 ```
 docs/audit/
-├── 01-inventory.md          # What's already there (system-design concepts implemented)
-├── 02-gaps.md               # What's missing (concepts that should exist)
-├── 03-misconfigurations.md  # What's broken (concepts that exist but are fragile)
-├── swarm-execution-report.md # Which agents ran, timing, errors
-└── classification.json      # Project classification metadata
+├── 00-research-report.md      # Peer comparison & literature context (optional AI/research)
+├── 01-swarm-report.md         # Foundation & domain agent execution breakdown
+├── 02-inventory.md            # Implemented concepts grounded in verified EvidenceFacts
+├── 03-gaps.md                 # Missing concepts, priority-ranked with recommendations
+└── 04-misconfigurations.md    # Fragile or broken implementations with remediation guidance
 ```
 
 ### Example gaps report excerpt:
@@ -196,9 +305,9 @@ See `CONTRIBUTING.md`. We welcome:
 
 ## Why two tiers?
 
-**Tier 1 (Foundation):** These 20 concepts apply to *every* software project regardless of domain. A FastAPI backend, a Flutter game, an OS kernel — all need caching, all need security, all need observability. Running them always ensures baseline quality.
+**Tier 1 (Foundation):** These 20 foundation agents audit the core architectural capabilities that apply to software systems regardless of domain. A FastAPI backend, a Flutter game, an OS kernel — all need resilience, all need security, all need observability. Running them always ensures baseline quality.
 
-**Tier 2 (Domain):** Domain-specific concepts (e.g., gas optimization for Solidity, ECS patterns for games, SCADA protocols for IoT) are only relevant when the project matches that domain. Dynamic dispatch keeps audit time bounded.
+**Tier 2 (Domain):** Domain-specific concepts (e.g., reorg tolerance for Web3, ECS patterns for games, SCADA protocols for IoT) are only relevant when the project matches that domain. Dynamic dispatch driven by project profiling keeps audit time bounded.
 
 ---
 

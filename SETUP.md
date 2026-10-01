@@ -257,39 +257,59 @@ cd .system-design-tool
 ```
 
 Both methods produce:
-- `../docs/audit/00-research-report.md` — **read this first**
-- `../docs/audit/01-swarm-report.md`
-- `../docs/audit/02-inventory.md`
-- `../docs/audit/03-gaps.md`
-- `../docs/audit/04-misconfigurations.md`
-- `.sdat-cache/signals.json`
-- `.sdat-cache/decisions.json`
-- `.sdat-cache/classification.json`
-- `.sdat-cache/research/` (peer projects, references)
+- `../docs/audit/01-swarm-report.md` — agent execution breakdown
+- `../docs/audit/02-inventory.md` — implemented concepts grounded in `EvidenceFacts`
+- `../docs/audit/03-gaps.md` — missing concepts with actionable recommendations
+- `../docs/audit/04-misconfigurations.md` — fragile implementations requiring remediation
+- `../docs/audit/00-research-report.md` — *(optional)* external peer and literature context if research is enabled
+- `.sdat-cache/evidence_facts.json` — canonical typed structural facts
+- `.sdat-cache/signals.json` — *(legacy compatibility view)*
+- `.sdat-cache/decisions.json` — evaluated decisions
+- `.sdat-cache/project_profile.json` — observed languages, ecosystems, workloads, and rule packs
 
 ### What happens under the hood
 
-```
-make audit
+#### A. Core Mode (Deterministic Baseline — Zero AI Required)
+```text
+make audit TARGET=../
   │
-  ├── 1. Lightweight scan (5% file sample)
-  ├── 2. Classification → classification.json
-  │       primary + secondary categories, confidence scores
-  │       languages, frameworks, recommended agent set
-  ├── 3. Research Agent (if enabled and online)
-  │       ├─ Search GitHub for similar projects
-  │       ├─ Search literature for best practices
-  │       ├─ Compare target vs peers → priority overrides
-  │       └─ Render 00-research-report.md
-  ├── 4. Full scanner invocation → signals.json
-  ├── 5. Build dynamic agent dispatch set from classification
-  ├── 6. Invoke selected agents in parallel (bounded by max_concurrent_agents)
-  ├── 7. Merge agent decisions → decisions.json
-  │       ├─ Dedupe by concept_id
-  │       ├─ Higher-confidence wins on conflict
-  │       └─ Re-route redirects
-  ├── 8. Render 4 reports (swarm + 3 content)
-  └── 9. Print summary + file paths
+  ├── 1. Repository Discovery & Language Profiling
+  │       Identify languages and package manifests across the repository
+  ├── 2. Structural Scanning (AST, calls, configs)
+  │       Language scanners extract typed EvidenceFact records
+  │       Emits .sdat-cache/evidence_facts.json
+  ├── 3. Project Classification & ProjectProfile Synthesis
+  │       Multi-workload categorization (28 categories)
+  │       Emits .sdat-cache/project_profile.json
+  ├── 4. Evidence Aggregation & Correlation
+  │       Evidence Aggregator links cross-file facts into concept EvidenceBundles
+  ├── 5. Deterministic Audit & Swarm Dispatch
+  │       20 Foundation Agents (always-on) + matched Domain Agents
+  │       Evaluates Core System Design & active Domain Knowledge Packs
+  ├── 6. Decision Merge & Conflict Resolution
+  │       Deduplicates by concept_id; resolves ties by structural confidence
+  │       Emits .sdat-cache/decisions.json
+  └── 7. Archify Rendering
+          Generates 01-swarm, 02-inventory, 03-gaps, 04-misconfigurations markdown reports
+          Renders interactive HTML & Mermaid architecture diagrams
+```
+
+#### B. Optional AI-Enhanced Flow (With AI Gateway Enabled)
+```text
+sdat audit --ai TARGET=../
+  │
+  ├── (Runs Steps 1–7 of the Core Deterministic Baseline above)
+  │
+  ├── 8. Pre-Audit Research (Optional, network-enabled)
+  │       Searches GitHub & literature for peer patterns and chain-specific parameters
+  │       Renders 00-research-report.md (contextual only; never target proof)
+  ├── 9. Domain & Chain-Specific Analysis
+  │       Examines network constraints (e.g. Polygon gas dynamics, reorg depth)
+  │       Synthesizes structured DesignDelta architecture improvement plan
+  │       Emits .sdat-cache/design_delta.json
+  └── 10. AI Report Enhancer & Interactive Tools
+          Enriches reports with executive summaries & "Why This Matters" impact
+          Unlocks interactive SDAT Chatbot (`sdat chat`) and Multimodal Diagram Inspection
 ```
 
 ### Selective agent runs

@@ -83,8 +83,24 @@ C_CPP_PATTERNS: List[tuple[str, SignalKind, re.Pattern, str, EvidenceKind]] = [
     # Health & Diagnostics
     ("foundation.health-checks", SignalKind.PRESENCE, re.compile(r"[\"']/(?:health|healthz|ping|status)[\"']"), "c_cpp", EvidenceKind.CALL),
 
-    # Buffer Safety Weaknesses
+    # Buffer / Memory Manipulation
     ("security.buffer-overflow", SignalKind.WEAKNESS, re.compile(r"\b(?:gets|strcpy|strcat|sprintf|vsprintf)\s*\("), "c_cpp", EvidenceKind.CALL),
+
+    # CLI & Tooling
+    ("tooling.cli", SignalKind.PRESENCE, re.compile(r"<getopt\.h>"), "c_cpp", EvidenceKind.IMPORT),
+    ("tooling.cli", SignalKind.PRESENCE, re.compile(r"\b(?:getopt|getopt_long|getopt_long_only)\s*\("), "c_cpp", EvidenceKind.CALL),
+
+    # Graphics, Game Dev & Media
+    ("game-dev.graphics", SignalKind.PRESENCE, re.compile(r"<GL/gl\.h>|<GLFW/glfw3\.h>|<SDL2/SDL\.h>|<vulkan/vulkan\.h>"), "c_cpp", EvidenceKind.IMPORT),
+    ("game-dev.graphics", SignalKind.PRESENCE, re.compile(r"\b(?:SDL_Init|glfwCreateWindow|vkCreateInstance|glDrawArrays)\s*\("), "c_cpp", EvidenceKind.CALL),
+
+    # Cryptography & SSL
+    ("security.crypto", SignalKind.PRESENCE, re.compile(r"<openssl/(?:ssl|evp|sha|aes)\.h>"), "c_cpp", EvidenceKind.IMPORT),
+    ("security.crypto", SignalKind.PRESENCE, re.compile(r"\b(?:SSL_connect|SSL_accept|EVP_DigestInit|EVP_EncryptInit)\s*\("), "c_cpp", EvidenceKind.CALL),
+
+    # High-Performance Serialization & RPC
+    ("networking.rpc", SignalKind.PRESENCE, re.compile(r"<grpcpp/grpcpp\.h>|google/protobuf/message\.h"), "c_cpp", EvidenceKind.IMPORT),
+    ("networking.rpc", SignalKind.PRESENCE, re.compile(r"grpc::CreateChannel|grpc::ServerBuilder"), "c_cpp", EvidenceKind.CALL),
 ]
 
 C_CPP_SECRET_RE = re.compile(

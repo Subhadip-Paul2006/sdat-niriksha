@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from sdat.evidence.aggregator import EvidenceAggregator
 from sdat.models import EvidenceKind, SignalKind
 from sdat.scanners.base import LanguageScanner
 from sdat.scanners.php_scanner import PhpScanner
@@ -163,6 +164,91 @@ $port = config('database.port');
 
         config_facts = [f for f in facts if f.kind == EvidenceKind.CONFIG_KEY]
         assert len(config_facts) >= 2
+
+    def test_detect_cli_console_commands(self, tmp_path: Path):
+        code = """<?php
+namespace App\\Console\\Commands;
+use Symfony\\Component\\Console\\Command\\Command;
+class ProcessQueueCommand extends Command {
+    protected $signature = 'queue:work';
+}
+"""
+        f = tmp_path / "Command.php"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        cli_facts = [f for f in facts if any("tooling.cli" in h for h in f.identifier_hints)]
+        assert len(cli_facts) >= 2
+
+    def test_detect_process_control_workers(self, tmp_path: Path):
+        code = """<?php
+function spawn_worker() {
+    $pid = pcntl_fork();
+    if ($pid == 0) {
+        proc_open("worker", [], $pipes);
+    }
+}
+"""
+        f = tmp_path / "worker.php"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        worker_facts = [f for f in facts if "pcntl_fork" in f.subject or "proc_open" in f.subject]
+        assert len(worker_facts) == 2
+
+    def test_detect_http_client_and_scheduling(self, tmp_path: Path):
+        code = """<?php
+use GuzzleHttp\\Client;
+function sync_services($schedule) {
+    $client = new Client();
+    $schedule->command('sync:run')->hourly();
+}
+"""
+        f = tmp_path / "sync.php"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        subjects = {f.subject for f in facts}
+        assert any("GuzzleHttp\\Client" in s for s in subjects)
+        assert any("$schedule->command" in s for s in subjects)
+
+    def test_evidence_provenance(self, tmp_path: Path):
+        code = """<?php
+class CacheService {
+    public function rememberUser($id) {
+        return Cache::remember("user:{$id}", 3600, function() {});
+    }
+}
+"""
+        f = tmp_path / "prov.php"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        cache_facts = [f for f in facts if "Cache::remember" in f.subject]
+        assert len(cache_facts) >= 1
+        fact = cache_facts[0]
+        assert fact.file_path == f
+        assert fact.line_range[0] >= 1
+        assert "Cache::remember" in fact.snippet
+        assert fact.scope == "rememberUser"
+        assert fact.language == "php"
+
+    def test_aggregator_compatibility(self, tmp_path: Path):
+        code = """<?php
+use Illuminate\\Support\\Facades\\Cache;
+function cache_data() {
+    Cache::remember('key', 300, function() { return 1; });
+}
+"""
+        f = tmp_path / "agg.php"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        aggregator = EvidenceAggregator()
+        bundles = aggregator.aggregate(facts)
+        assert isinstance(bundles, list)
+        caching = [b for b in bundles if b.concept_id == "foundation.caching"]
+        assert len(caching) >= 1
 
 
 class TestPhpScannerRobustness:

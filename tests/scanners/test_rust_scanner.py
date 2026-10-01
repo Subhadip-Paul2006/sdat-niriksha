@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from sdat.evidence.aggregator import EvidenceAggregator
 from sdat.models import EvidenceKind, SignalKind
 from sdat.scanners.base import LanguageScanner
 from sdat.scanners.registry import (
@@ -191,6 +192,93 @@ pub fn init() {
 
         assert any(f.kind == EvidenceKind.CONFIG_KEY and "hardcoded_credential" in f.subject for f in facts)
         assert any(s.kind == SignalKind.WEAKNESS for s in signals)
+
+    def test_detect_networking_and_p2p(self, tmp_path: Path):
+        code = """use std::net::TcpListener;
+use libp2p::Swarm;
+pub fn init_node() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+}
+"""
+        f = tmp_path / "net.rs"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        subjects = {f.subject for f in facts}
+        assert any("TcpListener" in s for s in subjects)
+        assert any("libp2p" in s for s in subjects)
+
+    def test_detect_cli_and_tooling(self, tmp_path: Path):
+        code = """use clap::Parser;
+use std::process::Command;
+#[derive(Parser)]
+pub struct CliArgs {
+    pub name: String,
+}
+pub fn run_worker() {
+    Command::new("ls").status().unwrap();
+}
+"""
+        f = tmp_path / "cli.rs"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        subjects = {f.subject for f in facts}
+        assert any("clap" in s for s in subjects)
+        assert any("Command" in s for s in subjects)
+
+    def test_detect_web3_structural_evidence(self, tmp_path: Path):
+        code = """use ethers::providers::{Provider, Http};
+use ethers::types::TransactionRequest;
+pub async fn send_eth() {
+    let provider = Provider::<Http>::try_from("https://rpc.example.com").unwrap();
+    let tx = TransactionRequest::new();
+    let _ = provider.send_transaction(tx, None).await;
+}
+"""
+        f = tmp_path / "web3.rs"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        subjects = {f.subject for f in facts}
+        assert any("Provider" in s for s in subjects)
+        assert any("TransactionRequest" in s for s in subjects)
+        assert any("send_transaction" in s for s in subjects)
+
+    def test_evidence_provenance(self, tmp_path: Path):
+        code = """use std::time::Duration;
+pub fn handler() {
+    let _ = tokio::time::sleep(Duration::from_secs(1));
+}
+"""
+        f = tmp_path / "prov.rs"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        scoped_facts = [f for f in facts if f.scope == "handler"]
+        assert len(scoped_facts) >= 1
+        fact = scoped_facts[0]
+        assert fact.file_path == f
+        assert fact.line_range[0] >= 1
+        assert "tokio::time::sleep" in fact.snippet
+        assert fact.scope == "handler"
+        assert fact.language == "rust"
+
+    def test_aggregator_compatibility(self, tmp_path: Path):
+        code = """use redis::AsyncCommands;
+pub async fn cache_val(con: &mut redis::aio::Connection) {
+    let _: () = con.set("k", "v").await.unwrap();
+}
+"""
+        f = tmp_path / "agg.rs"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        aggregator = EvidenceAggregator()
+        bundles = aggregator.aggregate(facts)
+        assert isinstance(bundles, list)
+        caching = [b for b in bundles if b.concept_id == "foundation.caching"]
+        assert len(caching) >= 1
 
 
 class TestRustScannerRobustness:

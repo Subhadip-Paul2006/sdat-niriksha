@@ -99,6 +99,29 @@ RUST_PATTERNS: List[tuple[str, SignalKind, re.Pattern, str, EvidenceKind]] = [
     # Rate Limiting
     ("foundation.rate-limiting", SignalKind.PRESENCE, re.compile(r"use\s+governor::|tower::limit::RateLimit"), "rust", EvidenceKind.IMPORT),
     ("foundation.rate-limiting", SignalKind.PRESENCE, re.compile(r"RateLimiter::direct|Quota::per_second"), "rust", EvidenceKind.CALL),
+
+    # Raw Networking & Sockets
+    ("networking.socket", SignalKind.PRESENCE, re.compile(r"std::net::(?:TcpListener|TcpStream|UdpSocket)|tokio::net::(?:TcpListener|TcpStream|UdpSocket)"), "rust", EvidenceKind.IMPORT),
+    ("networking.socket", SignalKind.PRESENCE, re.compile(r"TcpListener::bind|UdpSocket::bind"), "rust", EvidenceKind.CALL),
+
+    # P2P & Distributed Systems
+    ("networking.p2p", SignalKind.PRESENCE, re.compile(r"use\s+libp2p::|libp2p::swarm|SwarmBuilder"), "rust", EvidenceKind.IMPORT),
+
+    # CLI, Tooling & Process Execution
+    ("tooling.cli", SignalKind.PRESENCE, re.compile(r"use\s+clap::|#\[derive\(Parser\)\]|#\[derive\(Subcommand\)\]"), "rust", EvidenceKind.FRAMEWORK_MARKER),
+    ("tooling.cli", SignalKind.PRESENCE, re.compile(r"std::process::Command::new|Command::new\("), "rust", EvidenceKind.CALL),
+
+    # RPC & Microservices
+    ("networking.rpc", SignalKind.PRESENCE, re.compile(r"use\s+tonic::|tonic::transport"), "rust", EvidenceKind.IMPORT),
+
+    # Blockchain / Web3 Client Integration (Structural Evidence)
+    ("blockchain-web3.rpc", SignalKind.PRESENCE, re.compile(r"use\s+(?:ethers|alloy|web3|solana_client|subxt)::"), "rust", EvidenceKind.IMPORT),
+    ("blockchain-web3.rpc", SignalKind.PRESENCE, re.compile(r"Provider::<Http>::try_from|Provider::new_client|RpcClient::new"), "rust", EvidenceKind.INSTANTIATION),
+    ("blockchain-web3.contract", SignalKind.PRESENCE, re.compile(r"Contract::new|abigen!"), "rust", EvidenceKind.CALL),
+    ("blockchain-web3.transaction", SignalKind.PRESENCE, re.compile(r"TransactionRequest::new|TypedTransaction"), "rust", EvidenceKind.CALL),
+    ("blockchain-web3.signing", SignalKind.PRESENCE, re.compile(r"SignerMiddleware|LocalWallet|\.sign_transaction\("), "rust", EvidenceKind.CALL),
+    ("blockchain-web3.submission", SignalKind.PRESENCE, re.compile(r"\.send_transaction\(|\.send_raw_transaction\("), "rust", EvidenceKind.CALL),
+    ("blockchain-web3.events", SignalKind.PRESENCE, re.compile(r"\.subscribe_logs\(|\.subscribe_blocks\(|\.watch_blocks\("), "rust", EvidenceKind.CALL),
 ]
 
 RUST_HARDCODED_SECRET_RE = re.compile(
@@ -210,6 +233,12 @@ def _scan_rust_evidence(file_path: Path) -> List[EvidenceFact]:
         detected_library = "tokio"
     elif "redis::" in content:
         detected_library = "redis-rs"
+    elif "ethers::" in content or "alloy::" in content:
+        detected_library = "ethers"
+    elif "libp2p" in content:
+        detected_library = "libp2p"
+    elif "clap" in content:
+        detected_library = "clap"
 
     for concept_id, _sig_kind, pattern, _lang, ev_kind in RUST_PATTERNS:
         for idx, line in enumerate(lines, start=1):

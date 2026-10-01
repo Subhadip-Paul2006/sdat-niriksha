@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from sdat.evidence.aggregator import EvidenceAggregator
 from sdat.models import EvidenceKind, SignalKind
 from sdat.scanners.base import LanguageScanner
 from sdat.scanners.c_cpp_scanner import CCppScanner
@@ -227,6 +228,82 @@ void copy_data(char *dst, const char *src) {
 
         weaknesses = [s for s in signals if s.kind == SignalKind.WEAKNESS]
         assert any(w.concept_id == "security.buffer-overflow" for w in weaknesses)
+
+    def test_detect_cli_tooling(self, tmp_path: Path):
+        code = """#include <getopt.h>
+int main(int argc, char **argv) {
+    int opt = getopt_long(argc, argv, "h", 0, 0);
+    return 0;
+}
+"""
+        f = tmp_path / "cli.c"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        cli_facts = [f for f in facts if "getopt" in f.subject]
+        assert len(cli_facts) >= 1
+
+    def test_detect_graphics_and_multimedia(self, tmp_path: Path):
+        code = """#include <GL/gl.h>
+#include <GLFW/glfw3.h>
+void render() {
+    GLFWwindow* window = glfwCreateWindow(640, 480, "Demo", NULL, NULL);
+}
+"""
+        f = tmp_path / "gfx.cpp"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        subjects = {f.subject for f in facts}
+        assert any("GLFW" in s or "glfwCreateWindow" in s for s in subjects)
+
+    def test_detect_cryptography_and_ssl(self, tmp_path: Path):
+        code = """#include <openssl/ssl.h>
+void secure_connect(SSL *ssl) {
+    SSL_connect(ssl);
+}
+"""
+        f = tmp_path / "crypto.c"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        subjects = {f.subject for f in facts}
+        assert any("SSL_connect" in s or "openssl" in s for s in subjects)
+
+    def test_evidence_provenance(self, tmp_path: Path):
+        code = """#include <sys/socket.h>
+void init_socket() {
+    int s = socket(AF_INET, SOCK_STREAM, 0);
+}
+"""
+        f = tmp_path / "prov.c"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        sock_facts = [f for f in facts if "socket" in f.subject]
+        assert len(sock_facts) >= 1
+        fact = sock_facts[0]
+        assert fact.file_path == f
+        assert fact.line_range[0] >= 1
+        assert "socket" in fact.snippet
+        assert fact.scope == "init_socket"
+        assert fact.language == "c_cpp"
+
+    def test_aggregator_compatibility(self, tmp_path: Path):
+        code = """#include <stdlib.h>
+char* get_cfg() {
+    return getenv("DATABASE_URL");
+}
+"""
+        f = tmp_path / "agg.c"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        aggregator = EvidenceAggregator()
+        bundles = aggregator.aggregate(facts)
+        assert isinstance(bundles, list)
+        cfg_bundles = [b for b in bundles if b.concept_id == "foundation.config"]
+        assert len(cfg_bundles) >= 1
 
 
 class TestCCppScannerRobustness:

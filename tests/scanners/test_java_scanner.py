@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from sdat.evidence.aggregator import EvidenceAggregator
 from sdat.models import EvidenceKind, SignalKind
 from sdat.scanners.base import LanguageScanner
 from sdat.scanners.java_scanner import JavaScanner
@@ -172,6 +173,121 @@ class AsyncWorker {
 
         coroutine_facts = [f for f in facts if "suspend fun" in f.subject or "Dispatchers.IO" in f.subject]
         assert len(coroutine_facts) >= 1
+
+    def test_detect_cli_and_tooling(self, tmp_path: Path):
+        code = """package com.example.cli;
+import picocli.CommandLine;
+import picocli.CommandLine.Command;
+@Command(name = "sync", mixinStandardHelpOptions = true)
+public class SyncCli implements Runnable {
+    public void run() {
+        CommandLine.call(new SyncCli());
+    }
+}
+"""
+        f = tmp_path / "SyncCli.java"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        cli_facts = [f for f in facts if any("tooling.cli" in h for h in f.identifier_hints)]
+        assert len(cli_facts) >= 1
+
+    def test_detect_raw_networking_and_netty(self, tmp_path: Path):
+        code = """package com.example.net;
+import java.net.ServerSocket;
+import io.netty.bootstrap.ServerBootstrap;
+public class SocketServer {
+    public void listen() throws Exception {
+        ServerSocket s = new ServerSocket(8080);
+        ServerBootstrap b = new ServerBootstrap();
+    }
+}
+"""
+        f = tmp_path / "SocketServer.java"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        subjects = {f.subject for f in facts}
+        assert any("ServerSocket" in s for s in subjects)
+        assert any("ServerBootstrap" in s for s in subjects)
+
+    def test_detect_android_client(self, tmp_path: Path):
+        code = """package com.example.mobile;
+import android.os.Bundle;
+import android.app.Activity;
+public class MainActivity extends Activity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {}
+}
+"""
+        f = tmp_path / "MainActivity.java"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        android_facts = [f for f in facts if any("client.android" in h for h in f.identifier_hints)]
+        assert len(android_facts) >= 1
+
+    def test_detect_web3_structural_evidence(self, tmp_path: Path):
+        code = """package com.example.web3;
+import org.web3j.protocol.Web3j;
+import org.web3j.protocol.http.HttpService;
+import org.web3j.tx.FastRawTransactionManager;
+public class EthService {
+    public void init() {
+        Web3j web3 = Web3j.build(new HttpService("https://rpc.example.com"));
+        FastRawTransactionManager txMgr = new FastRawTransactionManager(web3, null);
+    }
+}
+"""
+        f = tmp_path / "EthService.java"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        subjects = {f.subject for f in facts}
+        assert any("Web3j" in s for s in subjects)
+        assert any("Web3j.build" in s or "HttpService" in s for s in subjects)
+        assert any("FastRawTransactionManager" in s for s in subjects)
+        assert any(f.kind == EvidenceKind.IMPORT for f in facts)
+
+    def test_evidence_provenance(self, tmp_path: Path):
+        code = """package com.example;
+import java.net.ServerSocket;
+public class Server {
+    public void start() throws Exception {
+        ServerSocket s = new ServerSocket(9000);
+    }
+}
+"""
+        f = tmp_path / "Prov.java"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        server_facts = [f for f in facts if "ServerSocket" in f.subject]
+        assert len(server_facts) >= 1
+        fact = server_facts[0]
+        assert fact.file_path == f
+        assert fact.line_range[0] >= 1
+        assert "ServerSocket" in fact.snippet
+        assert fact.scope == "start"
+        assert fact.language == "java"
+
+    def test_aggregator_compatibility(self, tmp_path: Path):
+        code = """package com.example;
+import org.springframework.cache.annotation.Cacheable;
+public class UserService {
+    @Cacheable("users")
+    public String getUser(String id) { return id; }
+}
+"""
+        f = tmp_path / "Agg.java"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        aggregator = EvidenceAggregator()
+        bundles = aggregator.aggregate(facts)
+        assert isinstance(bundles, list)
+        caching = [b for b in bundles if b.concept_id == "foundation.caching"]
+        assert len(caching) >= 1
 
 
 class TestJavaScannerRobustness:

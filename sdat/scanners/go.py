@@ -119,6 +119,31 @@ GO_PATTERNS: List[tuple[str, SignalKind, re.Pattern, str, EvidenceKind]] = [
     # Database / ORM
     ("data.orm", SignalKind.PRESENCE, re.compile(r"gorm\.io/gorm|github\.com/jmoiron/sqlx|entgo\.io/ent"), "go", EvidenceKind.IMPORT),
     ("data.orm", SignalKind.PRESENCE, re.compile(r"gorm\.Open|sqlx\.Connect|ent\.NewClient"), "go", EvidenceKind.INSTANTIATION),
+
+    # Raw Networking & Sockets
+    ("networking.socket", SignalKind.PRESENCE, re.compile(r"\bnet\.(?:Listen|ListenTCP|ListenUDP|Dial|DialTimeout)\("), "go", EvidenceKind.CALL),
+    ("networking.socket", SignalKind.PRESENCE, re.compile(r"\bnet\.(?:Conn|Listener|PacketConn)\b"), "go", EvidenceKind.CONCURRENCY),
+    ("networking.proxy", SignalKind.PRESENCE, re.compile(r"httputil\.NewSingleHostReverseProxy|httputil\.ReverseProxy"), "go", EvidenceKind.INSTANTIATION),
+
+    # CLI, Tooling & Process Execution
+    ("tooling.cli", SignalKind.PRESENCE, re.compile(r"github\.com/(?:spf13/cobra|urfave/cli)"), "go", EvidenceKind.IMPORT),
+    ("tooling.cli", SignalKind.PRESENCE, re.compile(r"flag\.(?:Parse|StringVar|IntVar|BoolVar)\("), "go", EvidenceKind.CALL),
+    ("tooling.cli", SignalKind.PRESENCE, re.compile(r"exec\.Command|exec\.CommandContext"), "go", EvidenceKind.CALL),
+
+    # RPC & Microservices
+    ("networking.rpc", SignalKind.PRESENCE, re.compile(r"google\.golang\.org/grpc|net/rpc"), "go", EvidenceKind.IMPORT),
+    ("networking.rpc", SignalKind.PRESENCE, re.compile(r"grpc\.NewServer|grpc\.Dial|grpc\.NewClient|rpc\.NewServer"), "go", EvidenceKind.INSTANTIATION),
+
+    # Blockchain / Web3 Client Integration (Structural Evidence)
+    ("blockchain-web3.rpc", SignalKind.PRESENCE, re.compile(r"github\.com/ethereum/go-ethereum/(?:ethclient|rpc)"), "go", EvidenceKind.IMPORT),
+    ("blockchain-web3.rpc", SignalKind.PRESENCE, re.compile(r"ethclient\.Dial|ethclient\.DialContext|rpc\.Dial|rpc\.DialContext"), "go", EvidenceKind.INSTANTIATION),
+    ("blockchain-web3.contract", SignalKind.PRESENCE, re.compile(r"bind\.NewBoundContract|accounts/abi"), "go", EvidenceKind.CALL),
+    ("blockchain-web3.transaction", SignalKind.PRESENCE, re.compile(r"types\.NewTransaction|types\.NewTx|bind\.NewKeyedTransactorWithChainID"), "go", EvidenceKind.CALL),
+    ("blockchain-web3.signing", SignalKind.PRESENCE, re.compile(r"types\.SignTx|crypto\.Sign\b|bind\.SignerFn"), "go", EvidenceKind.CALL),
+    ("blockchain-web3.submission", SignalKind.PRESENCE, re.compile(r"\.SendTransaction\("), "go", EvidenceKind.CALL),
+    ("blockchain-web3.confirmation", SignalKind.PRESENCE, re.compile(r"\.TransactionReceipt\(|bind\.WaitMined|bind\.WaitDeployed"), "go", EvidenceKind.CALL),
+    ("blockchain-web3.events", SignalKind.PRESENCE, re.compile(r"\.SubscribeFilterLogs\(|\.FilterLogs\(|\.SubscribeNewHead\("), "go", EvidenceKind.CALL),
+    ("blockchain-web3.state", SignalKind.PRESENCE, re.compile(r"\.PendingNonceAt\(|\.NonceAt\(|\.BalanceAt\(|\.CodeAt\("), "go", EvidenceKind.CALL),
 ]
 
 HARDCODED_SECRET_RE = re.compile(
@@ -258,6 +283,12 @@ def _scan_go_evidence(file_path: Path) -> List[EvidenceFact]:
         detected_library = "pgx"
     elif "gorm" in content:
         detected_library = "gorm"
+    elif "go-ethereum" in content or "ethclient" in content:
+        detected_library = "go-ethereum"
+    elif "grpc" in content:
+        detected_library = "grpc"
+    elif "cobra" in content:
+        detected_library = "cobra"
 
     for concept_id, sig_kind, pattern, lang, ev_kind in GO_PATTERNS:
         for idx, line in enumerate(lines, start=1):

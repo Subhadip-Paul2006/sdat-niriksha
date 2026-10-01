@@ -130,11 +130,11 @@
 
 ## After v0.1.0 — Architecture Evolution Roadmap
 
-- **v0.2.0:** Multi-language scanners, domain agents, Common Evidence Model (`EvidenceFact`), community contributions
-- **v0.3.0:** Two-Tier Swarm, Project Classifier (28 categories), Research Agent (peer patterns & literature)
-- **v0.4.0:** AI Gateway abstraction (Local runtimes, Hosted/Free endpoints, BYOK APIs), Archify-based structured reports, optional AI report enhancements
-- **v0.5.0:** Optional SDAT Chatbot (grounded audit Q&A + general concepts) and Multimodal features (architecture diagrams & screenshot explanations)
-- **v1.0.0:** Production-ready CI/CD integration, and the Final Guided Solution Phase (step-by-step remediation)
+- **v0.2.0:** Common Evidence Model (`EvidenceFact`), Evidence Aggregator, extended language scanners (TypeScript, Go, Rust, C/C++, PHP, Java/Kotlin)
+- **v0.3.0:** Profiling & Project Classification (`ProjectProfile`, multi-workload support across 28 categories), Tier 1 Chain-Neutral Web3 Baseline audit
+- **v0.4.0:** AI Gateway abstraction (Local runtimes, Hosted/Free endpoints, BYOK APIs), Archify-based structured reports, Chain-Specific AI Research & `DesignDelta` architectural planning
+- **v0.5.0:** Optional SDAT Chatbot (grounded audit Q&A + general concepts) and Multimodal visual inspection (architecture diagrams & screenshot explanations)
+- **v1.0.0:** Production-ready CI/CD integration, and the Final Guided Solution Phase (interactive human-in-the-loop remediation)
 
 ---
 

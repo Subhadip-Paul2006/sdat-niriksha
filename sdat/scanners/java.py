@@ -81,6 +81,27 @@ JAVA_PATTERNS: List[tuple[str, SignalKind, re.Pattern, str, EvidenceKind]] = [
 
     # Auth & Security
     ("foundation.auth", SignalKind.PRESENCE, re.compile(r"@EnableWebSecurity|SecurityFilterChain|@PreAuthorize|PasswordEncoder"), "java", EvidenceKind.ANNOTATION),
+
+    # CLI & Tooling
+    ("tooling.cli", SignalKind.PRESENCE, re.compile(r"picocli\.CommandLine|@Command\b|CommandLine\.call|CommandLine\.run"), "java", EvidenceKind.CALL),
+    ("tooling.cli", SignalKind.PRESENCE, re.compile(r"org\.apache\.commons\.cli|Options\(\)|CommandLineParser"), "java", EvidenceKind.INSTANTIATION),
+
+    # Raw Networking & Sockets
+    ("networking.socket", SignalKind.PRESENCE, re.compile(r"new\s+ServerSocket\(|new\s+Socket\(|SocketChannel\.open|ServerSocketChannel\.open"), "java", EvidenceKind.CALL),
+    ("networking.socket", SignalKind.PRESENCE, re.compile(r"io\.netty\.bootstrap\.(?:ServerBootstrap|Bootstrap)"), "java", EvidenceKind.INSTANTIATION),
+
+    # Android / Mobile Client
+    ("client.android", SignalKind.PRESENCE, re.compile(r"extends\s+(?:Activity|AppCompatActivity)\b|import\s+android\.(?:app\.Activity|os\.Bundle)"), "java", EvidenceKind.INHERITANCE),
+
+    # Web3 & Blockchain Integration
+    ("web3.client", SignalKind.PRESENCE, re.compile(r"import\s+org\.web3j\.|org\.web3j\.protocol\.Web3j"), "java", EvidenceKind.IMPORT),
+    ("web3.rpc", SignalKind.PRESENCE, re.compile(r"Web3j\.build\(|HttpService\(|WebSocketService\("), "java", EvidenceKind.CALL),
+    ("web3.contract", SignalKind.PRESENCE, re.compile(r"Contract\.deploy\(|Contract\.load\(|RemoteCall<"), "java", EvidenceKind.CALL),
+    ("web3.transaction", SignalKind.PRESENCE, re.compile(r"TransactionManager|RawTransaction|FastRawTransactionManager"), "java", EvidenceKind.INSTANTIATION),
+    ("web3.transaction", SignalKind.PRESENCE, re.compile(r"sendFunds\(|sendTransaction\(|ethSendRawTransaction\("), "java", EvidenceKind.CALL),
+    ("web3.transaction", SignalKind.PRESENCE, re.compile(r"ethGetTransactionReceipt\(|waitForTransactionReceipt\("), "java", EvidenceKind.CALL),
+    ("web3.event", SignalKind.PRESENCE, re.compile(r"ethLogFlowable\(|replayPastAndFutureEventsFlowable\("), "java", EvidenceKind.CALL),
+    ("web3.transaction", SignalKind.PRESENCE, re.compile(r"getNonce\("), "java", EvidenceKind.CALL),
 ]
 
 JAVA_SECRET_RE = re.compile(
@@ -190,6 +211,12 @@ def _scan_java_evidence(file_path: Path) -> List[EvidenceFact]:
         detected_library = "hikaricp"
     elif "micrometer" in content:
         detected_library = "micrometer"
+    elif "web3j" in content.lower():
+        detected_library = "web3j"
+    elif "netty" in content.lower():
+        detected_library = "netty"
+    elif "picocli" in content.lower():
+        detected_library = "picocli"
 
     for concept_id, _sig_kind, pattern, _lang, ev_kind in JAVA_PATTERNS:
         for idx, line in enumerate(lines, start=1):

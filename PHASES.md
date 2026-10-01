@@ -117,57 +117,84 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
 
 ## Phase 4 — Go, Rust, C/C++, PHP, Java/Kotlin, Ruby, Swift, Dart Scanners
 
-**Status:** 🔵 Planned / Stubs only (~5%)
+**Status:** 🟡 In Progress (~65%)
 
 **Definition of Done:**
-- [x] Stubs created: `go_scanner.py`, `java_scanner.py`, `php_scanner.py`, `ruby_scanner.py`
-- [ ] Complete signal extractors:
-  - [ ] `go_scanner.py` — ≥ 10 signals
-  - [ ] `rust_scanner.py` — ≥ 10 signals (Tokio, Actix, Axum, Warp, embedded)
-  - [ ] `c_cpp_scanner.py` — ≥ 10 signals (POSIX, kernel modules, embedded, firmware)
-  - [ ] `php_scanner.py` — ≥ 10 signals
-  - [ ] `java_scanner.py` — ≥ 10 signals
-  - [ ] `ruby_scanner.py` — ≥ 10 signals
-  - [ ] `swift_scanner.py` — ≥ 10 signals (iOS, macOS, SwiftUI, Vapor)
-  - [ ] `dart_scanner.py` — ≥ 10 signals (Flutter widgets, platform channels, FFI)
-- [ ] Each has ≥ 10 passing tests
+- [x] Phase 4A: Go Scanner (`sdat/scanners/go.py`, `go_scanner.py`, fixture, 28 tests passing)
+- [x] Phase 4B: Rust Scanner (`sdat/scanners/rust.py`, `rust_scanner.py`, fixture, 25 tests passing)
+- [x] Phase 4C: C/C++ Scanner (`sdat/scanners/c_cpp.py`, `c_cpp_scanner.py`, fixture, 26 tests passing)
+- [x] Phase 4D: PHP Scanner (`sdat/scanners/php.py`, `php_scanner.py`, fixture, 23 tests passing)
+- [x] Phase 4E: Java/Kotlin Scanner (`sdat/scanners/java.py`, `java_scanner.py`, fixture, 23 tests passing)
+- [ ] Phase 4F: Ruby Scanner (`sdat/scanners/ruby_scanner.py` — ≥ 10 signals, test fixture, ≥ 10 tests)
+- [ ] Phase 4G: Swift Scanner (`sdat/scanners/swift_scanner.py` — iOS/macOS, SwiftUI, Vapor, ≥ 10 tests)
+- [ ] Phase 4H: Dart / Flutter Scanner (`sdat/scanners/dart_scanner.py` — widgets, channels, ≥ 10 tests)
 
-**Exit condition:** Each scanner produces valid output on a 200-line representative sample.
+*Architecture Note:* Scanners act strictly as **capability extractors** emitting `EvidenceFact`s. They never enforce workload assumptions (e.g. Go is not assumed to be a server; Rust is not assumed to be systems).
+
+**Exit condition:** All 8 language scanners produce valid `EvidenceFact`s on representative fixture projects. (Currently 5 of 8 completed and verified).
 
 ---
 
-## Phase 5 — Frontend Framework Scanners
+## Phase 5 — Frontend System-Design Auditing Architecture
 
-**Status:** 🔵 Planned / Stubs only (~5%)
+**Status:** 🟢 Completed (100% Core Architecture & Agent Evaluation)
+
+**Core Principle:**
+"Frontend auditing is system-design auditing, not visual inspection or language syntax checks. Do not ask only whether the UI exists; ask how the UI is rendered, loaded, navigated, updated, fetched, cached, structured, degraded, and measured."
 
 **Definition of Done:**
-- [x] Stubs created: `react_scanner.py`, `vue_scanner.py`, `svelte_scanner.py`, `angular_scanner.py`
-- [ ] Full component & architecture pattern detection implemented
-- [ ] `tests/scanners/test_frontend_scanners.py` — ≥ 10 passing tests
+- [x] **Framework-Agnostic Workload Model**: Audits frontend architecture across HTML/CSS/JS, React, Next.js, Vue, Svelte, Astro, Bootstrap, heavy visual/3D pipelines (Three.js/Canvas), and Web3 frontends.
+- [x] **Frontend KnowledgePack (`sdat/frontend/knowledge_pack.py`)**: 15 system-design rule categories:
+  - A. Rendering Architecture (SSR, SSG, CSR, Hydration, Streaming, Boundaries)
+  - B. Page / Route Architecture (SPA vs MPA, dynamic routes, 404 fallbacks)
+  - C. Loading Strategy (Dynamic imports, lazy loading, Suspense, progressive sections)
+  - D. Runtime Performance (Memoization, list virtualization, DOM depth)
+  - E. DOM / Component Architecture (Component boundaries, hooks count, nesting)
+  - F. Responsive Design Architecture (Breakpoints, viewport meta, fluid styling)
+  - G. Asset Architecture (Next/Image optimization, native lazy loading, modern formats)
+  - H. State Management (Local vs shared vs global state architecture)
+  - I. Data Fetching (REST, GraphQL, WebSocket, SSE, request waterfalls)
+  - J. Caching & Client Storage (Query caching, stale-while-revalidate, localStorage hygiene)
+  - K. Error Handling & Loading UX (Error boundaries, fallbacks, skeletons)
+  - L. Accessibility Architecture (Semantic HTML5, ARIA labels, alt tags)
+  - M. Frontend Security (XSS prevention, raw HTML sanitization, client secret shielding)
+  - N. Network / API Interaction (Request timeouts, AbortController cancellation)
+  - O. UX / Perceived Latency (Progressive loading, perceived vs runtime separation)
+  - *Plus*: Web3 Frontend intersection (wallet connection UX, transaction states, provider fallbacks).
+- [x] **Page & Route Analyzer (`sdat/frontend/page_analyzer.py`)**: Discovers pages, routes, rendering models, complexity metrics, and asset behaviors.
+- [x] **Explainable Scoring Engine (`sdat/frontend/scoring.py`)**: Calculates transparent dimension scores (0–100) and application frontend score grounded in rule evaluations; explicitly marks insufficient evidence without guessing.
+- [x] **Runtime Performance Layer (`sdat/frontend/runtime.py`)**: Clear separation between static potential hazards and actual runtime metrics; offline runs mark runtime metrics as unmeasured without fabricating data.
+- [x] **D-21 Frontend Agent (`sdat/frontend/agent.py`)**: Conforms strictly to `AGENTS.md` Swarm contract.
+- [x] **Full Test Coverage (`tests/frontend/`)**: 32 unit tests verifying multi-framework behavior, scoring, page analysis, and runtime separation; full repository regression passes (323 tests total).
 
 ---
 
-## Phase 6 — Classifier
+## Phase 6 — Profiler & Project Classifier
 
 **Status:** 🟡 Partial (~25%)
 
 **Definition of Done:**
-- [x] 27 project classifications defined in `concepts/project-classifications.yaml`
+- [x] 28 project classifications defined in `concepts/project-classifications.yaml`
 - [x] Category to agent mapping defined in `config/swarm_agent_map.yaml`
+- [ ] Layered profiling architecture:
+  - Strict separation: Language discovery ("how written") vs. Project classification ("what it is doing")
+  - Multi-workload classification: support repositories matching multiple simultaneous domains (e.g. `backend-web` + `blockchain-web3`)
+  - Web3 detection separated from Chain identification ("unknown chain" supported)
+- [ ] `ProjectProfile` synthesis module (languages, frameworks, ecosystems, project_types, capabilities, deployment_model, data_stores, communication_patterns, blockchain context, applicable_rule_packs)
 - [ ] `classifier/classify.py` — entry point
 - [ ] `manifest_parser.py` — reads all manifest files (package.json, Cargo.toml, Podfile, pubspec.yaml, etc.)
 - [ ] `directory_analyzer.py` — walks directory structure
 - [ ] `framework_detector.py` — regex/AST for framework markers
-- [ ] `heuristics.yaml` — deterministic rule set for all 27 categories
+- [ ] `heuristics.yaml` — deterministic rule set for all 28 categories
 - [ ] `tests/classifier/test_classifier.py` — ≥ 20 passing tests covering each category
-- [ ] Classification output schema defined in TRD §2.4
-- [ ] Dynamic agent selection logic in orchestrator reads classification output
+- [ ] Classification output schema defined in TRD §2.4 (including `ProjectProfile`)
+- [ ] Dynamic agent and rule-pack selection logic in orchestrator reads `ProjectProfile`
 
-**Exit condition:** Classifying a fixture repo for each of the categories produces correct primary/secondary labels with ≥ 80% confidence.
+**Exit condition:** Classifying a fixture repo for each category produces correct multi-label `ProjectProfile` with ≥ 80% confidence.
 
 ---
 
-## Phase 7 — Research Agent
+## Phase 7 — Research Agent (Peer & Chain-Specific Research)
 
 **Status:** 🔵 Planned (0%)
 
@@ -178,6 +205,9 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
 - [ ] `reference_filter.py` — allowlisted domain filtering
 - [ ] `peer_analyzer.py` — extracts patterns from peer READMEs
 - [ ] `literature_search.py` — arxiv, book catalogs
+- [ ] Chain-Specific AI Research sub-module:
+  - Conducts deep dive on identified network constraints (e.g. Polygon gas volatility, reorg depth, bridge latency)
+  - Strict integrity requirement: research findings provide external context and operational recommendations, NEVER target code proof
 - [ ] `custom_kb_builder.py` — synthesizes concept files from literature
 - [ ] Self-improvement mode: detects when < 3 peers found and triggers custom KB generation
 - [ ] `research/config.yaml` — provider, timeouts, allowed domains
@@ -207,6 +237,8 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
 - [x] 44 agent `scope.yaml` files generated in `config/agents/`
 - [x] `sdat/swarm/merger.py` implements deduplication and confidence-based conflict resolution
 - [x] Rule evaluation engine in `sdat/rules/engine.py` and `sdat/rules/architecture.py` maps signals to decisions
+- [ ] Domain Knowledge Packs (`KnowledgePack` abstraction): modular domain rules decoupled from generic system design
+- [ ] Tier 1 Chain-Neutral Web3 Baseline Audit (Zero AI, deterministic evaluation of 11 universal blockchain client responsibilities)
 - [ ] Individual agent prompt templates (`agent.md`) and adapters for all 44 agents
 - [ ] Dynamic agent dispatch set built by orchestrator from classification
 - [ ] `tests/swarm/test_orchestrator.py` — validates dynamic dispatch from mock classification
@@ -394,6 +426,9 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
   - Adds "Why This Matters" practical impact context to technical issues
   - Provides simplified explanations of complex distributed system patterns
   - Factual findings, file citations, and line numbers remain 100% untouched and traceable
+- [ ] `DesignDelta` Generator:
+  - Reconciles deterministic baseline audit findings with chain-specific / domain-specific AI research
+  - Generates actionable, grounded architecture modification plans
 - [ ] Distinct visual styling for AI commentary vs. deterministic evidence
 
 **Exit condition:** Running with AI generates an Archify report with an executive summary; running without AI generates the exact same factual report minus the summary.
@@ -493,16 +528,16 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
 | Phase | Name | Layer | Status | Completion | Hard Dependencies |
 |-------|------|-------|--------|------------|-------------------|
 | 0 | Repository Scaffolding | Core | ✅ Complete | 100% | — |
-| 1 | KB Foundation (61 concepts, 44 agents, 27 categories) | Core | ✅ Complete | 100% | Phase 0 |
+| 1 | KB Foundation (61 concepts, 44 agents, 28 categories) | Core | ✅ Complete | 100% | Phase 0 |
 | 2 | Python Scanner | Core | ✅ Complete | 100% | Phase 1 |
 | 3 | TS/Node Scanner | Core | ✅ Complete | 100% | Phase 1 |
 | 2.5 | Common Evidence Model & Aggregator | Core | ✅ Complete | 100% | Phase 2, 3 |
-| 4 | Go/Rust/C/C++/PHP/Java/Ruby/Swift/Dart Scanners | Core | 🔵 Planned (Stubs) | ~5% | Phase 2.5 |
+| 4 | Go/Rust/C/C++/PHP/Java/Ruby/Swift/Dart Scanners | Core | 🟡 In Progress (4A-4E Done) | ~65% | Phase 2.5 |
 | 5 | Frontend Framework Scanners | Core | 🔵 Planned (Stubs) | ~5% | Phase 1 |
-| 6 | Classifier | Core | 🟡 Partial | ~25% | Phase 2-5 |
-| 7 | Research Agent | Core | 🔵 Planned | 0% | Phase 6 |
+| 6 | Profiler & Project Classifier | Core | 🟡 Partial | ~25% | Phase 2-5 |
+| 7 | Research Agent (Peer & Chain Research) | Core | 🔵 Planned | 0% | Phase 6 |
 | 8 | General Agent A-99 / F-99 | Core | 🔵 Planned | 0% | Phase 1 |
-| 9 | Swarm Agents & Dispatch (44 agents) | Core | 🟡 In Progress | ~35% | Phase 6, 8 |
+| 9 | Swarm Agents & Dispatch (44 agents + Web3 Baseline)| Core | 🟡 In Progress | ~35% | Phase 6, 8 |
 | 10 | Renderer & Archify Foundation | Core | 🟡 In Progress | ~60% | Phase 1, 6, 9 |
 | 11 | Integration & Release | Core | 🟡 Partial | ~25% | Phase 6-10 |
 | 12 | Community Knowledge Base | Core | 🟡 Partial | ~50% | Phase 11 |
@@ -512,12 +547,12 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
 | 16 | Local / Open-Source Model Support | AI Layer | 🔵 Planned | 0% | Phase 15 |
 | 17 | Hosted & BYOK Provider Integration | AI Layer | 🔵 Planned | 0% | Phase 15 |
 | 18 | AI Setup Wizard & Model Discovery | AI Layer | 🔵 Planned | 0% | Phase 16, 17 |
-| 19 | Archify Report Pipeline & AI Enhancer | AI Layer | 🔵 Planned | 0% | Phase 10, 15 |
+| 19 | Archify Report Pipeline, AI Enhancer & DesignDelta | AI Layer | 🔵 Planned | 0% | Phase 10, 15 |
 | 20 | Focused Explanation Tools & UX | AI Layer | 🔵 Planned | 0% | Phase 19 |
 | 21 | SDAT Chatbot (Grounded Assistant) | AI Layer | 🔵 Planned | 0% | Phase 18, 20 |
 | 22 | Multimodal Features (Diagrams & Visuals)| AI Layer | 🔵 Planned | 0% | Phase 18, 21 |
 | 23 | AI Grounding, Evaluation & Benchmarks | AI Layer | 🔵 Planned | 0% | Phase 21, 22 |
 | 24 | FINAL Solution Phase (Guided Remediation)| AI Layer | 🔵 Planned | 0% | Phase 15–23 |
 
-**Core SDAT Engine Completion:** **~45%**  
+**Core SDAT Engine Completion:** **~52%**  
 **AI Layer Completion:** **0% (Planning & Architecture Phase Complete)**

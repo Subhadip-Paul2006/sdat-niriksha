@@ -38,3 +38,12 @@ async fn process_with_retry(job: &str) -> Result<(), backoff::Error<std::io::Err
         Ok(())
     }).await
 }
+
+pub fn bind_p2p_socket(addr: &str) -> std::io::Result<std::net::TcpListener> {
+    std::net::TcpListener::bind(addr)
+}
+
+pub fn create_web3_provider(url: &str) -> Result<ethers::providers::Provider<ethers::providers::Http>, url::ParseError> {
+    ethers::providers::Provider::<ethers::providers::Http>::try_from(url)
+}
+

@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"net"
 	"sync"
 	"time"
 
 	"github.com/cenkalti/backoff/v4"
+	"github.com/ethereum/go-ethereum/ethclient"
 	"go.uber.org/zap"
 )
 
@@ -63,3 +65,12 @@ func (q *JobQueue) Close() {
 	close(q.jobs)
 	q.wg.Wait()
 }
+
+func StartP2PListener(addr string) (net.Listener, error) {
+	return net.Listen("tcp", addr)
+}
+
+func ConnectBlockchainClient(rawURL string) (*ethclient.Client, error) {
+	return ethclient.Dial(rawURL)
+}
+

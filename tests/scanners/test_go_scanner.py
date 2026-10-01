@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from sdat.evidence.aggregator import EvidenceAggregator
 from sdat.models import EvidenceKind, SignalKind
 from sdat.scanners.base import LanguageScanner
 from sdat.scanners.go_scanner import GoScanner
@@ -229,6 +230,114 @@ func NewProducer() *kafka.Writer {
 
         kafka_facts = [f for f in facts if "kafka" in f.subject]
         assert len(kafka_facts) >= 1
+
+    def test_detect_networking_and_sockets(self, tmp_path: Path):
+        code = """package netdaemon
+import "net"
+func StartServer() {
+    l, _ := net.Listen("tcp", ":8080")
+    defer l.Close()
+    conn, _ := net.Dial("tcp", "127.0.0.1:8080")
+    defer conn.Close()
+}
+"""
+        f = tmp_path / "net.go"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        net_facts = [f for f in facts if "net.Listen" in f.subject or "net.Dial" in f.subject]
+        assert len(net_facts) == 2
+        assert all(f.kind == EvidenceKind.CALL for f in net_facts)
+
+    def test_detect_cli_and_tooling(self, tmp_path: Path):
+        code = """package main
+import (
+    "flag"
+    "os/exec"
+)
+func main() {
+    flag.StringVar(&name, "name", "world", "usage")
+    flag.Parse()
+    cmd := exec.Command("ls", "-la")
+    cmd.Run()
+}
+"""
+        f = tmp_path / "cli.go"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        cli_facts = [f for f in facts if "flag." in f.subject or "exec.Command" in f.subject]
+        assert len(cli_facts) >= 2
+
+    def test_detect_web3_structural_evidence(self, tmp_path: Path):
+        code = """package eth
+import (
+    "context"
+    "github.com/ethereum/go-ethereum/ethclient"
+    "github.com/ethereum/go-ethereum/core/types"
+)
+func SendTx(ctx context.Context) {
+    client, _ := ethclient.Dial("https://rpc.example.com")
+    nonce, _ := client.PendingNonceAt(ctx, addr)
+    tx := types.NewTransaction(nonce, to, amount, gasLimit, gasPrice, nil)
+    signedTx, _ := types.SignTx(tx, signer, key)
+    _ = client.SendTransaction(ctx, signedTx)
+}
+"""
+        f = tmp_path / "web3.go"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        subjects = {f.subject for f in facts}
+        assert any("ethclient.Dial" in s for s in subjects)
+        assert any("PendingNonceAt" in s for s in subjects)
+        assert any("types.NewTransaction" in s for s in subjects)
+        assert any("types.SignTx" in s for s in subjects)
+        assert any("SendTransaction" in s for s in subjects)
+
+    def test_evidence_provenance(self, tmp_path: Path):
+        code = """package sample
+import "sync"
+func Worker() {
+    var mu sync.Mutex
+    _ = mu
+}
+"""
+        f = tmp_path / "provenance.go"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        mutex_facts = [f for f in facts if "sync.Mutex" in f.subject]
+        assert len(mutex_facts) >= 1
+        fact = mutex_facts[0]
+        assert fact.file_path == f
+        assert fact.line_range[0] >= 1
+        assert "sync.Mutex" in fact.snippet
+        assert fact.scope == "Worker"
+        assert fact.language == "go"
+
+    def test_aggregator_compatibility(self, tmp_path: Path):
+        code = """package cache
+import (
+    "time"
+    "github.com/redis/go-redis/v9"
+)
+func Setup() {
+    client := redis.NewClient(&redis.Options{Addr: "localhost:6379"})
+    client.Set(ctx, "k", "v", 10*time.Minute)
+}
+"""
+        f = tmp_path / "agg.go"
+        f.write_text(code, encoding="utf-8")
+        facts = self.scanner.scan_file_evidence(f)
+
+        aggregator = EvidenceAggregator()
+        bundles = aggregator.aggregate(facts)
+        assert isinstance(bundles, list)
+        caching_bundles = [b for b in bundles if b.concept_id == "foundation.caching"]
+        assert len(caching_bundles) >= 1
+        assert len(caching_bundles[0].facts) >= 1
+
 
 
 class TestGoScannerRobustness:

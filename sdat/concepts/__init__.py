@@ -39,6 +39,7 @@ class Category(str, Enum):
     ML_AI = "ML & AI"
     NETWORKING = "Networking"
     COMPLIANCE = "Compliance & Governance"
+    FRONTEND = "Frontend Architecture"
 
 
 @dataclass(frozen=True)
@@ -680,6 +681,170 @@ COMPLIANCE_AUDIT_LOG = Concept(
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Frontend Architecture
+# ─────────────────────────────────────────────────────────────────────────────
+
+FRONTEND_RENDERING = Concept(
+    id="frontend.rendering",
+    name="Rendering Architecture",
+    category=Category.FRONTEND,
+    priority=Priority.HIGH,
+    question="Does the frontend employ an appropriate rendering strategy (SSR, SSG, CSR, Streaming, Hydration)?",
+    description="Balances initial load latency, SEO, server resource utilization, and client responsiveness.",
+    tags=["ssr", "ssg", "csr", "hydration", "streaming", "render", "prerender"],
+)
+
+FRONTEND_ROUTING = Concept(
+    id="frontend.routing",
+    name="Page & Route Architecture",
+    category=Category.FRONTEND,
+    priority=Priority.HIGH,
+    question="Does the frontend structure routes with proper code boundaries and navigation fallbacks?",
+    description="Proper page and route architecture prevents monolithic bundle delivery and optimizes navigation.",
+    tags=["routing", "router", "spa", "mpa", "route-splitting", "dynamic-routes"],
+)
+
+FRONTEND_LOADING = Concept(
+    id="frontend.loading",
+    name="Loading Strategy & Code Splitting",
+    category=Category.FRONTEND,
+    priority=Priority.HIGH,
+    question="Are non-critical components, heavy dependencies, and media assets lazily loaded?",
+    description="Dynamic imports and progressive loading protect Time-to-Interactive and bandwidth.",
+    tags=["lazy", "dynamic-import", "code-splitting", "suspense", "defer", "skeleton"],
+)
+
+FRONTEND_RUNTIME_PERFORMANCE = Concept(
+    id="frontend.runtime-performance",
+    name="Runtime Performance & Execution Latency",
+    category=Category.FRONTEND,
+    priority=Priority.HIGH,
+    question="Does the frontend minimize main-thread blocking, expensive re-renders, and execution bottlenecks?",
+    description="Runtime performance governs user interaction responsiveness and frame stability.",
+    tags=["performance", "re-render", "memo", "web-vitals", "inp", "main-thread"],
+)
+
+FRONTEND_COMPONENT_ARCHITECTURE = Concept(
+    id="frontend.component-architecture",
+    name="DOM & Component Architecture",
+    category=Category.FRONTEND,
+    priority=Priority.MEDIUM,
+    question="Are component boundaries clean, DOM nesting contained, and large lists virtualized?",
+    description="Prevents DOM bloat and keeps rendering updates predictable and fast.",
+    tags=["components", "dom-depth", "virtualization", "virtual-list", "windowing"],
+)
+
+FRONTEND_RESPONSIVE_DESIGN = Concept(
+    id="frontend.responsive-design",
+    name="Responsive Design Architecture",
+    category=Category.FRONTEND,
+    priority=Priority.MEDIUM,
+    question="Does the interface gracefully adapt across mobile, tablet, desktop, and large viewports?",
+    description="Fluid grids, responsive breakpoints, and viewport adaptation ensure universal usability.",
+    tags=["responsive", "media-queries", "breakpoints", "viewport", "mobile-first"],
+)
+
+FRONTEND_ASSETS = Concept(
+    id="frontend.assets",
+    name="Asset Architecture & Optimization",
+    category=Category.FRONTEND,
+    priority=Priority.MEDIUM,
+    question="Are images, fonts, scripts, and media optimized, modern-formatted, and prioritized?",
+    description="Asset architecture controls payload sizes, critical rendering paths, and network usage.",
+    tags=["assets", "images", "fonts", "webp", "avif", "preload", "next/image"],
+)
+
+FRONTEND_STATE_MANAGEMENT = Concept(
+    id="frontend.state-management",
+    name="State Architecture",
+    category=Category.FRONTEND,
+    priority=Priority.MEDIUM,
+    question="Is state appropriately partitioned between local, shared, global, and server state?",
+    description="Clear state boundaries eliminate prop-drilling, desynchronization, and unnecessary re-renders.",
+    tags=["state", "redux", "zustand", "context", "server-state", "signals"],
+)
+
+FRONTEND_DATA_FETCHING = Concept(
+    id="frontend.data-fetching",
+    name="Data Fetching Architecture",
+    category=Category.FRONTEND,
+    priority=Priority.HIGH,
+    question="Does the frontend manage data fetching with deduplication, caching, and waterfall prevention?",
+    description="Strategic data fetching eliminates waterfall request chains and stale data UI.",
+    tags=["fetch", "swr", "react-query", "graphql", "waterfall", "dedup"],
+)
+
+FRONTEND_CACHING = Concept(
+    id="frontend.caching",
+    name="Frontend Caching & Storage",
+    category=Category.FRONTEND,
+    priority=Priority.MEDIUM,
+    question="Does the frontend leverage client caching, storage, and revalidation strategies?",
+    description="Client-side memory, HTTP cache headers, and local storage reduce roundtrips.",
+    tags=["caching", "cache-control", "localstorage", "indexeddb", "swr", "query-cache"],
+)
+
+FRONTEND_ERROR_HANDLING = Concept(
+    id="frontend.error-handling",
+    name="Error & Loading UX",
+    category=Category.FRONTEND,
+    priority=Priority.HIGH,
+    question="Are error boundaries, loading skeletons, and recovery mechanisms implemented?",
+    description="Resilient frontends gracefully handle network drops, API failures, and rendering exceptions.",
+    tags=["error-boundary", "fallback-ui", "skeleton", "empty-state", "retry-ui"],
+)
+
+FRONTEND_ACCESSIBILITY = Concept(
+    id="frontend.accessibility",
+    name="Accessibility Architecture",
+    category=Category.FRONTEND,
+    priority=Priority.MEDIUM,
+    question="Does the frontend support keyboard navigation, ARIA semantics, and screen readers?",
+    description="Universal access is a fundamental system-design requirement.",
+    tags=["a11y", "aria", "semantic-html", "keyboard-nav", "focus-management"],
+)
+
+FRONTEND_SECURITY = Concept(
+    id="frontend.security",
+    name="Frontend Security Architecture",
+    category=Category.FRONTEND,
+    priority=Priority.HIGH,
+    question="Does the frontend avoid client secret leakage, unsanitized HTML injection, and insecure storage?",
+    description="Client applications must maintain strict trust boundaries and prevent XSS/injection.",
+    tags=["security", "xss", "dangerouslysetinnerhtml", "client-secrets", "token-storage"],
+)
+
+FRONTEND_NETWORK_API = Concept(
+    id="frontend.network-api",
+    name="Network & API Architecture",
+    category=Category.FRONTEND,
+    priority=Priority.MEDIUM,
+    question="Are API timeouts, retries, cancellation, and WebSocket lifecycles managed safely?",
+    description="Network resiliency prevents hung UI states and runaway connection leaks.",
+    tags=["network", "timeout", "abortcontroller", "retry", "websocket-lifecycle"],
+)
+
+FRONTEND_PERCEIVED_LATENCY = Concept(
+    id="frontend.perceived-latency",
+    name="Perceived Latency & Optimistic UX",
+    category=Category.FRONTEND,
+    priority=Priority.LOW,
+    question="Are optimistic updates, instant transitions, and skeleton placeholders used to minimize perceived delay?",
+    description="Optimistic patterns make asynchronous web applications feel instantaneous to users.",
+    tags=["optimistic-ui", "perceived-latency", "skeleton", "prefetch", "instant-transition"],
+)
+
+FRONTEND_WEB3 = Concept(
+    id="frontend.web3",
+    name="Web3 Frontend Architecture",
+    category=Category.FRONTEND,
+    priority=Priority.MEDIUM,
+    question="Does the UI manage wallet connection lifecycles, network switching, and transaction progress cleanly?",
+    description="Web3 user interfaces require explicit wallet state management and RPC failure UX.",
+    tags=["wallet-connect", "wagmi", "rainbowkit", "tx-status", "network-switch", "rpc-fallback"],
+)
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Complete taxonomy list — used by the rule engine
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -754,6 +919,23 @@ ALL_CONCEPTS: List[Concept] = [
     # Compliance
     COMPLIANCE_PII,
     COMPLIANCE_AUDIT_LOG,
+    # Frontend Architecture
+    FRONTEND_RENDERING,
+    FRONTEND_ROUTING,
+    FRONTEND_LOADING,
+    FRONTEND_RUNTIME_PERFORMANCE,
+    FRONTEND_COMPONENT_ARCHITECTURE,
+    FRONTEND_RESPONSIVE_DESIGN,
+    FRONTEND_ASSETS,
+    FRONTEND_STATE_MANAGEMENT,
+    FRONTEND_DATA_FETCHING,
+    FRONTEND_CACHING,
+    FRONTEND_ERROR_HANDLING,
+    FRONTEND_ACCESSIBILITY,
+    FRONTEND_SECURITY,
+    FRONTEND_NETWORK_API,
+    FRONTEND_PERCEIVED_LATENCY,
+    FRONTEND_WEB3,
 ]
 
 CONCEPTS_BY_ID: dict[str, Concept] = {c.id: c for c in ALL_CONCEPTS}

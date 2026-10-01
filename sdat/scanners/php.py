@@ -75,6 +75,22 @@ PHP_PATTERNS: List[tuple[str, SignalKind, re.Pattern, str, EvidenceKind]] = [
     # Health Checks
     ("foundation.health-checks", SignalKind.PRESENCE, re.compile(r"[\"']/(?:health|healthz|ping|status)[\"']"), "php", EvidenceKind.CALL),
 
+    # CLI & Tooling
+    ("tooling.cli", SignalKind.PRESENCE, re.compile(r"extends\s+Command\b"), "php", EvidenceKind.INHERITANCE),
+    ("tooling.cli", SignalKind.PRESENCE, re.compile(r"use\s+Symfony\\Component\\Console\\Command\\Command"), "php", EvidenceKind.IMPORT),
+    ("tooling.cli", SignalKind.PRESENCE, re.compile(r"protected\s+\$(?:signature|name)\s*="), "php", EvidenceKind.CONFIG_KEY),
+
+    # Process Control & Workers
+    ("foundation.concurrency", SignalKind.PRESENCE, re.compile(r"pcntl_fork\(|proc_open\(|pcntl_signal\("), "php", EvidenceKind.CALL),
+
+    # HTTP Client & External Integrations
+    ("networking.http-client", SignalKind.PRESENCE, re.compile(r"new\s+GuzzleHttp\\Client|use\s+GuzzleHttp\\Client"), "php", EvidenceKind.INSTANTIATION),
+    ("networking.http-client", SignalKind.PRESENCE, re.compile(r"Http::(?:get|post|put|delete|timeout|withHeaders)\("), "php", EvidenceKind.CALL),
+    ("networking.http-client", SignalKind.PRESENCE, re.compile(r"curl_init\(|curl_exec\("), "php", EvidenceKind.CALL),
+
+    # Scheduled Tasks
+    ("foundation.scheduling", SignalKind.PRESENCE, re.compile(r"\$schedule->(?:command|call|job)\("), "php", EvidenceKind.CALL),
+
     # Security Smells
     ("security.code-injection", SignalKind.WEAKNESS, re.compile(r"\beval\(|\bunserialize\("), "php", EvidenceKind.CALL),
 ]
@@ -180,6 +196,14 @@ def _scan_php_evidence(file_path: Path) -> List[EvidenceFact]:
     elif "Slim\\" in content:
         detected_framework = "slim"
 
+    detected_library: str | None = None
+    if "guzzle" in content.lower():
+        detected_library = "guzzle"
+    elif "monolog" in content.lower():
+        detected_library = "monolog"
+    elif "predis" in content.lower() or "redis" in content.lower():
+        detected_library = "redis"
+
     for concept_id, _sig_kind, pattern, _lang, ev_kind in PHP_PATTERNS:
         for idx, line in enumerate(lines, start=1):
             m = pattern.search(line)
@@ -200,6 +224,7 @@ def _scan_php_evidence(file_path: Path) -> List[EvidenceFact]:
                         snippet=matched_snippet,
                         scope=scope,
                         framework=detected_framework,
+                        library=detected_library,
                         extraction_confidence=0.95,
                         identifier_hints=(concept_id, "php"),
                         ttl_observed=ttl_observed,

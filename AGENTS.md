@@ -23,8 +23,15 @@ Every agent receives a **project_context** bundle containing:
 ```json
 {
   "target_root": "/abs/path/to/project",
+  "project_profile": {
+    "languages": [{"name": "python", "confidence": 1.0}, {"name": "typescript", "confidence": 1.0}],
+    "frameworks": [{"name": "fastapi", "confidence": 0.95}, {"name": "react", "confidence": 0.90}],
+    "project_types": ["backend-web", "blockchain-web3"],
+    "blockchain": {"detected": true, "chains": ["polygon"], "confidence": 0.88},
+    "applicable_rule_packs": ["core.system-design", "domain.backend-web", "domain.blockchain-web3"]
+  },
   "classification": {
-    "primary": ["backend-web"],
+    "primary": ["backend-web", "blockchain-web3"],
     "secondary": ["rag-langchain"],
     "languages_detected": ["python", "typescript"],
     "frameworks_detected": ["fastapi", "react"]
@@ -216,8 +223,9 @@ The prompt must:
 3. **Use confidence honestly.** High confidence (>0.8) = strong structural evidence (call graph, configuration, control flow). Low confidence (<0.5) = weak hint or ambiguous pattern. Note: agent `confidence` is architectural certainty, distinct from scanner `extraction_confidence`.
 4. **Don't duplicate.** If another agent already covered a related concept, trust their output and move on.
 5. **Report only actionable findings.** No fluff. Every `missing` must have a `recommendation`. Every `misconfigured` must explain what's wrong and how to fix it.
-6. **Respect research_report.** If the research agent found peer patterns for this concept, factor them in. A peer using a pattern correctly is evidence this concept is implemented in this project too.
-7. **No hallucinated files.** Only reference files that exist in `target_root`. Verify paths before citing.
+6. **Research provides context, NOT target proof.** Peer patterns and literature findings provide architectural context, expected patterns, and severity justification. A peer or reference project using a pattern is **NEVER** proof that the target project implements it. Target repository implementation truth comes strictly from scanner `EvidenceFact`s.
+7. **Never infer project purpose from language alone.** A programming language describes how software is written, not what it does. Do not evaluate backend REST rules on a Python codebase if the `ProjectProfile` classifies it as game development or a CLI tool.
+8. **No hallucinated files.** Only reference files that exist in `target_root`. Verify paths before citing.
 
 ---
 
@@ -256,20 +264,22 @@ You audit ONLY these concepts:
 - `[concept-id]`: [one-line definition]
 
 ## Input you receive
+- `project_context.project_profile`: structured repository profile (languages, frameworks, workloads, rule packs)
 - `project_context.evidence_facts`: structured AST, control-flow, and config facts from code scanners
 - `project_context.signals`: legacy signal list (for backward compatibility)
 - `project_context.concepts`: the KB entries for concepts you own
-- `project_context.research_report`: optional peer analysis and literature findings
+- `project_context.research_report`: optional peer analysis and literature findings (external context only, never target proof)
 - `project_context.target_root`: absolute path to the project being audited
 
 ## Your task
 For each concept you own:
 1. Scan `evidence_facts` for structural evidence of implementation, absence, or misconfiguration
 2. Look past symbol/file names to verify actual behavioral execution and configuration
-3. Consider the research_report peer patterns if available
-4. Apply the concept's "smells" checklist
-5. Decide: `implemented` | `missing` | `misconfigured` | `unknown`
-6. Output a structured decision with evidence, gaps, and recommendations
+3. Never infer project workload from language alone; align your evaluation with `project_profile.project_types`
+4. Use `research_report` for external architectural context and pattern expectations, NEVER as proof of target implementation
+5. Apply the concept's "smells" checklist
+6. Decide: `implemented` | `missing` | `misconfigured` | `unknown`
+7. Output a structured decision with evidence, gaps, and recommendations
 
 ## Output format
 Output ONLY valid JSON matching this schema:
