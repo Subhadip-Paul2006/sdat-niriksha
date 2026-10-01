@@ -128,12 +128,67 @@
 
 ---
 
-## After v0.1.0
+## After v0.1.0 — Architecture Evolution Roadmap
 
-- v0.2: More language scanners, more domain agents, community contributions
-- v0.3: IDE integration (VS Code extension, Claude Desktop plugin)
-- v0.4: CI/CD integration (GitHub Action, PR comment bot)
-- v1.0: Production-ready, used by 100+ repos
+- **v0.2.0:** Multi-language scanners, domain agents, Common Evidence Model (`EvidenceFact`), community contributions
+- **v0.3.0:** Two-Tier Swarm, Project Classifier (28 categories), Research Agent (peer patterns & literature)
+- **v0.4.0:** AI Gateway abstraction (Local runtimes, Hosted/Free endpoints, BYOK APIs), Archify-based structured reports, optional AI report enhancements
+- **v0.5.0:** Optional SDAT Chatbot (grounded audit Q&A + general concepts) and Multimodal features (architecture diagrams & screenshot explanations)
+- **v1.0.0:** Production-ready CI/CD integration, and the Final Guided Solution Phase (step-by-step remediation)
+
+---
+
+## User First-Run Experience: Getting Started with SDAT
+
+SDAT is designed as an open-source, portable tool that can be invoked directly inside any target project by developers, students, or engineering auditors.
+
+### 1. Initialize SDAT in Target Project
+The user adds SDAT (e.g. as a submodule or installs the CLI) and runs the initial command:
+```bash
+sdat init
+```
+
+### 2. First-Run AI Setup Prompt
+On initial execution or when configuring AI capabilities, SDAT presents an interactive choice:
+
+```text
+============================================================
+              SDAT System Design Audit Tool
+                     AI Configuration
+============================================================
+
+Choose how SDAT should use AI:
+
+  [1] Local / Open-Source Models (Ollama, llama.cpp; Qwen Coder, DeepSeek, Gemma, Phi, etc.)
+  [2] Hosted / Free-access AI Providers (Groq, NVIDIA, etc.)
+  [3] Use My Own API Key / BYOK (Google Gemini, OpenAI, Anthropic, Kimi, etc.)
+  [4] Continue Without AI (Core audit works 100% with deterministic rules & Archify reports)
+
+Enter choice [1-4] (default: 4):
+```
+
+> **The No-AI Guarantee:** Option `[4]` is a first-class citizen. SDAT will never block or degrade core auditing capabilities if AI is declined or unavailable.
+
+### 3. Local Model / Runtime Detection & Guidance
+If the user selects `[1]` (Local / Open-Source):
+1. **Runtime Check:** SDAT checks if the configured local runtime (e.g., Ollama, llama.cpp) is running and reachable on localhost.
+2. **Model Check:** If the runtime is active, SDAT queries available models to verify if the requested model family (e.g., `qwen2.5-coder`, `deepseek-coder`, `gemma2`) is installed.
+3. **Missing Runtime/Model Guidance:** If either is missing, SDAT outputs clear, non-blocking guidance explaining:
+   - What runtime or model needs to be installed.
+   - Example download/pull commands.
+   - Pointers to centralized installation steps in [SETUP.md](file:///D:/system-design-tool/SETUP.md).
+   - An option to retry detection or fall back to No-AI mode.
+4. **Validation:** SDAT tests a minimal ping to verify connectivity before activating AI-assisted features.
+
+### 4. Running the Audit
+Once configured (or running in No-AI mode), the user triggers the audit:
+```bash
+make audit TARGET=./
+# or
+sdat audit .
+```
+- **Without AI:** Scanners extract structural facts, the swarm audits concepts, and Archify generates structured, evidence-cited markdown reports.
+- **With AI:** The same factual reports are augmented with executive summaries, "why this matters" explanations, simplified terminology, and optional chatbot access.
 
 ---
 
