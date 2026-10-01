@@ -64,15 +64,52 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
 
 ## Phase 3 — TypeScript / Node.js Scanner
 
-**Status:** 🔵 Planned / Stub only (~10%)
+**Status:** ✅ Complete (100%)
+**Completed on:** 2026-10-01
 
 **Definition of Done:**
-- [x] `sdat/scanners/typescript_scanner.py` stub created
-- [ ] Implements the `LanguageScanner` protocol with real AST/regex detection
-- [ ] Handles `.ts`, `.tsx`, `.js`, `.jsx`
-- [ ] React/Next.js heuristic signals
-- [ ] ≥ 15 concept signals detected
-- [ ] ≥ 15 passing tests
+- [x] `sdat/scanners/typescript.py` implements comprehensive AST and regex pattern detection conforming to `LanguageScanner` protocol
+- [x] Handles `.ts`, `.tsx`, `.js`, `.jsx`
+- [x] React/Next.js heuristic signals and framework metadata tags
+- [x] ≥ 15 concept signals detected (24 unique concepts and 100 presence signals detected on realistic code)
+- [x] Connected `sdat/scanners/typescript.py` directly to `TypeScriptScanner` in `sdat/scanners/typescript_scanner.py` and `registry.py` (`enabled: True`)
+- [x] `tests/scanners/test_typescript_scanner.py` — 61 passing tests covering all required concept categories, protocol conformance, registry lookups, negative cases, and edge cases
+
+**Exit condition:** Scanning a representative ~500-line Node.js / TypeScript project produces ≥ 15 signals (verified: 550 LOC fixture `tests/fixtures/node_ts_project` produces 24 unique concepts and 100 presence signals).
+
+---
+
+## Phase 2.5 — Common Evidence Model & Evidence Aggregator
+
+**Status:** 🔵 Planned (0%) — High Priority Architectural Evolution
+
+**Definition of Done:**
+- [ ] Core Evidence Data Models in `sdat/models.py`:
+  - `EvidenceKind` enum (17 typed structural, behavioral, config, and dependency kinds)
+  - `EvidenceFact` dataclass (concept-agnostic typed fact with extraction confidence and metadata)
+  - `FileEvidence` dataclass (facts per file)
+  - `EvidenceBundle` dataclass (pre-correlated facts grouped per concept)
+  - `SignalBridge` utility (bi-directional compatibility between legacy `Signal` and `EvidenceFact`)
+- [ ] Scanner Protocol Evolution in `sdat/scanners/base.py`:
+  - `LanguageScanner` declares `extract_evidence(files: list[Path]) -> list[EvidenceFact]`
+  - `scan_file()` returns `list[EvidenceFact]`
+  - `scan_project()` returns `list[FileEvidence]`
+  - `extract_signals()` preserved as backward-compatibility method
+- [ ] Evidence Aggregator in `sdat/evidence/aggregator.py`:
+  - Correlates cross-file facts (imports -> instantiations -> calls -> configs)
+  - Indexes facts to concepts using KB rules and heuristics
+  - Synthesizes explicit absence facts where expected patterns are missing
+  - Produces `EvidenceBundle`s ready for agent ingestion
+- [ ] Scanner Upgrades:
+  - `sdat/scanners/python.py` emits native `EvidenceFact`s via `extract_evidence()`
+  - `sdat/scanners/typescript.py` emits native `EvidenceFact`s via `extract_evidence()`
+  - All existing unit tests (41 Python, 61 TypeScript) continue to pass
+- [ ] Test Suite:
+  - `tests/evidence/test_evidence_models.py` (model validation, immutability, serialization)
+  - `tests/evidence/test_signal_bridge.py` (seamless round-trip and conversion)
+  - `tests/evidence/test_aggregator.py` (cross-file correlation and bundle creation)
+
+**Exit condition:** Running scan on test fixtures produces structured `EvidenceBundle`s with zero dependency on keyword/filename heuristics.
 
 ---
 
@@ -178,7 +215,7 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
 
 ---
 
-## Phase 10 — Renderer with Research + Swarm Reports
+## Phase 10 — Renderer with Research + Swarm Reports (Archify Foundation)
 
 **Status:** 🟡 In Progress (~60%)
 
@@ -189,12 +226,16 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
   - [x] `gaps.md.j2` → `02-gaps.md`
   - [x] `misconfigurations.md.j2` → `03-misconfigurations.md`
   - [x] `report.html.j2` (HTML report with Mermaid diagrams and stats)
+- [ ] Archify report-generation & visualization foundation:
+  - Structured audit findings mapped to Archify presentation IR
+  - Deterministic generation of clean, traceable markdown & interactive diagrams
+  - Reports remain 100% complete and readable without any AI
 - [ ] `renderer/render_research_report.py` + `research_report.md.j2` (`00-research-report.md`)
 - [ ] `renderer/render_swarm_report.py` + `swarm_report.md.j2` (`01-swarm-report.md`)
 - [x] All reports byte-identical for identical inputs
 - [ ] `tests/renderer/` — snapshot tests for all report files
 
-**Exit condition:** Running renderer produces byte-identical reports across 5 consecutive runs.
+**Exit condition:** Running renderer produces byte-identical Archify-compatible reports across 5 consecutive runs.
 
 ---
 
@@ -259,24 +300,222 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
 
 ---
 
+# Part II — AI Layer & Enhanced Experience (Phases 15–24)
+
+> **Architectural Law:** The Core Auditing Engine (Phases 0–14) is completely self-contained and deterministic. Part II introduces an **optional AI enhancement layer** accessed through an AI Gateway. SDAT remains 100% operational without any AI configured.
+
+---
+
+## Phase 15 — AI Provider Abstraction & AI Gateway
+
+**Status:** 🔵 Planned (0%)
+
+**Definition of Done:**
+- [ ] Core Gateway interface in `sdat/ai/gateway.py`
+- [ ] Provider abstraction base classes (`AIProvider`, `AIModelAdapter`)
+- [ ] Generic execution interface supporting text generation, structured outputs, streaming, and tool calls
+- [ ] Model Capability discovery flags (`text`, `reasoning`, `coding`, `structured_output`, `tool_calling`, `vision`, `long_context`, `streaming`)
+- [ ] Abstract configuration block in `sdat.config.yaml` (`ai.enabled`, `ai.provider`, `ai.model`, `ai.runtime`)
+- [ ] Core audit code remains 100% free of vendor-specific dependencies
+
+**Exit condition:** Gateway executes dummy prompt across mock local and mock hosted adapters.
+
+---
+
+## Phase 16 — Local / Open-Source Model Support
+
+**Status:** 🔵 Planned (0%)
+
+**Definition of Done:**
+- [ ] Local runtime adapters in `sdat/ai/adapters/local/`:
+  - `OllamaAdapter` (Ollama REST API)
+  - `LlamaCppAdapter` (llama.cpp server)
+  - `LocalOpenAICompatibleAdapter` (vLLM, LocalAI, LM Studio)
+- [ ] Support and verified configurations for open model families:
+  - Qwen Coder, DeepSeek, GPT-OSS, Devstral, Gemma (e.g. Gemma 4), Phi, GLM
+- [ ] Clear architectural separation between Model Family (e.g. Gemma) and Runtime (e.g. Ollama)
+- [ ] Health check and reachability verification for localhost endpoints
+
+**Exit condition:** SDAT AI Gateway successfully connects to a local Ollama instance and streams completions.
+
+---
+
+## Phase 17 — Hosted & BYOK Provider Integration
+
+**Status:** 🔵 Planned (0%)
+
+**Definition of Done:**
+- [ ] Hosted / Free-access provider adapters in `sdat/ai/adapters/hosted/`:
+  - `GroqAdapter`
+  - `NvidiaAdapter`
+- [ ] Bring-Your-Own-Key (BYOK) paid provider adapters in `sdat/ai/adapters/byok/`:
+  - `GeminiAdapter` (Google Gemini)
+  - `OpenAIAdapter` (OpenAI API)
+  - `AnthropicAdapter` (Claude API)
+  - `KimiAdapter` (Moonshot Kimi)
+  - `CustomEndpointAdapter` (Generic OpenAI-compatible endpoints)
+- [ ] Secure credential management: keys loaded strictly via environment variables or secure stores (never committed)
+- [ ] Graceful error handling for rate limits, network timeouts, and quota exhaustion
+
+**Exit condition:** Gateway completes requests using environment variable credentials without leaking keys to logs or artifacts.
+
+---
+
+## Phase 18 — First-Run AI Setup Wizard & Model Capability Discovery
+
+**Status:** 🔵 Planned (0%)
+
+**Definition of Done:**
+- [ ] Interactive CLI onboarding wizard (`sdat ai setup` or first-run prompt):
+  - `[1] Local / Open-Source Models`
+  - `[2] Hosted / Free-access AI Providers`
+  - `[3] Use My Own API Key / BYOK`
+  - `[4] Continue Without AI` (first-class option)
+- [ ] Local runtime existence detection & model presence detection
+- [ ] Missing runtime/model guidance with actionable installation help (referencing `SETUP.md`)
+- [ ] Dynamic capability discovery probing supported features (vision, tools, streaming)
+- [ ] Non-blocking fallback: if AI is unavailable or declined, user seamlessly continues in No-AI mode
+
+**Exit condition:** A user with no local runtime installed is cleanly guided to setup or can choose option 4 to run immediately.
+
+---
+
+## Phase 19 — Archify Report Pipeline Integration & AI Report Enhancer
+
+**Status:** 🔵 Planned (0%)
+
+**Definition of Done:**
+- [ ] Deep integration with Archify as the report-generation and visualization engine
+- [ ] Deterministic baseline: Archify generates complete, traceable markdown reports and diagrams with zero AI
+- [ ] Optional `ReportEnhancer` tool in `sdat/ai/tools/report_enhancer.py`:
+  - Generates executive summaries of audit findings
+  - Adds "Why This Matters" practical impact context to technical issues
+  - Provides simplified explanations of complex distributed system patterns
+  - Factual findings, file citations, and line numbers remain 100% untouched and traceable
+- [ ] Distinct visual styling for AI commentary vs. deterministic evidence
+
+**Exit condition:** Running with AI generates an Archify report with an executive summary; running without AI generates the exact same factual report minus the summary.
+
+---
+
+## Phase 20 — Focused Explanation Tools & Productivity Features
+
+**Status:** 🔵 Planned (0%)
+
+**Definition of Done:**
+- [ ] Discrete single-responsibility AI tools in `sdat/ai/tools/`:
+  - `FindingExplainer`: deep-dive explanation of a specific finding
+  - `ReportSimplifier`: beginner-friendly translation of technical concepts
+  - `ArchitectureExplainer`: high-level system walkthrough
+  - `RiskSummaryGenerator`: prioritized risk synthesis
+  - `RecommendationExplainer`: clear guidance on proposed remediations
+- [ ] Practical productivity features:
+  - "Explain Simply" action on findings
+  - "Summarize Report" action
+  - Finding search and category filters
+  - Quick navigation links to affected source files
+  - Export-friendly summary formats
+
+**Exit condition:** User can run `sdat explain <finding-id>` and receive an isolated, focused plain-language breakdown.
+
+---
+
+## Phase 21 — SDAT Conversational Assistant (Chatbot)
+
+**Status:** 🔵 Planned (0%)
+
+**Definition of Done:**
+- [ ] Interactive CLI and terminal chat interface (`sdat chat`)
+- [ ] Available strictly when an AI model is configured and reachable
+- [ ] Two distinct question-handling paths:
+  1. **SDAT-Aware Questions:** Grounded strictly in current audit findings, file paths, and evidence facts; hallucinating nonexistent findings is prevented
+  2. **General Conceptual Questions:** Grounded in SDAT Knowledge Base definitions (e.g. "What is idempotency?", "Explain CAP theorem")
+- [ ] Tool/function calling integration allowing the assistant to query audit data on demand
+
+**Exit condition:** User asks "Why did caching fail?" and receives an answer citing `app/cache.py` line 8 with zero hallucinations.
+
+---
+
+## Phase 22 — Multimodal Architecture & Visual Inspection
+
+**Status:** 🔵 Planned (0%)
+
+**Definition of Done:**
+- [ ] Gated by model `vision` capability; gracefully disabled with explanation if unsupported
+- [ ] Feature 1: **Architecture Diagram Understanding**:
+  - User supplies an architecture image or diagram
+  - Assistant analyzes diagram components and cross-references them with SDAT audit findings
+- [ ] Feature 2: **Technical Visual & Screenshot Explanation**:
+  - User supplies a screenshot (dashboard, infrastructure chart, error visual)
+  - Assistant explains the visual in the context of detected system design smells
+
+**Exit condition:** User uploads a system architecture PNG; assistant explains how it compares to the audited codebase components.
+
+---
+
+## Phase 23 — AI Grounding, Evaluation & Reliability Benchmarks
+
+**Status:** 🔵 Planned (0%)
+
+**Definition of Done:**
+- [ ] Ground truth benchmark evaluation suite in `tests/ai/`:
+  - Factual consistency tests (AI output must not contradict deterministic findings)
+  - Zero-hallucination verification tests
+  - Provider swap invariance tests (verifying consistency across Ollama, Groq, Gemini, OpenAI)
+- [ ] Timeout, latency, and resource budgeting tests
+- [ ] Complete offline graceful degradation test suite
+
+**Exit condition:** Evaluation benchmark achieves ≥95% factual adherence across all supported model families.
+
+---
+
+## Phase 24 — FINAL Solution Phase / Guided Remediation
+
+**Status:** 🔵 Planned (0%) — STRICTLY THE FINAL IMPLEMENTATION PHASE
+
+**Definition of Done:**
+- [ ] Interactive step-by-step remediation guide:
+  - `Finding` → `Understand Problem` → `Why It Matters` → `Proposed Solution` → `Step 1` → `Validate` → `Step 2` → `Final Verification`
+- [ ] Strict human-in-the-loop requirement:
+  - Interactive proposal workflow only
+  - Zero automatic or silent modifications to user source code
+  - Explicit confirmation requested before generating or applying patch suggestions
+- [ ] Verification step: re-scans modified file to verify that the smell is resolved
+
+**Exit condition:** A user interactively follows a 3-step proposal to fix a missing circuit breaker, validating each step before completion.
+
+---
+
 ## Phase Summary Table
 
-| Phase | Name | Status | Completion | Hard Dependencies |
-|-------|------|--------|------------|-------------------|
-| 0 | Repository Scaffolding | ✅ Complete | 100% | — |
-| 1 | KB Foundation (61 concepts, 44 agents, 27 categories) | ✅ Complete | 100% | Phase 0 |
-| 2 | Python Scanner | ✅ Complete | 100% | Phase 1 |
-| 3 | TS/Node Scanner | 🔵 Planned (Stub) | ~10% | Phase 1 |
-| 4 | Go/Rust/C/C++/PHP/Java/Ruby/Swift/Dart Scanners | 🔵 Planned (Stubs) | ~5% | Phase 1 |
-| 5 | Frontend Framework Scanners | 🔵 Planned (Stubs) | ~5% | Phase 1 |
-| 6 | Classifier | 🟡 Partial | ~25% | Phase 2-5 |
-| 7 | Research Agent | 🔵 Planned | 0% | Phase 6 |
-| 8 | General Agent A-99 / F-99 | 🔵 Planned | 0% | Phase 1 |
-| 9 | Swarm Agents & Dispatch (44 agents) | 🟡 In Progress | ~35% | Phase 6, 8 |
-| 10 | Renderer (3 of 5 reports + HTML) | 🟡 In Progress | ~60% | Phase 1, 6, 9 |
-| 11 | Integration & Release | 🟡 Partial | ~25% | Phase 6-10 |
-| 12 | Community Knowledge Base | 🟡 Partial | ~50% | Phase 11 |
-| 13 | Diff & CI Integration | 🔵 Planned | 0% | Phase 10 |
-| 14 | Agent & Domain Expansion | 🟡 In Progress | ~30% | Phase 9, 12 |
+| Phase | Name | Layer | Status | Completion | Hard Dependencies |
+|-------|------|-------|--------|------------|-------------------|
+| 0 | Repository Scaffolding | Core | ✅ Complete | 100% | — |
+| 1 | KB Foundation (61 concepts, 44 agents, 27 categories) | Core | ✅ Complete | 100% | Phase 0 |
+| 2 | Python Scanner | Core | ✅ Complete | 100% | Phase 1 |
+| 3 | TS/Node Scanner | Core | ✅ Complete | 100% | Phase 1 |
+| 2.5 | Common Evidence Model & Aggregator | Core | 🔵 Planned | 0% | Phase 2, 3 |
+| 4 | Go/Rust/C/C++/PHP/Java/Ruby/Swift/Dart Scanners | Core | 🔵 Planned (Stubs) | ~5% | Phase 2.5 |
+| 5 | Frontend Framework Scanners | Core | 🔵 Planned (Stubs) | ~5% | Phase 1 |
+| 6 | Classifier | Core | 🟡 Partial | ~25% | Phase 2-5 |
+| 7 | Research Agent | Core | 🔵 Planned | 0% | Phase 6 |
+| 8 | General Agent A-99 / F-99 | Core | 🔵 Planned | 0% | Phase 1 |
+| 9 | Swarm Agents & Dispatch (44 agents) | Core | 🟡 In Progress | ~35% | Phase 6, 8 |
+| 10 | Renderer & Archify Foundation | Core | 🟡 In Progress | ~60% | Phase 1, 6, 9 |
+| 11 | Integration & Release | Core | 🟡 Partial | ~25% | Phase 6-10 |
+| 12 | Community Knowledge Base | Core | 🟡 Partial | ~50% | Phase 11 |
+| 13 | Diff & CI Integration | Core | 🔵 Planned | 0% | Phase 10 |
+| 14 | Agent & Domain Expansion | Core | 🟡 In Progress | ~30% | Phase 9, 12 |
+| 15 | AI Provider Abstraction & AI Gateway | AI Layer | 🔵 Planned | 0% | Phase 0, 10 |
+| 16 | Local / Open-Source Model Support | AI Layer | 🔵 Planned | 0% | Phase 15 |
+| 17 | Hosted & BYOK Provider Integration | AI Layer | 🔵 Planned | 0% | Phase 15 |
+| 18 | AI Setup Wizard & Model Discovery | AI Layer | 🔵 Planned | 0% | Phase 16, 17 |
+| 19 | Archify Report Pipeline & AI Enhancer | AI Layer | 🔵 Planned | 0% | Phase 10, 15 |
+| 20 | Focused Explanation Tools & UX | AI Layer | 🔵 Planned | 0% | Phase 19 |
+| 21 | SDAT Chatbot (Grounded Assistant) | AI Layer | 🔵 Planned | 0% | Phase 18, 20 |
+| 22 | Multimodal Features (Diagrams & Visuals)| AI Layer | 🔵 Planned | 0% | Phase 18, 21 |
+| 23 | AI Grounding, Evaluation & Benchmarks | AI Layer | 🔵 Planned | 0% | Phase 21, 22 |
+| 24 | FINAL Solution Phase (Guided Remediation)| AI Layer | 🔵 Planned | 0% | Phase 15–23 |
 
-**Overall SDAT Completion:** **~42%**
+**Core SDAT Engine Completion:** **~45%**  
+**AI Layer Completion:** **0% (Planning & Architecture Phase Complete)**
