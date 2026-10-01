@@ -1,25 +1,32 @@
 # Setup Guide — System Design Audit Tool (SDAT)
 
-**v0.3.0 — Classifier + Research Agent + Swarm Edition**
+**v0.4.0 — Multi-Language Swarm + Archify Foundation + AI Gateway Edition**
 
-This guide walks you through installing and running SDAT. SDAT now classifies your project across 24 categories, researches similar projects on the internet, and dispatches a swarm of up to 20 specialized agents.
+This guide walks you through installing, configuring, and running SDAT.
+
+> **Fundamental Principle:** SDAT core auditing is **100% functional without AI**. Scanners, swarm agents, evidence collection, and Archify-based reports run with zero external AI models or API keys. AI is strictly an **optional enhancement layer** for summaries, chat, and multimodal diagrams.
 
 ---
 
 ## 1. Prerequisites
 
-| Dependency | Minimum Version | Check |
-|------------|-----------------|-------|
-| Python | 3.10+ | `python --version` |
-| pip | Latest | `pip --version` |
-| Git | 2.30+ | `git --version` |
-| Make | Any | `make --version` (optional but recommended) |
-| Claude Code | Latest | `claude --version` (if using Claude Code auditor) |
-| Google Anti-gravity | Latest | `agy --version` (if using Anti-gravity auditor) |
-| Ollama | Latest | `ollama --version` (if using local LLM auditor) |
-| Internet access | Optional | Only for the Research Agent |
+### Core SDAT (Required for all runs)
+| Dependency | Minimum Version | Check | Note |
+|------------|-----------------|-------|------|
+| Python | 3.10+ | `python --version` | Standard library + minimal dependencies |
+| pip | Latest | `pip --version` | Package manager |
+| Git | 2.30+ | `git --version` | Submodule management |
+| Make | Any | `make --version` | Optional CLI shortcut |
 
-**If you're on Windows:** Use WSL2 or Git Bash.
+### Optional AI Enhancement Layer (Only needed if enabling AI features)
+| Component | Supported Options | Check / Command |
+|-----------|-------------------|-----------------|
+| **Local Runtime** | Ollama, llama.cpp, LocalAI | `ollama --version` |
+| **Local Models** | Qwen Coder, DeepSeek, GPT-OSS, Devstral, Gemma (e.g. Gemma 4), Phi, GLM | `ollama list` |
+| **Hosted / Free APIs** | Groq, NVIDIA endpoints | API Key in environment |
+| **BYOK APIs** | Google Gemini, OpenAI, Anthropic, Kimi, custom endpoint | API Key in environment |
+
+**If you're on Windows:** Native PowerShell, WSL2, or Git Bash are all fully supported.
 
 ---
 
@@ -39,7 +46,7 @@ ls .system-design-tool/
 # Expected: README.md, PRD.md, TRD.md, concepts/, scanners/, classifier/, research/, swarm/, renderer/
 ```
 
-### Option B — pip install (Coming Phase 11)
+### Option B — pip install (Phase 11)
 
 ```bash
 pip install sdat
@@ -47,37 +54,193 @@ pip install sdat
 
 ---
 
-## 3. Configuration
+## 3. Configuration Philosophy & Schema
 
 ```bash
-cp .system-design-tool/config.yaml.example .system-design-tool/config.yaml
+cp .system-design-tool/config/sdat.config.yaml.example .system-design-tool/config/sdat.config.yaml
 ```
 
-Key settings:
+Key configuration layout:
 
 ```yaml
+# Core Audit Configuration (Always Active)
+scanners:
+  enabled: [python, typescript, rust, go, c_cpp, swift, dart]
+
 classifier:
-  enabled: true                 # run project classification
-  use_llm_refinement: false     # heuristic-only (no LLM cost)
+  enabled: true                 # run project classification across 28 categories
+  use_llm_refinement: false     # deterministic heuristics by default
 
 research:
-  enabled: true                 # set to false to skip web searches
-  provider: claude-code
-  trusted_domains_only: true    # hard allowlist of domains
-  build_custom_kb_on_no_peers: true
+  enabled: true                 # set to false for offline mode
+  trusted_domains_only: true    # strict allowlist for peer analysis
 
 swarm:
   mode: auto                    # auto-selects agents based on classification
-  always_on: [A-06, A-07]       # reliability + observability always run
+  always_on: [F-01, F-02, ..., F-20] # all 20 foundation agents run on every audit
   max_concurrent_agents: 4
 
-auditor:
-  provider: claude-code         # or: cursor | antigravity | ollama | none
+# Optional AI Gateway Configuration
+ai:
+  enabled: false                # Master switch: false = pure deterministic core audit
+  provider: local               # local | hosted | byok | none
+  runtime: ollama               # ollama | llamacpp | generic (for local provider)
+  model: qwen2.5-coder:7b       # e.g., deepseek-coder, gemma2, gpt-4o, gemini-2.0-flash
+  endpoint: http://localhost:11434 # endpoint URL for local or custom providers
+  capabilities:
+    auto_detect: true           # dynamically probe vision, tools, reasoning support
+
+# Reporting & Presentation (Powered by Archify)
+renderer:
+  engine: archify               # Archify-based structured reporting & diagrams
+  output_dir: docs/audit/
 ```
+
+> **Security Invariant:** Never store raw API keys in `sdat.config.yaml` or any version-controlled file. All credentials must resolve via environment variables.
 
 ---
 
-## 4. Running an Audit
+## 4. AI Setup & Provider Strategy (Interactive Flow)
+
+SDAT provides an interactive setup wizard that configures the AI Gateway:
+
+```bash
+sdat ai setup
+```
+
+On first run, you will be prompted:
+```text
+Choose how SDAT should use AI:
+
+  [1] Local / Open-Source Models (Ollama, llama.cpp; Qwen Coder, DeepSeek, Gemma, Phi, etc.)
+  [2] Hosted / Free-access AI Providers (Groq, NVIDIA, etc.)
+  [3] Use My Own API Key / BYOK (Google Gemini, OpenAI, Anthropic, Kimi, etc.)
+  [4] Continue Without AI (Core audit works 100% with deterministic rules & Archify reports)
+
+Enter choice [1-4] (default: 4):
+```
+
+### Path 1: Local / Open-Source Models
+Run open models completely on your own hardware with 100% data privacy.
+
+1. **Distinction between Model Family and Runtime:**
+   - **Model Families:** Qwen Coder, DeepSeek, GPT-OSS, Devstral, Gemma, Phi, GLM, etc.
+   - **Runtimes:** Ollama, llama.cpp, LocalAI, vLLM.
+   *(Gemma or Qwen are supported model options, never a mandatory dependency).*
+2. **Runtime Detection:**
+   SDAT checks if your runtime is running (default: `http://localhost:11434` for Ollama).
+3. **Model Detection & Guidance if Missing:**
+   If the runtime is missing or the model is not found, SDAT provides direct guidance:
+   ```bash
+   # Install Ollama (if missing):
+   # macOS/Linux: curl -fsSL https://ollama.com/install.sh | sh
+   # Windows: Download from https://ollama.com/download
+
+   # Pull your chosen model:
+   ollama pull qwen2.5-coder:7b
+   # or
+   ollama pull gemma2:9b
+   # or
+   ollama pull deepseek-coder:6.7b
+   ```
+4. **Validation:**
+   Verify reachability and model availability:
+   ```bash
+   sdat ai test
+   ```
+
+### Path 2: Hosted / Free-Access Providers
+Use cloud inference endpoints that provide free, community, or developer-tier access.
+
+1. **Groq:**
+   - Obtain key: Sign up at `https://console.groq.com/keys`
+   - Set environment variable:
+     ```bash
+     export GROQ_API_KEY=<your-groq-api-key>
+     ```
+   - Model: `llama-3.3-70b-versatile` or `qwen-2.5-coder-32b`
+2. **NVIDIA Inference Endpoints:**
+   - Obtain key: Generate API key at `https://build.nvidia.com`
+   - Set environment variable:
+     ```bash
+     export NVIDIA_API_KEY=<your-nvidia-api-key>
+     ```
+3. **Test Connectivity:**
+   ```bash
+   sdat ai test
+   ```
+
+### Path 3: Bring Your Own Key (BYOK) / Paid APIs
+Connect your commercial AI provider accounts directly:
+
+1. **Google Gemini:**
+   - Obtain key: Google AI Studio (`https://aistudio.google.com`)
+   - Set environment variable:
+     ```bash
+     export GEMINI_API_KEY=<your-gemini-api-key>
+     ```
+   - Model: `gemini-2.0-flash`
+2. **OpenAI:**
+   - Obtain key: OpenAI Platform (`https://platform.openai.com`)
+   - Set environment variable:
+     ```bash
+     export OPENAI_API_KEY=<your-openai-api-key>
+     ```
+   - Model: `gpt-4o` or `gpt-4o-mini`
+3. **Anthropic:**
+   - Obtain key: Anthropic Console (`https://console.anthropic.com`)
+   - Set environment variable:
+     ```bash
+     export ANTHROPIC_API_KEY=<your-anthropic-api-key>
+     ```
+   - Model: `claude-3-5-sonnet`
+4. **Moonshot Kimi:**
+   - Obtain key: Moonshot Open Platform
+   - Set environment variable:
+     ```bash
+     export MOONSHOT_API_KEY=<your-kimi-api-key>
+     ```
+5. **Custom OpenAI-Compatible Endpoint:**
+   - Set endpoint and key:
+     ```bash
+     export CUSTOM_OPENAI_BASE_URL=https://your-custom-endpoint.com/v1
+     export CUSTOM_OPENAI_API_KEY=<your-key>
+     ```
+
+### Path 4: Continue Without AI (Core Mode)
+Selecting option `[4]` leaves `ai.enabled: false`. SDAT executes with complete deterministic precision, producing comprehensive Archify reports without any network calls, background runtimes, or API keys.
+
+---
+
+## 5. Model Capability Discovery & Verification
+
+Different models support different feature subsets. You can inspect active capabilities using:
+
+```bash
+sdat ai capabilities
+```
+
+Output:
+```text
+Provider: local (Ollama)
+Model: qwen2.5-coder:7b
+Capabilities:
+  [✓] Text Generation
+  [✓] Code Reasoning
+  [✓] Structured JSON Output
+  [✓] Streaming
+  [✗] Vision / Multimodal (Diagram understanding will be disabled)
+  [✓] Tool / Function Calling
+```
+
+If a capability (such as `vision`) is unsupported by the active model:
+- Core scanning continues normally.
+- Multimodal diagram features are cleanly deactivated with an explanation.
+- The user is never misled into expecting unsupported features.
+
+---
+
+## 6. Running an Audit (Core Mode & AI-Enhanced Mode)
 
 ### Make target
 
@@ -144,43 +307,33 @@ make audit TARGET=../ RESEARCH_ENABLED=false
 
 ---
 
-## 5. Reading the Reports
+## 7. Reading the Reports (Archify Presentation Foundation)
 
-### 00-research-report.md *(read first)*
+All reports are generated under `docs/audit/` using the **Archify** presentation format:
 
-Answers:
-- What kind of project is this? (Primary + secondary categories)
-- What other projects like this exist? (Similar GitHub repos)
-- What do those projects do that yours doesn't? (Peer patterns missing)
-- What books/articles are most relevant?
+```
+docs/audit/
+├── 00-research-report.md      # Classification, peer comparison, best-practice references
+├── 01-swarm-report.md         # Foundation & domain agent dispatch, coverage map
+├── 02-inventory.md            # Implemented concepts with verified code citations
+├── 03-gaps.md                 # Missing concepts, priority-ranked with recommendations
+└── 04-misconfigurations.md    # Fragile or broken implementations with remediation guidance
+```
 
-Includes priority recommendations that influence the audit.
+### Deterministic Baseline (Without AI)
+Every finding is backed by structural evidence facts (`file`, `line`, verbatim `snippet`, `note`). Diagrams and findings are traceable and 100% reproducible.
 
-### 01-swarm-report.md *(read second)*
-
-Answers:
-- Which agents ran (and which were skipped by classification)
-- What each agent found
-- Redirects (out-of-scope findings)
-- Coverage map (what % of KB was actually evaluated)
-
-### 02-inventory.md
-
-Implemented concepts with file paths and snippets.
-
-### 03-gaps.md
-
-Missing concepts with priority and "how to add it" notes.
-
-### 04-misconfigurations.md
-
-The high-signal report: implemented-but-fragile patterns with fixes.
+### AI-Enhanced Layer (When AI is Enabled)
+When an AI model is configured, Archify reports are enriched with:
+- **Executive Summary:** Top architecture risks and systemic strengths at the top of the report.
+- **"Why This Matters":** Real-world impact explanations (e.g. why missing jitter causes a thundering herd).
+- **Simplified Explanations:** Non-jargon translations for junior engineers or non-technical stakeholders.
 
 ---
 
-## 6. Project Categories Supported
+## 8. Project Categories Supported
 
-SDAT recognizes 24 project categories (a project can match multiple):
+SDAT recognizes 28 project categories:
 
 | # | Category | Example Projects |
 |---|----------|------------------|
@@ -188,43 +341,47 @@ SDAT recognizes 24 project categories (a project can match multiple):
 | 2 | Cybersecurity | Auth flows, encryption, pentest tools |
 | 3 | Blockchain / Web3 | Solidity contracts, wallets, DeFi |
 | 4 | Hardware / IoT | Firmware, embedded, sensors, MQTT |
-| 5 | Machine Learning | Training pipelines, PyTorch, model serving |
-| 6 | NLP | Tokenization, embeddings, transformers |
-| 7 | Computer Vision | CNN, R-CNN, YOLO, OpenCV |
-| 8 | Graph Neural Networks | PyG, DGL, GAT, GCN |
-| 9 | Sequential Models | RNN, LSTM, GRU, forecasting |
-| 10 | Transformers | Attention, HuggingFace, vLLM |
-| 11 | Frontend (Web) | React, Vue, Svelte, Next.js |
-| 12 | Backend (Web) | FastAPI, Express, Gin, NestJS |
-| 13 | RAG / LangChain | Retrieval pipelines, vector DBs |
-| 14 | CLI Tools | Click, Typer, Clap, terminal UI |
-| 15 | Workflow / Automation | CI/CD, Airflow, Prefect |
-| 16 | Plugins | Plugin architectures, hooks |
-| 17 | Packages / Libraries | SDKs, public APIs |
-| 18 | Personal LLM / Fine-tuning | LoRA, GGUF, Ollama |
-| 19 | Multi-Agent Orchestration | A2A, agent swarms |
-| 20 | Bots (Telegram/Discord) | Bot APIs, message handlers |
-| 21 | Security / Hacking Tools | Pentest frameworks, fuzzers |
-| 22 | Mobile (Android / iOS) | Swift, Kotlin, Flutter |
-| 23 | Database Projects | Query engines, migrations, ORMs |
-| 24 | Agentic Automation | Browser automation, RPA |
+| 5 | Sensor Projects | Telemetry, time-series ingestion, industrial IoT, SCADA |
+| 6 | Machine Learning | Training pipelines, PyTorch, model serving |
+| 7 | NLP | Tokenization, embeddings, transformers |
+| 8 | Computer Vision | CNN, R-CNN, YOLO, OpenCV |
+| 9 | Graph Neural Networks | PyG, DGL, GAT, GCN |
+| 10 | Sequential Models | RNN, LSTM, GRU, forecasting |
+| 11 | Transformers | Attention, HuggingFace, vLLM |
+| 12 | Frontend (Web) | React, Vue, Svelte, Next.js |
+| 13 | Backend (Web) | FastAPI, Express, Gin, NestJS |
+| 14 | RAG / LangChain | Retrieval pipelines, vector DBs |
+| 15 | CLI Tools | Click, Typer, Clap, terminal UI |
+| 16 | Workflow / Automation | CI/CD, Airflow, Prefect |
+| 17 | Plugins | Plugin architectures, hooks |
+| 18 | Packages / Libraries | SDKs, public APIs |
+| 19 | Personal LLM / Fine-tuning | LoRA, GGUF, Ollama |
+| 20 | Multi-Agent Orchestration | A2A, agent swarms |
+| 21 | Bots (Telegram/Discord) | Bot APIs, message handlers |
+| 22 | Security / Hacking Tools | Pentest frameworks, fuzzers |
+| 23 | Mobile (Android / iOS) | Swift, Kotlin, Flutter |
+| 24 | Database Projects | Query engines, migrations, ORMs |
+| 25 | Agentic Automation | Browser automation, RPA |
+| 26 | DevOps | IaC, Terraform, Ansible, deployment pipelines |
+| 27 | Game Development | Unity, Godot, ECS, physics, game networking |
+| 28 | OS Building | Kernel modules, bootloaders, drivers |
 
 ---
 
-## 7. Languages Supported
+## 9. Languages Supported
 
 | Language | Extensions | Common Use Cases |
 |----------|-----------|------------------|
 | Python | `.py` | Backend, ML/AI, scripting |
 | TypeScript / JS | `.ts`, `.tsx`, `.js`, `.jsx` | Frontend, Node.js backend |
 | Go | `.go` | Backend, CLI tools, infrastructure |
-| **Rust** | `.rs` | Systems software, embedded, Web3 |
-| **C / C++** | `.c`, `.cpp`, `.h`, `.hpp` | OS kernels, embedded, drivers |
+| Rust | `.rs` | Systems software, embedded, Web3 |
+| C / C++ | `.c`, `.cpp`, `.h`, `.hpp` | OS kernels, embedded, drivers |
 | PHP | `.php` | Laravel, WordPress |
-| Java | `.java`, `.kt` | Spring Boot, Android |
+| Java / Kotlin | `.java`, `.kt` | Spring Boot, Android |
 | Ruby | `.rb` | Rails |
-| **Swift** | `.swift` | iOS, macOS, SwiftUI, Vapor |
-| **Dart / Flutter** | `.dart` | Flutter apps, mobile |
+| Swift | `.swift` | iOS, macOS, SwiftUI, Vapor |
+| Dart / Flutter | `.dart` | Flutter apps, mobile |
 | React | `.jsx`, `.tsx` | Frontend |
 | Vue | `.vue` | Frontend |
 | Svelte | `.svelte` | Frontend |
@@ -232,7 +389,7 @@ SDAT recognizes 24 project categories (a project can match multiple):
 
 ---
 
-## 8. Updating SDAT
+## 10. Updating SDAT
 
 ```bash
 cd .system-design-tool
@@ -244,94 +401,62 @@ git commit -m "chore: update sdat submodule"
 
 ---
 
-## 9. Troubleshooting
+## 11. Troubleshooting
 
 ### "Classifier couldn't determine project type"
-
 The manifest files are missing or non-standard. The tool will fall back to language-only classification. Check `classification.json` in `.sdat-cache/run-<ts>/`.
 
 ### "Research Agent skipped: no network access"
-
 `research.enabled: true` but the system has no internet. The audit proceeds without the research phase. The swarm report notes this.
 
 ### "Research Agent found 0 peers"
-
 The project is in a novel or niche domain. The self-improvement mode triggers automatically and synthesizes a custom KB slice. Review `.sdat-cache/run-<ts>/research/custom-kb-slice/`.
 
-### "Skipped 14 agents: project classification"
+### "Local model unreachable at localhost:11434"
+Ensure your local runtime (e.g. Ollama) is started via `ollama serve`. Run `sdat ai test` to diagnose the connection.
 
-Only agents relevant to the detected project categories were dispatched. To force all agents:
-```yaml
-swarm:
-  mode: all
-```
-
-### "PermissionError: target path is a drive root"
-
-You passed `/` or `C:\` as TARGET. Pass a specific project directory.
-
-### "0 signals produced"
-
-Either the project genuinely uses none of the concepts in the knowledge base, or no scanners are enabled. Check `config.yaml > scanners.enabled`.
-
-### Reports are stale after code changes
-
-Re-run `make audit`. Reports are generated fresh every run.
+### "Vision features disabled"
+The configured AI model lacks image understanding. Text features and core auditing continue without interruption. To enable diagram understanding, configure a multimodal model.
 
 ---
 
-## 10. Using SDAT with AI Coding Agents
+## 12. Using SDAT with AI Coding Agents & Assistants
 
 ### Claude Code
-
-```
-In .system-design-tool/:
-claude -p "Run the system-design audit against ../ and produce the five reports in docs/audit/"
+```bash
+claude -p "Run the system-design audit in .system-design-tool/ against ../ and produce the Archify reports in docs/audit/"
 ```
 
 ### Cursor
-
 ```
 In .system-design-tool/:
-Run the system-design audit. Classify the project, do the research phase, then dispatch the swarm and render all five reports.
+Run the system-design audit against this project. Classify the repo, run the swarm audit, and render the reports.
 ```
 
 ### Google Anti-gravity
-
 ```
 In .system-design-tool/:
-Run the system-design audit with full pipeline: classify, research, swarm audit, render.
-```
-
-### Ollama (local)
-
-```bash
-AUDITOR_PROVIDER=ollama RESEARCH_PROVIDER=ollama make audit TARGET=../
+Run the full system-design audit pipeline with Archify report generation.
 ```
 
 ---
 
-## 11. FAQ
+## 13. FAQ
 
-**Q: Does SDAT modify my code?**
-No. Read-only. Writes 5 markdown reports to `docs/audit/` and JSON artifacts to its own `.sdat-cache/`.
+**Q: Do I need an API key or an AI model to run SDAT?**  
+**No.** Core auditing is 100% deterministic and runs without any AI model or API key. AI is strictly an optional enhancement layer for executive summaries, conversational Q&A, and multimodal diagram analysis.
 
-**Q: Do I need an API key?**
-No. The `none` auditor and offline research both work without API keys. Claude Code and Cursor use local CLI auth. Ollama runs locally.
+**Q: Does SDAT modify my source code?**  
+**No.** SDAT is strictly read-only. It scans your files and writes markdown reports to `docs/audit/`. Even the future Solution Phase is an interactive proposal assistant requiring explicit human confirmation before any file modification.
 
-**Q: Can the Research Agent leak my code?**
-No. The Research Agent receives only classification metadata and manifest summaries — never your source code. See SECURITY.md INV-8.
+**Q: Can the Research Agent leak my code?**  
+**No.** The Research Agent receives only classification metadata and manifest summaries — never your source code. See SECURITY.md INV-8.
 
-**Q: Can I disable the research phase?**
-Yes: `research.enabled: false` in `config.yaml`. Or `make audit RESEARCH_ENABLED=false` for one run.
+**Q: How do I run completely offline?**  
+Set `research.enabled: false` and `ai.enabled: false` in `sdat.config.yaml` or run:
+```bash
+make audit RESEARCH_ENABLED=false AI_ENABLED=false
+```
 
-**Q: How long does an audit take?**
-- Without research: ~3–5 minutes
-- With research (online): ~5–10 minutes
-- With self-improvement mode (novel domain): up to 15 minutes
-
-**Q: Can I run SDAT in CI?**
-Yes, planned for Phase 13.
-
-**Q: Can I add new categories or agents?**
-Yes. See PHASES.md Phase 12 (community contributions) and Phase 14 (custom agents).
+**Q: How do I switch AI models?**  
+Run `sdat ai setup` or update `ai.model` and `ai.provider` in `sdat.config.yaml`. The rest of SDAT requires no rebuild or code changes.
