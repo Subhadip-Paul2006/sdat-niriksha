@@ -12,23 +12,34 @@ SDAT pairs with **[Archify](https://github.com/tt-a1i/archify)** for interactive
 
 ## 1. Product Vision
 
-SDAT bridges the gap between *theoretical* system design knowledge and *practical* codebase analysis. It answers:
+SDAT is an open-source, provider-agnostic, portable system-design auditing tool that bridges the gap between *theoretical* architecture knowledge and *practical* codebase verification. It operates in two complementary modes:
 
-1. **What kind of project is this?** (Classifier — 24+ categories, combo-capable)
-2. **What do similar projects do well?** (Research Agent — internet, books, GitHub)
-3. **What foundation concepts are implemented?** (Tier 1 — 20 always-on agents)
-4. **What domain-specific concepts exist?** (Tier 2 — classification-driven agents)
-5. **What's missing or broken?** (Gaps + Misconfigurations)
+```
+SDAT WITHOUT AI = FULLY FUNCTIONAL CORE AUDITING TOOL
+SDAT WITH AI    = CORE AUDITING + AI-ENHANCED EXPERIENCE
+```
 
-**Non-negotiable:** The foundation concepts (caching, HLD/LLD, circuit breaker, retries, connection pooling, message queues, fault tolerance, idempotency, CAP theorem, database scaling, consistent hashing, rate limiting, load balancers, forward/reverse proxies, protocols, client-server model, latency/timeout/bandwidth) run on EVERY project. They are not optional. They are the bedrock that all domain agents build on.
+1. **Core Audit Mode (Without AI):**
+   - 100% deterministic, self-contained, and offline-capable.
+   - Dispatches language scanners, classifiers, and 44 swarm agents (20 foundation + up to 24 domain agents).
+   - Collects typed structural `EvidenceFact`s, verifies system design smells, and assigns confidence/priority.
+   - Generates comprehensive, evidence-cited markdown reports and diagrams via the **Archify** foundation.
+   - **Zero AI dependencies, zero API keys, zero local LLM runtimes required.**
 
-The tool is designed to be:
-- **Universal** — supports 14+ languages, 5+ frontend frameworks, 24+ project categories
+2. **AI-Enhanced Mode (Optional Layer):**
+   - Activated via a provider-agnostic **AI Gateway** supporting Local models (e.g., Qwen Coder, DeepSeek, Gemma, Phi), Hosted/Free endpoints (e.g., Groq, NVIDIA), or user API keys (e.g., Gemini, OpenAI, Anthropic, Kimi).
+   - Augments Archify reports with executive summaries, plain-language translations, and "Why This Matters" contextual analysis.
+   - Unlocks an interactive **SDAT Chatbot** for grounded audit Q&A and general architecture concepts.
+   - Adds **multimodal visual inspection** (architecture diagram understanding & screenshot analysis) when a vision-capable model is selected.
+   - Lays the foundation for the future **Guided Solution Phase** (step-by-step interactive remediation proposals).
+
+**The Core Tenets:**
+- **Universal** — supports 14+ languages, 5+ frontend frameworks, 28 project categories
 - **Foundational** — 20 always-on agents ensure core system-design concepts are never skipped
-- **Intelligent** — classifies the project, researches peers, then audits
-- **Portable** — drop into any repo as a submodule
-- **AI-enhanced but deterministic** — scanner and renderer are pure logic
-- **Offline-capable** — knowledge base ships in-repo; research is optional
+- **Evidence-Driven** — operates on deep structural evidence (AST, control flow, call relationships, configurations) rather than superficial identifier names or comments
+- **Provider-Agnostic** — no vendor lock-in; interchangeable local runtimes, free-tier endpoints, and commercial APIs
+- **Archify Foundation** — structured, deterministic visual reporting format that preserves factual ground truth
+- **AI-Optional** — AI enhances readability and exploration, but the core audit engine never depends on an AI model to discover issues
 
 ---
 
@@ -133,9 +144,9 @@ SDAT classifies the target repository against 24+ project types. A project can m
 
 SDAT deploys as a Git submodule inside the target repository at `.system-design-tool/`.
 
-### FR-2 — Scanner Layer
+### FR-2 — Scanner Layer & Common Evidence Model
 
-14 language scanners + 4 frontend framework scanners. Full list in TRD §4.2.
+14 language scanners + 4 frontend framework scanners (full list in TRD §4.2). Scanners do not make architectural conclusions or pre-assign concept verdicts based on keywords. Instead, scanners extract typed, structural `EvidenceFact` records (AST nodes, call targets, argument patterns, decorators, control-flow graphs, configuration keys, and manifest dependencies). The Evidence Aggregator groups these facts into concept `EvidenceBundle`s for agent reasoning.
 
 ### FR-3 — Project Classifier
 
@@ -181,17 +192,64 @@ The Research Agent only makes outbound requests to a configured allowlist of tru
 | **Gaps** | `03-gaps.md` | Missing concepts, priority-ranked |
 | **Misconfigurations** | `04-misconfigurations.md` | Fragile or broken implementations |
 
-### FR-7 — AI Provider Adapters
+### FR-7 — AI Gateway & Provider Abstraction (Optional Layer)
 
-Same adapter set: Claude Code, Cursor, Anti-Gravity, Ollama, None.
+SDAT features a generic **AI Gateway** abstraction layer (`sdat/ai/gateway.py`) that decouples the audit engine from individual model vendors. SDAT agents and reporting tools interact with a standardized interface rather than binding directly to a single provider.
 
-### FR-8 — Deterministic Renderer
+Supported Provider Classes:
+1. **Local / Open-Source Models:** Local model runtimes (Ollama, llama.cpp, OpenAI-compatible local servers) supporting model families such as Qwen Coder, DeepSeek, GPT-OSS, Devstral, Gemma (e.g. Gemma 4), Phi, GLM, and compatible models.
+2. **Hosted / Free-Access Providers:** Cloud-hosted or developer-tier endpoints offering free or community access (e.g., Groq, NVIDIA inference endpoints).
+3. **Bring-Your-Own-Key (BYOK) / Paid APIs:** Direct API integration using user-supplied keys (Google Gemini, OpenAI, Anthropic, Kimi, and custom OpenAI-compatible endpoints).
 
-No LLM calls. Byte-identical output for identical input.
+**Model Capability Discovery:**
+The AI Gateway dynamically probes and exposes supported capabilities:
+- `text_generation`, `reasoning`, `coding`, `structured_output`, `tool_calling`, `vision`, `long_context`, `streaming`.
+Unsupported capabilities gracefully disable corresponding features (e.g. vision for multimodal diagram parsing) while leaving core auditing fully intact.
 
-### FR-9 — Archify Integration
+### FR-8 — Report Generation & Archify Integration
 
-Reports feed into Archify for interactive diagram generation.
+SDAT uses **Archify** as the reporting and visualization foundation:
+- Produces clean, readable, structured markdown reports and interactive architecture diagrams.
+- Reports are 100% deterministic and complete when running with zero AI.
+- All findings remain traceable to verified `EvidenceFact` citations (file path + line range + snippet).
+
+### FR-9 — AI-Enhanced Reporting Experience (Optional)
+
+When an AI model is configured, Archify reports are enriched with an interpretive presentation layer:
+- **Executive Summary:** High-level synthesis of architecture posture and top risks.
+- **"Why This Matters":** Practical business and reliability impact explanations for technical findings.
+- **Plain-Language Translations:** Clear explanations of complex distributed systems concepts without jargon.
+- **Integrity Rule:** AI commentary is visually distinct and MUST NOT alter, override, or suppress deterministic detection statuses, line citations, or severity scores.
+
+### FR-10 — Dedicated SDAT Chatbot (Optional)
+
+An interactive conversational assistant available strictly when an AI model is configured and reachable:
+- **SDAT-Aware Questions:** Grounded strictly in audit results (e.g., "Why did connection pooling fail in `db.py`?"). Hallucinating nonexistent audit issues is prohibited.
+- **General Conceptual Questions:** Explains theoretical concepts (e.g., "What is a circuit breaker?", "Explain CAP theorem") grounded in SDAT Knowledge Base definitions.
+- **Tool-Assisted:** Uses explicit SDAT tools/functions to inspect findings on demand.
+
+### FR-11 — Multimodal Visual Inspection (Optional)
+
+Enabled only when the selected model supports `vision`:
+1. **Architecture Diagram Understanding:** Allows users to provide a system architecture diagram or image; correlates depicted components with SDAT audit findings.
+2. **Screenshot / Visual Finding Explanation:** Allows users to supply screenshots of dashboards, trace logs, or error screens to contextualize architecture smells.
+
+### FR-12 — Productivity & User-Friendly Features
+
+Practical enhancements to minimize time-to-insight:
+- "Explain Simply" one-click action for any finding.
+- "Summarize Report" action for quick team sharing.
+- Finding search and category filters.
+- Quick navigation links directly to affected source lines.
+- Export-friendly formats for team reviews.
+
+### FR-13 — Guided Solution Phase (Reserved for Final Implementation Stage)
+
+When AI models are active, SDAT will eventually provide an interactive, step-by-step remediation guide:
+```
+Finding → Understand Problem → Why It Matters → Proposed Solution → Step 1 → Validate → Step 2 → Final Verification
+```
+- **Strict Human-in-the-Loop Discipline:** Operates in a guided proposal mode. Zero automatic or silent modifications to user code. Explicit user confirmation is mandatory before applying any patch.
 
 ---
 
@@ -203,12 +261,13 @@ Reports feed into Archify for interactive diagram generation.
 |-------|--------|-------|
 | Lightweight classification scan | 15s | ~5% file sample |
 | Research Agent web searches | 30–120s | Network-bound; fails gracefully |
-| Full scanner invocation | 60s | |
+| Full scanner invocation | 60s | AST + config facts |
 | 20 foundation agents (parallel) | ~180s typical | With max_concurrent=4, ~5 batches × ~36s avg |
 | Domain agents (0–24 additional) | ~0–90s | Only if classification triggers them |
-| Merger + Rendering | <2s | |
-| **Total (with research)** | **<15 minutes** | |
-| **Total (without research)** | **<8 minutes** | |
+| Merger + Rendering (Archify) | <2s | Deterministic markdown & diagrams |
+| AI Report Enhancement (optional) | 10–30s | Local or hosted LLM pass |
+| **Total (without AI)** | **<8 minutes** | Pure deterministic core audit |
+| **Total (with AI & research)** | **<15 minutes** | Full pipeline with summaries |
 
 ### NFR-2 through NFR-6
 
@@ -217,6 +276,14 @@ Portability, Determinism, Safety, Extensibility, Offline Graceful Degradation.
 ### NFR-6 — Foundation Agent Guarantee
 
 A user MUST be able to trust that the 20 foundation agents always run. This is a product guarantee. Skipping them requires explicit user action with a clear warning.
+
+### NFR-7 — Mandatory AI Optionality
+
+SDAT without AI is a first-class, fully functional system design auditing tool. No feature required for core scanning, evidence collection, concept evaluation, scoring, or Archify report generation may require an AI model or API key.
+
+### NFR-8 — Provider Agnosticism & Secret Hygiene
+
+SDAT core code must contain zero vendor-specific lock-in or credentials. All API keys and secrets must resolve via environment variables or secure credential storage, never committed to version control or printed in reports.
 
 ---
 
@@ -227,12 +294,12 @@ A user MUST be able to trust that the 20 foundation agents always run. This is a
 | Foundation agent coverage | 100% — all 20 agents run on every audit by default |
 | Project categories recognized | 28+ categories with ≥ 85% accuracy |
 | Languages supported | 14+ (Python, TS, Go, Rust, C/C++, PHP, Java, Ruby, Swift, Dart) |
-| Scanner accuracy | ≥85% concept detection rate |
+| Evidence extraction fidelity | ≥90% accurate AST/call/config structural fact detection |
 | Classification accuracy | ≥85% on test fixtures |
 | Research reference quality | ≥3 similar projects found for ≥70% of common project types |
 | Self-improvement triggers | Correctly identifies novel domains |
 | Audit duration | <15 min for 100k LOC (with research) |
-| False positive rate | <15% on misconfigurations |
+| False positive rate | <5% by eliminating reliance on naming/keyword heuristics |
 | Offline graceful | Research Agent never blocks the audit |
 | KB concept count | 150+ across all categories (foundation + domain) |
 
