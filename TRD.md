@@ -76,6 +76,62 @@ This document defines HOW SDAT achieves the requirements specified in `PRD.md`. 
 
 ---
 
+## 1.1 Canonical Knowledge Architecture Contract
+
+SDAT establishes a strict separation of concerns across the knowledge evaluation pipeline:
+
+```text
+Language ──────► Evidence (structural EvidenceFacts)
+Domain   ──────► KnowledgePack (concepts, capabilities, rules)
+Concept  ──────► Rule (evaluation logic)
+Rule     ──────► Evidence (grounded structural observations)
+Agent    ──────► KnowledgePack execution (specialist auditor)
+```
+
+### 1.1.1 Architectural Layer Definitions
+1. **Language:** "How is the software written?" (scanners emit structural `EvidenceFact`s; never determines workload).
+2. **Domain:** "What kind of software/system is being built?" (Frontend, Backend, Database, Web3, ML, NLP, DevOps, etc.).
+3. **Capability:** "What observable capability exists?" (Structural signal presence like RPC client or React rendering, without premature audit judgment).
+4. **Concept:** "What architectural principle should be considered?" (Clean hierarchy: Core universal vs Domain-specific).
+5. **Rule:** "How should that concept be evaluated?" (Evaluates evidence facts with deterministic severity and logic).
+6. **Evidence:** "What concrete repository/runtime observation supports evaluation?" (Canonical `EvidenceFact`s with AST/file/line/snippet grounding).
+7. **Agent:** "Which specialist execution context evaluates the relevant concepts?" (Swarm auditor bound to a `KnowledgePack`).
+
+### 1.1.2 KnowledgePack Contract (`sdat.knowledge.models.KnowledgePack`)
+- `id`: Globally unique identifier (e.g., `kp.frontend`, `kp.core.system-design`).
+- `domain`: Associated domain name.
+- `version`: Semantic version string.
+- `concepts`: List of domain-owned `Concept` instances.
+- `capabilities`: Observable capabilities defined by this pack.
+- `rules`: Evaluation `Rule` instances bound to concepts.
+- `evidence_requirements`: Evidence expectations per concept/rule.
+- `dependencies`: Prerequisite knowledge pack IDs (e.g., `kp.frontend` depends on `kp.core`).
+- `scoring_dimensions`: List of scoring dimensions for the domain.
+- `recommendations`: Remediation guidance catalog.
+
+### 1.1.3 Universal vs Domain Concept Specialization
+Universal concepts (`caching`, `retry`, `timeout`, `observability`, `concurrency`, `security`, `idempotency`) live strictly in `concepts/core/`. Domain concepts in `concepts/domains/` specialize or extend them:
+- `core.caching` ──► specialized by `frontend.client-caching`
+- `core.retries` ──► specialized by `web3.rpc-retry`
+- `core.security` ──► specialized by `web3.key-management`
+
+### 1.1.4 4-Tier Scoring Architecture
+Scores are computed deterministically through a 4-tier pipeline without hardcoded weights in concepts:
+```text
+Concept / Rule Results (implemented / missing / misconfigured)
+        │
+        ▼
+Dimension Scores (e.g., Rendering, Loading, Navigation, State, Security)
+        │
+        ▼
+Domain Scores (e.g., Frontend Score: 85/100)
+        │
+        ▼
+Application-Level Summary (Weighted overall audit score across active domains)
+```
+
+---
+
 ## 2. Project Classifier
 
 ### 2.1 Purpose & Core Architectural Principles
@@ -912,6 +968,76 @@ SDAT strictly distinguishes static potential hazards from empirical runtime obse
 - Static analysis flags potential request waterfalls, eager heavy assets, or missing skeletons.
 - The `RuntimePerformanceLayer` captures actual page load time, route transition time, TFR, and resource waterfalls when connected to telemetry.
 - If runtime measurement is unavailable (offline run), SDAT explicitly flags metrics as `unmeasured` without fabricating synthetic numbers.
+
+### 4.8 SDAT Internal Architecture — Production-Grade Swarm & Resilience Engine
+
+Because SDAT is a system design audit tool, SDAT's own codebase must serve as a production-grade reference implementation of the distributed systems principles it evaluates.
+
+```text
+                     CLI / Invocations (sdat audit .)
+                                  ↓
+                       Multi-Language Scanners
+                     (Bounded Concurrency & Cache)
+                                  ↓
+                        Evidence Aggregator
+                (Correlations, Bundles, Telemetry)
+                                  ↓
+                       Swarm Orchestrator
+         ┌────────────────────────┴────────────────────────┐
+         ↓                                                 ↓
+  Worker Limits & Queue                             Failure Isolation
+  (ThreadPoolExecutor)                             (Per-Agent Timeouts)
+         ↓                                                 ↓
+  Transient Retries                                Content Cache Store
+(Exp Backoff + Jitter)                            (SHA-256 Deduplication)
+         └────────────────────────┬────────────────────────┘
+                                  ↓
+                       Deterministic Merger
+                                  ↓
+                      Renderer & Audit Reports
+                      + Structured Telemetry
+```
+
+#### 4.8.1 Swarm Concurrency, Worker Limits & Queue Management
+- **Bounded Concurrency:** The `SwarmOrchestrator` schedules tasks using a bounded worker pool (`ThreadPoolExecutor(max_workers=N)`), preventing unbound OS thread or process exhaustion on large target repositories.
+- **Queue Observability:** Tracks `queue_depth` and `active_agents` throughout the execution lifecycle.
+
+#### 4.8.2 Failure Isolation & Graceful Degradation
+- **Fault-Tolerant Boundary:** An agent that crashes, throws an unhandled exception, or exceeds its timeout limit **never terminates the entire audit**.
+- **Partial Audit Production:** Other agents continue execution and succeed. The failed agent produces an isolated diagnostics decision (`status: unknown`, `priority: high`, error details in `gaps`) and records the failure in `failed_agents` telemetry.
+
+#### 4.8.3 Per-Agent Timeouts & Cancellation
+- Every agent invocation is bounded by `agent_timeout_seconds` (default: 30s).
+- Stalled or hanging agent threads are isolated as a timeout failure without blocking the orchestrator or subsequent agents.
+
+#### 4.8.4 Transient Error Retries with Exponential Backoff
+- Agents encountering transient network, I/O, or parsing faults are retried up to `max_retries` attempts.
+- Uses exponential backoff with randomized jitter: $\text{delay} = \text{base} \times 2^{(\text{attempt}-1)} + \text{jitter}$ to prevent retry storms.
+
+#### 4.8.5 Content-Hashed Caching & Task Deduplication
+- Implemented via `ContentCache` (`sdat/cache/store.py`).
+- **File Scanner Caching:** Keyed by scanner ID and SHA-256 file content hash. Unmodified source files are retrieved instantly without re-parsing ASTs.
+- **Agent Task Deduplication:** Identical concept payloads are fingerprinted to guarantee idempotent execution.
+- Integrates with telemetry to report real-time `cache_hits` and `cache_misses`.
+
+#### 4.8.6 Structured Telemetry & Observability
+- Implemented via `AuditTelemetry` (`sdat/telemetry/tracker.py`).
+- Captures:
+  - `audit_duration_ms`, `aggregation_duration_ms`, `report_generation_duration_ms`
+  - Per-scanner durations (`scanner_duration_ms`) and per-agent durations (`agent_duration_ms`)
+  - `queue_depth`, `active_agents`, and `failed_agents`
+  - `retry_counts` and `cache_hits` / `cache_misses`
+  - Evidence pipeline counts (raw $\rightarrow$ correlated $\rightarrow$ concept bundles)
+  - Peak memory utilization (`memory_mb`) via memory tracing
+  - AI request durations and isolated AI/research failure counters
+- Emits structured `telemetry.json` and renders an observability section in `01-inventory.md`.
+
+#### 4.8.7 Self-Auditing & Dogfooding
+- SDAT supports self-auditing without special shortcuts:
+  ```bash
+  python -m sdat.cli audit . --output-dir docs/audit
+  ```
+- SDAT audits its own Python engine, TypeScript/Frontend rules, Go/Rust/C/PHP/Java fixtures, and outputs complete reports alongside its own telemetry.
 
 ---
 

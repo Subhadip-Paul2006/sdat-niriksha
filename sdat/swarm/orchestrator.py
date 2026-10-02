@@ -5,8 +5,9 @@ Production-grade swarm system design featuring:
 - Bounded task scheduling with queue depth observability
 - Per-agent execution timeouts and task cancellation
 - Complete failure isolation (one agent failure never crashes the swarm)
-- Transient error retries with exponential backoff and jitter
-- Task deduplication and result caching (ContentCache)
+- Classification of transient vs permanent failures (non-retryable errors fail fast)
+- Transient error retries with exponential backoff and randomized jitter
+- Truly deterministic content-hashed task deduplication (ContentCache)
 - Agent lifecycle management and structured health tracking
 - Deterministic result merging with conflict resolution
 - Complete decoupling from external AI (AI is an optional enhancement)
@@ -17,12 +18,24 @@ from __future__ import annotations
 import concurrent.futures
 import random
 import time
-from typing import Any, Callable, List, Optional, Protocol, runtime_checkable
+from typing import Any, List, Optional, Protocol, runtime_checkable
 
 from sdat.cache.store import ContentCache
-from sdat.models import Decision, DecisionStatus, Priority
+from sdat.models import DecisionStatus, Priority
 from sdat.swarm.merger import MergedOutput, merge_decisions
 from sdat.telemetry.tracker import AuditTelemetry
+
+# Exceptions representing fundamental programming or semantic errors that should fail fast
+NON_RETRYABLE_EXCEPTIONS = (
+    TypeError,
+    ValueError,
+    KeyError,
+    AttributeError,
+    SyntaxError,
+    ImportError,
+    PermissionError,
+    IndexError,
+)
 
 
 @runtime_checkable
@@ -57,11 +70,22 @@ class SwarmOrchestrator:
         self.telemetry = telemetry
 
     def _compute_task_cache_key(self, agent_id: str, project_context: dict[str, Any]) -> str:
-        """Derive a deterministic cache key for an agent's task."""
-        facts_summary = str(len(project_context.get("evidence_facts", [])))
-        signals_summary = str(len(project_context.get("signals", [])))
+        """Derive a deterministic cache key sensitive to exact fact contents and target root."""
+        facts = project_context.get("evidence_facts", [])
+        fact_tokens: list[str] = []
+        for f in facts:
+            if hasattr(f, "kind"):
+                kind_val = getattr(f.kind, "value", str(f.kind))
+                snippet_hash = ContentCache.hash_content(getattr(f, "snippet", ""))[:12]
+                fact_tokens.append(f"{f.file_path}:{f.line_range}:{kind_val}:{f.subject}:{snippet_hash}")
+            elif isinstance(f, dict):
+                snippet_hash = ContentCache.hash_content(str(f.get("snippet", "")))[:12]
+                fact_tokens.append(f"{f.get('file_path')}:{f.get('line_range')}:{f.get('kind')}:{f.get('subject')}:{snippet_hash}")
+
+        fact_tokens.sort()
+        facts_digest = ContentCache.hash_content("\n".join(fact_tokens))
         target_root = str(project_context.get("target_root", ""))
-        payload = f"{agent_id}:{target_root}:{facts_summary}:{signals_summary}"
+        payload = f"{agent_id}:{target_root}:{facts_digest}"
         return f"agent_task_{ContentCache.hash_content(payload)}"
 
     def _execute_agent_with_retry(
@@ -97,6 +121,11 @@ class SwarmOrchestrator:
 
             except Exception as exc:
                 last_error = exc
+
+                # Fail fast on non-retryable programming errors
+                if isinstance(exc, NON_RETRYABLE_EXCEPTIONS):
+                    break
+
                 if attempt <= self.max_retries:
                     if self.telemetry:
                         self.telemetry.record_retry(agent_id)
@@ -153,20 +182,26 @@ class SwarmOrchestrator:
         agent_outputs: list[dict[str, Any]] = []
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=self.max_workers) as executor:
-            # Submit each agent task to the bounded pool
+            # Submit each agent task to the bounded pool and record submission timestamps
             future_to_agent: dict[concurrent.futures.Future[dict[str, Any]], Any] = {}
+            submitted_at: dict[concurrent.futures.Future[dict[str, Any]], float] = {}
+
             for agent in agents:
                 future = executor.submit(self._execute_agent_with_retry, agent, project_context)
                 future_to_agent[future] = agent
+                submitted_at[future] = time.perf_counter()
 
-            # Gather results with per-agent timeout handling
-            for future in concurrent.futures.as_completed(future_to_agent):
-                agent = future_to_agent[future]
+            # Gather results enforcing per-agent wall-clock timeout from submission time
+            for future, agent in future_to_agent.items():
                 agent_id = getattr(agent, "agent_id", "unknown_agent")
+                elapsed = time.perf_counter() - submitted_at[future]
+                remaining_timeout = max(0.001, self.agent_timeout_seconds - elapsed)
+
                 try:
-                    out = future.result(timeout=self.agent_timeout_seconds)
+                    out = future.result(timeout=remaining_timeout)
                     agent_outputs.append(out)
                 except concurrent.futures.TimeoutError:
+                    future.cancel()
                     err_msg = f"Agent {agent_id} timed out after {self.agent_timeout_seconds}s"
                     if self.telemetry:
                         self.telemetry.record_agent_failure(agent_id, err_msg, is_timeout=True)

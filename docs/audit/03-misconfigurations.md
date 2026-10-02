@@ -1,6 +1,6 @@
 # System Design Audit — Misconfigurations
 
-**Generated:** 2026-10-01T02:38:53+00:00
+**Generated:** 2026-10-02T04:50:40+00:00
 **Target:** D:\system-design-tool
 **SDAT version:** 0.1.0
 
@@ -10,6 +10,38 @@
 ---
 
 ## Foundation
+
+### Authentication
+- **Status:** misconfigured
+- **Priority:** critical
+- **Confidence:** 0.80/1.0
+- **Misconfiguration:** [WEAKNESS] password = '[REDACTED_SECRET]'
+- **Evidence:**
+  - `D:\system-design-tool\sdat\concepts\__init__.py:122`
+    ```text
+    jwt
+    ```
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:53`
+    ```text
+    jwt
+    ```
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:54`
+    ```text
+    create_access_token
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:85`
+    ```text
+    jwt
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:86`
+    ```text
+    oauth
+    ```
+  - `D:\system-design-tool\tests\cache\test_cache.py:69`
+    ```text
+    [WEAKNESS] password = '[REDACTED_SECRET]'
+    ```
+- **Fix:** Implement authentication using JWT, OAuth, sessions, or a dedicated auth library.
 
 ### Centralised Error Handling
 - **Status:** misconfigured
@@ -21,27 +53,36 @@
     ```text
     middleware
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:903`
+  - `D:\system-design-tool\sdat\cache\store.py:43`
     ```text
-    Middleware
+    try:
     ```
   - `D:\system-design-tool\sdat\cli.py:39`
     ```text
     try:
     ```
-  - `D:\system-design-tool\sdat\kb.py:27`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:100`
     ```text
-    try:
+    middleware
     ```
-  - `D:\system-design-tool\sdat\orchestrator.py:117`
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:65`
     ```text
-    try:
+    middleware
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:354`
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:353`
     ```text
     [WEAKNESS] except:
     ```
 - **Fix:** Add a central error handler. Avoid bare except: and print(e); use proper error handlers.
+
+## Frontend
+
+### Navigation Fallback & Not-Found Handling
+- **Status:** misconfigured
+- **Priority:** medium
+- **Confidence:** 0.80/1.0
+- **Misconfiguration:** Frontend lacks explicit 404/not-found route boundary; uncaught route navigations may crash or blank-screen.
+- **Fix:** Add a designated 404/not-found fallback route to handle broken links and invalid URL navigation gracefully.
 
 ## Resilience
 
@@ -49,33 +90,29 @@
 - **Status:** misconfigured
 - **Priority:** high
 - **Confidence:** 0.80/1.0
-- **Misconfiguration:** [WEAKNESS] time.sleep(1); [WEAKNESS] time.sleep(1)
+- **Misconfiguration:** [WEAKNESS] time.sleep(1)
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:262`
     ```text
     backoff
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:262`
-    ```text
-    exponential
-    ```
-  - `D:\system-design-tool\tests\orchestrator\test_orchestrator.py:89`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:336`
     ```text
     backoff
     ```
-  - `D:\system-design-tool\tests\orchestrator\test_orchestrator.py:89`
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:37`
+    ```text
+    backoff
+    ```
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:38`
     ```text
     exponential
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:105`
+  - `D:\system-design-tool\sdat\orchestrator.py:243`
     ```text
-    from tenacity
+    backoff
     ```
   - `D:\system-design-tool\tests\orchestrator\test_orchestrator.py:87`
-    ```text
-    [WEAKNESS] time.sleep(1)
-    ```
-  - `D:\system-design-tool\.kilo\worktrees\amenable-shift\tests\orchestrator\test_orchestrator.py:87`
     ```text
     [WEAKNESS] time.sleep(1)
     ```
@@ -87,7 +124,7 @@
 - **Status:** misconfigured
 - **Priority:** critical
 - **Confidence:** 0.80/1.0
-- **Misconfiguration:** [WEAKNESS] API_KEY = 'sk_live_1234567890abcdef123456'
+- **Misconfiguration:** [WEAKNESS] password = '[REDACTED_SECRET]'; [WEAKNESS] SECRET = '[REDACTED_SECRET]'; [WEAKNESS] API_KEY = '[REDACTED_SECRET]'
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:149`
     ```text
@@ -97,21 +134,29 @@
     ```text
     sops
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:299`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:184`
     ```text
     vault
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:301`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:186`
     ```text
-    hvac
+    secretsmanager
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:42`
+  - `D:\system-design-tool\sdat\rules\architecture.py:117`
     ```text
     vault
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:341`
+  - `D:\system-design-tool\tests\cache\test_cache.py:69`
     ```text
-    [WEAKNESS] API_KEY = 'sk_live_1234567890abcdef123456'
+    [WEAKNESS] password = '[REDACTED_SECRET]'
+    ```
+  - `D:\system-design-tool\tests\frontend\test_knowledge_pack.py:139`
+    ```text
+    [WEAKNESS] SECRET = '[REDACTED_SECRET]'
+    ```
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:340`
+    ```text
+    [WEAKNESS] API_KEY = '[REDACTED_SECRET]'
     ```
 - **Fix:** Use a secrets manager (Vault, AWS Secrets Manager, Azure KeyVault) instead of .env files in production.
 
@@ -125,27 +170,27 @@
     ```text
     from fastapi.middleware
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:314`
-    ```text
-    CORSMiddleware
-    ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:314`
-    ```text
-    from fastapi.middleware
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:5`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:199`
     ```text
     CORS
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:15`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:206`
     ```text
-    CORSMiddleware
+    Access-Control-Allow-Origin
     ```
-  - `D:\system-design-tool\sdat\scanners\python.py:137`
+  - `D:\system-design-tool\sdat\rules\architecture.py:135`
+    ```text
+    CORS
+    ```
+  - `D:\system-design-tool\sdat\scanners\python.py:139`
+    ```text
+    CORS
+    ```
+  - `D:\system-design-tool\sdat\scanners\python.py:145`
     ```text
     [WEAKNESS] Access-Control-Allow-Origin.*\*
     ```
-  - `D:\system-design-tool\.kilo\worktrees\amenable-shift\sdat\scanners\python.py:137`
+  - `D:\system-design-tool\sdat\scanners\typescript.py:334`
     ```text
     [WEAKNESS] Access-Control-Allow-Origin.*\*
     ```

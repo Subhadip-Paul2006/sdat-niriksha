@@ -36,6 +36,8 @@ htmlcov/
 
 # SDAT runtime
 .sdat-cache/
+.sdat_cache/
+**/.sdat_cache/
 docs/audit/runs/
 docs/audit/diagrams/
 

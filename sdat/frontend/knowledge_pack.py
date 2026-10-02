@@ -27,6 +27,18 @@ class FrontendRule:
     description: str
     priority: Priority
     concept_id: str
+    remediation_guidance: str = ""
+
+    @property
+    def rule_id(self) -> str:
+        """Canonical rule_id alias for consistency with Knowledge Architecture."""
+        return self.id
+
+    @property
+    def severity(self) -> Priority:
+        """Canonical severity alias for consistency with Knowledge Architecture."""
+        return self.priority
+
 
 
 @dataclass
@@ -43,6 +55,18 @@ class RuleEvaluationResult:
 
 class FrontendKnowledgePack:
     """Authoritative knowledge pack for frontend system-design auditing."""
+
+    id: str = "kp.frontend"
+    domain: str = "frontend"
+    version: str = "1.0.0"
+    dependencies: list[str] = ["core"]
+    scoring_dimensions: list[str] = [
+        "rendering",
+        "loading_strategy",
+        "navigation_routing",
+        "runtime_performance",
+        "accessibility",
+    ]
 
     RULES: list[FrontendRule] = [
         # A. Rendering Architecture

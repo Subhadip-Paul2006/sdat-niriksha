@@ -7,12 +7,24 @@ This document defines the interface every agent in SDAT must implement. Agents a
 
 ---
 
-## 1. Agent Identity
+## 1. Agent Identity & KnowledgePack Binding
 
 Each agent has:
 - **Agent ID:** `F-01` through `F-20` (Foundation) or `D-01` through `D-24` (Domain)
 - **Directory name:** `f01_caching_agent/` or `d01_api_design_agent/`
 - **Concept file:** The YAML file under `concepts/` that declares `owning_agent: F-XX` or `D-XX`
+- **KnowledgePack Binding:** An agent executes in the context of a domain `KnowledgePack` (`sdat/knowledge/models.py`), evaluating owned domain/core concepts using canonical rules.
+
+### Canonical Separation & Knowledge Relationship
+```text
+Language ──────► Evidence (AST facts, configurations, calls)
+Domain   ──────► KnowledgePack (concepts, capabilities, rules)
+Concept  ──────► Rule (evaluation logic)
+Rule     ──────► Evidence (verifiable facts)
+Agent    ──────► KnowledgePack execution (specialist auditor)
+```
+- **"Names are clues. Behavior is evidence."**
+- A programming language tells SDAT how code is written, never what the system does. Agents must be activated by Domain / KnowledgePack requirements, not by language detection alone.
 
 ---
 

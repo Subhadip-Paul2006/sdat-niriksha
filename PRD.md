@@ -89,10 +89,23 @@ SDAT WITH AI    = CORE AUDITING + AI-ENHANCED EXPERIENCE
 SDAT classifies the target repository across 28 project categories. A project can match **one or more** types simultaneously (multi-label classification). For example, a repository combining Python + FastAPI + Redis + Web3 RPC client will be classified under both `Backend (Web)` and `Blockchain / Web3`.
 
 SDAT strictly separates language detection from project classification:
-- **Language Detection:** Asks *"What languages and ecosystems are present?"* (e.g., Python, Go, Rust, TypeScript).
-- **Project Classification:** Asks *"What is this software actually being built to do?"* (e.g., API microservice, game engine, network proxy, blockchain client).
-- **Architecture Analysis:** Asks *"What structural behavior is present?"* (e.g., connection pools, retry loops, transaction signing).
-- **Rule Evaluation:** Asks *"Given this project profile and evidence, what system-design requirements or gaps exist?"*
+- **Language ("How is the software written?"):** Discovered via language scanners emitting structural `EvidenceFact`s.
+- **Domain ("What kind of software/system is being built?"):** Discovered via project classification, mapped to domain `KnowledgePack`s.
+- **Capability ("What observable capability exists?"):** Observable technical capabilities (e.g. RPC client, React rendering) without premature audit conclusions.
+- **Concept ("What architectural principle should be considered?"):** Clean hierarchy separating Core concepts (caching, retry, security) from Domain concepts (client caching, RPC retry).
+- **Rule ("How should that concept be evaluated?"):** Evaluates structural evidence with deterministic severity weights.
+- **Evidence ("What concrete repository/runtime observation supports evaluation?"):** Grounded `EvidenceFact`s with AST/file/line/snippet backing.
+- **Agent ("Which specialist execution context evaluates the relevant concepts?"):** Executes KnowledgePacks and audits domain concepts.
+
+Canonical Relationship:
+```text
+Language ──────► Evidence (structural EvidenceFacts)
+Domain   ──────► KnowledgePack (concepts, capabilities, rules)
+Concept  ──────► Rule (evaluation logic)
+Rule     ──────► Evidence (AST facts, configurations, calls)
+Agent    ──────► KnowledgePack execution (specialist audit)
+```
+- **"Names are clues. Behavior is evidence."** Isolated names, comments, or directory structures do not constitute architectural proof.
 
 | # | Category | Detection Signals |
 |---|----------|-------------------|

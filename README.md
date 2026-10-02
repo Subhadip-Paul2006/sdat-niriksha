@@ -56,9 +56,28 @@ A repository can belong to multiple workloads simultaneously (e.g., Python + Fas
 ### 2. Names are Clues; Behavior is Evidence
 - **Weak evidence:** Filenames (e.g., `polygonService.ts`), class names, function names, variable names, comments, and isolated keywords.
 - **Authoritative evidence:** AST relationships, invocations, call graphs, control-flow paths, configuration declarations, concurrency primitives, and manifest dependencies.
-- *Rule:* Isolated names or keywords must never independently establish architectural conclusions.
+- *Rule:* Isolated names, comments, or keywords must never independently establish architectural conclusions or activate domain auditors.
 
-### 3. Layered Pipeline Architecture
+### 3. Canonical Knowledge Architecture
+SDAT cleanly separates the architectural layers:
+- **Language ("How is the software written?"):** Discovered via language scanners producing structural `EvidenceFact`s.
+- **Domain ("What kind of software/system is being built?"):** Workload categories (e.g., frontend, backend, web3, ml) mapped to domain `KnowledgePack`s.
+- **Capability ("What observable capability exists?"):** What appears to exist structurally without making a premature audit judgment.
+- **Concept ("What architectural principle should be considered?"):** Clean hierarchy separating Core concepts (caching, retry, observability) from Domain concepts (frontend rendering, web3 rpc-retry).
+- **Rule ("How should that concept be evaluated?"):** Evaluates concrete structural evidence against explicit criteria and severity weights.
+- **Evidence ("What concrete repository/runtime observation supports evaluation?"):** Grounded, verifiable `EvidenceFact`s with AST/file/line/snippet backing.
+- **Agent ("Which specialist execution context evaluates relevant concepts?"):** Executes KnowledgePacks and evaluates domain concepts.
+
+Canonical Relationship:
+```text
+Language ──────► Evidence (structural EvidenceFacts)
+Domain   ──────► KnowledgePack (concepts, capabilities, rules)
+Concept  ──────► Rule (evaluation criteria)
+Rule     ──────► Evidence (AST facts, configurations, calls)
+Agent    ──────► KnowledgePack execution (specialist audit)
+```
+
+### 4. Layered Pipeline Architecture
 
 ```text
                        TARGET REPOSITORY

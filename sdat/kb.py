@@ -45,21 +45,37 @@ def rebuild_index() -> None:
             if fm and "id" in fm:
                 rel_path = filepath.relative_to(CONCEPTS_DIR)
                 entry = dict(fm)
-                entry["file"] = str(rel_path)
+                entry["file"] = str(rel_path).replace("\\", "/")
+                if "domain" not in entry:
+                    parts = rel_path.parts
+                    if parts and parts[0] == "core":
+                        entry["domain"] = "core"
+                    elif len(parts) > 1 and parts[0] == "domains":
+                        entry["domain"] = parts[1]
+                    elif parts and parts[0] == "cross-domain":
+                        entry["domain"] = "cross_domain"
+                    else:
+                        entry["domain"] = "core"
                 entries.append(entry)
+
+    # Deterministic sorting by domain then concept id
+    entries.sort(key=lambda e: (e.get("domain", ""), e.get("id", "")))
 
     index = {
         "version": _read_version(),
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "concepts": entries,
+        "total_concepts": len(entries),
+        "domains": sorted(set(e.get("domain", "unknown") for e in entries)),
         "categories": sorted(set(e.get("category", "unknown") for e in entries)),
+        "concepts": entries,
     }
 
     INDEX_PATH.write_text(
         yaml.dump(index, default_flow_style=False, sort_keys=False, allow_unicode=True),
         encoding="utf-8",
     )
-    print(f"INDEX.yaml rebuilt: {len(entries)} concepts across {len(index['categories'])} categories")
+    print(f"INDEX.yaml rebuilt: {len(entries)} concepts across {len(index['domains'])} domains and {len(index['categories'])} categories")
+
 
 
 def _read_version() -> str:

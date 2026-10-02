@@ -1,6 +1,6 @@
 # System Design Audit — Inventory
 
-**Generated:** 2026-10-01T02:38:53+00:00
+**Generated:** 2026-10-02T04:50:40+00:00
 **Target:** D:\system-design-tool
 **SDAT version:** 0.1.0
 
@@ -14,108 +14,108 @@
 ### Backup & Recovery
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:205`
     ```text
     snapshot
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:84`
-    ```text
-    database_backup
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:87`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:280`
     ```text
     pg_dump
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:85`
+  - `D:\system-design-tool\sdat\rules\architecture.py:213`
     ```text
     snapshot
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:279`
+  - `D:\system-design-tool\sdat\scanners\python.py:456`
     ```text
     pg_dump
+    ```
+  - `D:\system-design-tool\sdat\scanners\python.py:457`
+    ```text
+    snapshot
     ```
 - **Recommendation:** Document and automate database backups (pg_dump, mongodump, snapshots, PITR).
 
 ### Database Migrations
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:183`
     ```text
     alembic
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:183`
-    ```text
-    flyway
-    ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:183`
-    ```text
-    liquibase
-    ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:180`
-    ```text
-    from alembic
-    ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:189`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:260`
     ```text
     alembic
+    ```
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:90`
+    ```text
+    alembic
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:192`
+    ```text
+    alembic
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:193`
+    ```text
+    flyway
     ```
 - **Recommendation:** Use a migration tool (Alembic, Flyway, Prisma Migrate, Django migrations) to evolve schemas safely.
 
 ### ORM / Query Builder
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:164`
+  - `D:\system-design-tool\sdat\scanners\php.py:3`
     ```text
-    from sqlalchemy
+    Eloquent
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:165`
+  - `D:\system-design-tool\sdat\scanners\python.py:110`
     ```text
-    declarative_base
+    SQLAlchemy
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:181`
+  - `D:\system-design-tool\sdat\scanners\python.py:111`
     ```text
-    import sqlalchemy
+    PrismaClient
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:7`
+  - `D:\system-design-tool\sdat\scanners\python.py:112`
     ```text
-    from sqlalchemy
+    TypeORM
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:17`
+  - `D:\system-design-tool\sdat\scanners\python.py:114`
     ```text
-    declarative_base
+    Eloquent
     ```
 - **Recommendation:** Use an ORM (SQLAlchemy, Prisma, TypeORM, Sequelize) to avoid SQL injection and gain schema tooling.
 
 ### Database Indexing Strategy
 - **Status:** implemented
 - **Priority:** medium
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:36`
-    ```text
-    index=True
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:46`
-    ```text
-    Index(
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:37`
-    ```text
-    unique=True
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:45`
-    ```text
-    __table_args__
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:269`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:270`
     ```text
     unique_index
+    ```
+  - `D:\system-design-tool\sdat\scanners\python.py:133`
+    ```text
+    unique_index
+    ```
+  - `D:\system-design-tool\sdat\scanners\python.py:134`
+    ```text
+    createIndex
+    ```
+  - `D:\system-design-tool\sdat\scanners\python.py:135`
+    ```text
+    UNIQUE
+    ```
+  - `D:\system-design-tool\sdat\scanners\python.py:136`
+    ```text
+    __table_args__
     ```
 - **Recommendation:** Add database indexes on high-cardinality columns used in WHERE/ORDER BY queries.
 
@@ -124,7 +124,7 @@
 ### CI/CD Pipeline
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:875`
     ```text
@@ -151,7 +151,7 @@
 ### Containerisation
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:296`
     ```text
@@ -161,24 +161,24 @@
     ```text
     version:
     ```
-  - `D:\system-design-tool\sdat\models.py:81`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:372`
+    ```text
+    Dockerfile
+    ```
+  - `D:\system-design-tool\sdat\models.py:80`
     ```text
     version:
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:1`
+  - `D:\system-design-tool\sdat\rules\architecture.py:295`
     ```text
-    services:
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:371`
-    ```text
-    Dockerfile
+    docker-compose
     ```
 - **Recommendation:** Containerise the application with Docker for reproducible builds and environment parity.
 
 ### Health Checks
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:342`
     ```text
@@ -188,15 +188,15 @@
     ```text
     /live
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:328`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:412`
     ```text
     /health
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:329`
+  - `D:\system-design-tool\sdat\scanners\java.py:73`
     ```text
-    def health
+    /health
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:74`
+  - `D:\system-design-tool\sdat\scanners\python.py:262`
     ```text
     /health
     ```
@@ -205,7 +205,7 @@
 ### Container Orchestration
 - **Status:** implemented
 - **Priority:** medium
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:307`
     ```text
@@ -219,121 +219,94 @@
     ```text
     Helm
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:307`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:382`
     ```text
-    argo
+    kubernetes
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:307`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:206`
     ```text
-    ecs
+    helm
     ```
 - **Recommendation:** Deploy using Kubernetes or a managed orchestrator (ECS, Cloud Run) for auto-scaling and self-healing.
 
 ### Infrastructure as Code
 - **Status:** implemented
 - **Priority:** medium
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:329`
     ```text
     terraform
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:329`
-    ```text
-    pulumi
-    ```
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:821`
     ```text
     schema
-    ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:329`
-    ```text
-    bicep
     ```
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:848`
     ```text
     resource isolation
     ```
+  - `D:\system-design-tool\scripts\phase1_bootstrap.py:1141`
+    ```text
+    resource limits
+    ```
+  - `D:\system-design-tool\sdat\cache\store.py:11`
+    ```text
+    schema
+    ```
 - **Recommendation:** Use Infrastructure as Code (Terraform, CloudFormation, Pulumi) for reproducible infrastructure.
 
 ## Foundation
 
-### Authentication
-- **Status:** implemented
-- **Priority:** critical
-- **Confidence:** 0.75/1.0
-- **Evidence:**
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:274`
-    ```text
-    jwt
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:39`
-    ```text
-    jwt
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:39`
-    ```text
-    JWT
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:10`
-    ```text
-    jwt
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:86`
-    ```text
-    JWT
-    ```
-- **Recommendation:** Implement authentication using JWT, OAuth, sessions, or a dedicated auth library.
-
 ### Authorization
 - **Status:** implemented
 - **Priority:** critical
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:1126`
     ```text
     RBAC
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:106`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:130`
     ```text
     role-based
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:129`
-    ```text
-    role-based
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:131`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:132`
     ```text
     rbac
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:131`
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:57`
     ```text
-    casbin
+    rbac
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:96`
+    ```text
+    rbac
     ```
 - **Recommendation:** Add role-based or attribute-based access control (RBAC/ABAC).
 
 ### Environment Configuration
 - **Status:** implemented
 - **Priority:** critical
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:287`
-    ```text
-    from dotenv
-    ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:287`
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:45`
     ```text
     load_dotenv
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:290`
+  - `D:\system-design-tool\sdat\rules\architecture.py:41`
     ```text
-    os.getenv
+    getenv
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:7`
+  - `D:\system-design-tool\sdat\scanners\c_cpp.py:81`
     ```text
-    from dotenv
+    getenv
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:7`
+  - `D:\system-design-tool\sdat\scanners\php.py:69`
+    ```text
+    getenv
+    ```
+  - `D:\system-design-tool\sdat\scanners\python.py:34`
     ```text
     load_dotenv
     ```
@@ -342,105 +315,183 @@
 ### Input Validation
 - **Status:** implemented
 - **Priority:** critical
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\sdat\orchestrator.py:74`
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:328`
+    ```text
+    if not retry_facts:
+    ```
+  - `D:\system-design-tool\sdat\frontend\knowledge_pack.py:302`
+    ```text
+    if not pages:
+    ```
+  - `D:\system-design-tool\sdat\frontend\scoring.py:111`
+    ```text
+    if not evaluable_results:
+    ```
+  - `D:\system-design-tool\sdat\orchestrator.py:101`
     ```text
     if exclude_dirs is None
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:8`
+  - `D:\system-design-tool\sdat\orchestrator.py:157`
     ```text
-    from pydantic
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:8`
-    ```text
-    BaseModel
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:7`
-    ```text
-    from pydantic
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:7`
-    ```text
-    BaseModel
+    if not scanner_cls:
     ```
 - **Recommendation:** Add input validation using Pydantic, Zod, Joi, or a validation library.
 
 ### Caching
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\orchestrator\test_orchestrator.py:56`
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:28`
     ```text
-    import redis
+    pylibmc
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:148`
+  - `D:\system-design-tool\sdat\scanners\python.py:56`
     ```text
-    import redis
+    pylibmc
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:150`
-    ```text
-    redis.from_url
-    ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:149`
+  - `D:\system-design-tool\sdat\scanners\python.py:57`
     ```text
     lru_cache
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:151`
+  - `D:\system-design-tool\tests\cache\test_cache.py:43`
     ```text
-    @lru_cache
+    import redis
+    ```
+  - `D:\system-design-tool\tests\evidence\test_aggregator.py:24`
+    ```text
+    import redis
     ```
 - **Recommendation:** Add a caching layer (Redis, Memcached, or functools.lru_cache) to reduce latency and DB load.
 
 ### Rate Limiting
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\sdat\concepts\__init__.py:141`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:142`
     ```text
     express-rate-limit
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:141`
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:61`
     ```text
-    slowapi
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:141`
-    ```text
-    ratelimit
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:141`
-    ```text
-    throttle
+    express-rate-limit
     ```
   - `D:\system-design-tool\sdat\rules\architecture.py:105`
     ```text
     express-rate-limit
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:106`
+    ```text
+    slowapi
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:107`
+    ```text
+    ratelimit
     ```
 - **Recommendation:** Add rate limiting (express-rate-limit, SlowAPI, Django Ratelimit) to prevent abuse.
 
 ### Structured Logging
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:206`
-    ```text
-    import logging
-    ```
   - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:5`
     ```text
     import logging
     ```
+  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:205`
+    ```text
+    import logging
+    ```
+  - `D:\system-design-tool\tests\fixtures\node_ts_project\src\config.ts:34`
+    ```text
+    console.error(
+    ```
+  - `D:\system-design-tool\tests\fixtures\node_ts_project\src\observability\telemetry.ts:5`
+    ```text
+    from "winston"
+    ```
+  - `D:\system-design-tool\tests\fixtures\node_ts_project\src\observability\telemetry.ts:9`
+    ```text
+    winston.createLogger
+    ```
 - **Recommendation:** Add structured logging (loguru, structlog, or stdlib logging with JSON formatter).
+
+## Frontend
+
+### XSS Prevention & HTML Sanitization
+- **Status:** implemented
+- **Priority:** critical
+- **Confidence:** 0.95/1.0
+
+### Client/Server Boundary Isolation
+- **Status:** implemented
+- **Priority:** high
+- **Confidence:** 0.80/1.0
+
+### Dynamic Imports for Heavy Components
+- **Status:** implemented
+- **Priority:** high
+- **Confidence:** 0.80/1.0
+
+### Main Thread Protection & Memoization
+- **Status:** implemented
+- **Priority:** high
+- **Confidence:** 0.90/1.0
+- **Evidence:**
+  - `D:\system-design-tool\sdat\frontend\knowledge_pack.py:103`
+    ```text
+    FrontendRule( id="FE-PERF-01", dimension="runtime_performance", name="Main Thread Protection & Memoization", description="Expensive computations or render trees utilize memoization (useMemo, useCallba
+    ```
+  - `D:\system-design-tool\sdat\frontend\knowledge_pack.py:434`
+    ```text
+    memo_facts = [f for f in facts if any(m in f.snippet for m in ("useMemo", "useCallback", "React.memo", "computed("))]
+    ```
+
+### Request Deduplication & Caching Layer
+- **Status:** implemented
+- **Priority:** high
+- **Confidence:** 0.80/1.0
+
+### Appropriate State Partitioning
+- **Status:** implemented
+- **Priority:** medium
+- **Confidence:** 0.80/1.0
+
+### Client Storage & Invalidation Strategy
+- **Status:** implemented
+- **Priority:** medium
+- **Confidence:** 0.80/1.0
+
+### List Virtualization for Large Datasets
+- **Status:** implemented
+- **Priority:** medium
+- **Confidence:** 0.80/1.0
+
+### Request Timeouts & AbortController
+- **Status:** implemented
+- **Priority:** medium
+- **Confidence:** 0.80/1.0
+
+### Non-Blocking Script & Font Loading
+- **Status:** implemented
+- **Priority:** low
+- **Confidence:** 0.80/1.0
+
+### Optimistic Updates & Instant Feedback
+- **Status:** implemented
+- **Priority:** low
+- **Confidence:** 0.80/1.0
 
 ## Networking
 
 ### Reverse Proxy / API Gateway
 - **Status:** implemented
 - **Priority:** medium
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:509`
     ```text
@@ -450,17 +501,17 @@
     ```text
     Nginx
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:509`
+  - `D:\system-design-tool\scripts\phase1_bootstrap.py:880`
     ```text
-    traefik
+    Envoy
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:509`
+  - `D:\system-design-tool\scripts\phase1_bootstrap.py:596`
     ```text
-    kong
+    api-gateway
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:509`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:626`
     ```text
-    envoy
+    nginx
     ```
 - **Recommendation:** Deploy a reverse proxy (Nginx, Traefik, Envoy) or API gateway (Kong, AWS API Gateway) in front of your services.
 
@@ -469,54 +520,54 @@
 ### Metrics & Monitoring
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:217`
     ```text
     prometheus
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:217`
-    ```text
-    datadog
-    ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:217`
-    ```text
-    statsd
-    ```
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:228`
     ```text
     opentelemetry
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:219`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:294`
     ```text
-    from prometheus
+    prometheus
+    ```
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:79`
+    ```text
+    prometheus
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:224`
+    ```text
+    prometheus
     ```
 - **Recommendation:** Add metrics (Prometheus, OpenTelemetry, Datadog) using RED (Rate, Errors, Duration) or USE (Utilization, Saturation, Errors) method.
 
 ### Distributed Tracing
 - **Status:** implemented
 - **Priority:** medium
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:228`
     ```text
     opentelemetry
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:228`
-    ```text
-    jaeger
-    ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:228`
-    ```text
-    zipkin
-    ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:232`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:294`
     ```text
     opentelemetry
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:233`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:302`
     ```text
-    trace.get_tracer
+    Jaeger
+    ```
+  - `D:\system-design-tool\sdat\concepts\__init__.py:304`
+    ```text
+    jaeger
+    ```
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:79`
+    ```text
+    opentelemetry
     ```
 - **Recommendation:** Add distributed tracing (OpenTelemetry, Jaeger, Zipkin) to trace requests across services.
 
@@ -525,7 +576,7 @@
 ### Database Connection Pooling
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:62`
     ```text
@@ -535,69 +586,69 @@
     ```text
     pgbouncer
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:191`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:347`
     ```text
     pool
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:151`
-    ```text
-    maxsize
-    ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:195`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:426`
     ```text
     pool_size
+    ```
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:68`
+    ```text
+    pool
     ```
 - **Recommendation:** Use a connection pool (SQLAlchemy pool, PgBouncer, HikariCP) for database connections.
 
 ### Async / Non-blocking I/O
 - **Status:** implemented
 - **Priority:** medium
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:363`
     ```text
     await
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:363`
-    ```text
-    asyncio
-    ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:363`
-    ```text
-    event-loop
-    ```
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:1146`
     ```text
     event loop
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:92`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:436`
     ```text
     async def
+    ```
+  - `D:\system-design-tool\sdat\concepts\__init__.py:434`
+    ```text
+    asyncio
+    ```
+  - `D:\system-design-tool\sdat\frontend\knowledge_pack.py:189`
+    ```text
+    Promise
     ```
 - **Recommendation:** Consider async I/O (asyncio, promises) for I/O-bound workloads to improve throughput.
 
 ### Cursor / Offset Pagination
 - **Status:** implemented
 - **Priority:** medium
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:374`
     ```text
     cursor
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:69`
-    ```text
-    .limit(
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:69`
-    ```text
-    .offset(
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:440`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:441`
     ```text
     Cursor
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:445`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:446`
+    ```text
+    cursor
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:358`
+    ```text
+    cursor
+    ```
+  - `D:\system-design-tool\sdat\scanners\python.py:288`
     ```text
     cursor
     ```
@@ -606,27 +657,27 @@
 ### CDN / Edge Caching
 - **Status:** implemented
 - **Priority:** low
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:385`
     ```text
     cloudfront
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:385`
-    ```text
-    cloudflare
-    ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:385`
-    ```text
-    fastly
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:455`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:456`
     ```text
     cloudfront
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:455`
+  - `D:\system-design-tool\sdat\rules\architecture.py:364`
+    ```text
+    cloudfront
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:365`
     ```text
     cloudflare
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:366`
+    ```text
+    fastly
     ```
 - **Recommendation:** Use a CDN (CloudFront, Cloudflare, Fastly) to reduce origin load and global latency.
 
@@ -635,61 +686,61 @@
 ### Circuit Breaker
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:251`
     ```text
     pybreaker
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:251`
-    ```text
-    opossum
-    ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:251`
-    ```text
-    hystrix
-    ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:251`
-    ```text
-    resilience4j
-    ```
-  - `D:\system-design-tool\tests\orchestrator\test_orchestrator.py:72`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:328`
     ```text
     pybreaker
+    ```
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:33`
+    ```text
+    pybreaker
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:256`
+    ```text
+    pybreaker
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:257`
+    ```text
+    opossum
     ```
 - **Recommendation:** Add a circuit breaker (pybreaker, opossum, resilience4j) for external service calls.
 
 ### Request Timeouts
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:120`
-    ```text
-    timeout=
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:39`
-    ```text
-    timeout=
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:347`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:348`
     ```text
     readTimeout
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:347`
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:305`
     ```text
-    connectTimeout
+    timeout =
     ```
-  - `D:\system-design-tool\sdat\scanners\python.py:205`
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:103`
+    ```text
+    read_timeout
+    ```
+  - `D:\system-design-tool\sdat\scanners\python.py:213`
     ```text
     timeout=
+    ```
+  - `D:\system-design-tool\sdat\scanners\python.py:214`
+    ```text
+    read_timeout
     ```
 - **Recommendation:** Set explicit connect, read, and write timeouts on all HTTP clients and DB connections.
 
 ### Dead-Letter Queue
 - **Status:** implemented
 - **Priority:** medium
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:54`
     ```text
@@ -707,9 +758,9 @@
     ```text
     dead letter
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:1139`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:352`
     ```text
-    dead letter queue
+    dead-letter
     ```
 - **Recommendation:** Add a dead-letter queue to capture poison messages without blocking the main processing pipeline.
 
@@ -718,7 +769,7 @@
 ### HTTPS / TLS Enforcement
 - **Status:** implemented
 - **Priority:** critical
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:924`
     ```text
@@ -728,78 +779,78 @@
     ```text
     HTTPSRedirectMiddleware
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:94`
+  - `D:\system-design-tool\sdat\scanners\python.py:442`
     ```text
-    https://
+    SSLContext
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:42`
+  - `D:\system-design-tool\sdat\scanners\python.py:443`
     ```text
-    https://
+    ssl_certfile
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:35`
+  - `D:\system-design-tool\sdat\scanners\python.py:444`
     ```text
-    https://
+    HTTPSRedirectMiddleware
     ```
 - **Recommendation:** Enforce HTTPS/TLS in production via redirects and managed certs (Let's Encrypt, ACM).
 
 ### Input Sanitisation
 - **Status:** implemented
 - **Priority:** critical
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:138`
     ```text
     sanitize
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:11`
+  - `D:\system-design-tool\sdat\cache\store.py:72`
     ```text
     sanitize
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:114`
-    ```text
-    html.escape
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:112`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:112`
     ```text
     sanitize
     ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:111`
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:145`
     ```text
     sanitize
+    ```
+  - `D:\system-design-tool\sdat\frontend\knowledge_pack.py:218`
+    ```text
+    Markup
     ```
 - **Recommendation:** Use parameterised queries (ORM, prepared statements) to prevent SQL injection. Never concatenate user input into SQL.
 
 ### Dependency Vulnerability Scanning
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:160`
     ```text
     snyk
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:160`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:236`
+    ```text
+    snyk
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:165`
+    ```text
+    .snyk
+    ```
+  - `D:\system-design-tool\sdat\rules\architecture.py:166`
     ```text
     dependabot
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:160`
+  - `D:\system-design-tool\sdat\rules\architecture.py:167`
     ```text
     pip-audit
-    ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:160`
-    ```text
-    trivy
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:235`
-    ```text
-    snyk
     ```
 - **Recommendation:** Add dependency scanning (Snyk, Dependabot, pip-audit, trivy) to your CI pipeline.
 
 ### Security Headers
 - **Status:** implemented
 - **Priority:** high
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:127`
     ```text
@@ -809,15 +860,15 @@
     ```text
     Helmet
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:981`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:206`
+    ```text
+    helmet
+    ```
+  - `D:\system-design-tool\sdat\concepts\__init__.py:214`
     ```text
     HSTS
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:981`
-    ```text
-    CSP
-    ```
-  - `D:\system-design-tool\sdat\concepts\__init__.py:205`
+  - `D:\system-design-tool\sdat\rules\architecture.py:145`
     ```text
     helmet
     ```
@@ -828,34 +879,34 @@
 ### Message Broker
 - **Status:** implemented
 - **Priority:** medium
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:397`
     ```text
     kafka
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:397`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:516`
     ```text
-    rabbitmq
+    Kafka
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:397`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:518`
     ```text
-    nats
+    kafka
     ```
-  - `D:\system-design-tool\scripts\phase1_bootstrap.py:397`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:523`
     ```text
-    pulsar
+    Pulsar
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:246`
+  - `D:\system-design-tool\sdat\evidence\aggregator.py:99`
     ```text
-    pika
+    kafka
     ```
 - **Recommendation:** Use a message broker (Kafka, RabbitMQ, NATS, Redis Streams) to decouple producers and consumers.
 
 ### WebSocket Support
 - **Status:** implemented
 - **Priority:** medium
-- **Confidence:** 0.75/1.0
+- **Confidence:** 0.85/1.0
 - **Evidence:**
   - `D:\system-design-tool\scripts\phase1_bootstrap.py:68`
     ```text
@@ -865,20 +916,35 @@
     ```text
     WebSocket
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:258`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:558`
+    ```text
+    socket.io
+    ```
+  - `D:\system-design-tool\sdat\concepts\__init__.py:552`
     ```text
     websocket
     ```
-  - `D:\system-design-tool\tests\scanners\test_python_scanner.py:261`
+  - `D:\system-design-tool\sdat\concepts\__init__.py:553`
     ```text
     WebSocket
-    ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:53`
-    ```text
-    serve(
     ```
 - **Recommendation:** Add WebSocket support (ws, Socket.IO, FastAPI WebSocket) for real-time bidirectional communication.
 
 
 ---
 *Generated by SDAT — System Design Audit Tool*
+
+
+---
+
+## SDAT Internal Observability & Telemetry
+
+- **Audit Total Duration:** 24103.93 ms
+- **Peak Memory Usage:** 17.90 MB
+- **Scanner Processing:** 0.00 ms across 0 scanners
+- **Evidence Pipeline:** 6607 raw facts $\rightarrow$ 6556 correlated $\rightarrow$ 79 concept bundles (9199.88 ms)
+- **Agent Swarm Duration:** 856.93 ms across 2 evaluated agents
+- **Agent Health & Failures:** 0 failures, 0 retries
+- **Cache Performance:** 121 hits, 2 misses (98.4% hit rate)
+- **AI Resilience:** 0 AI failures, 0 research failures
+- **Report Generation:** 0.00 ms

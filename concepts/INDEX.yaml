@@ -1,204 +1,36 @@
 version: 0.1.0
-generated_at: '2026-10-01T01:42:51+00:00'
+generated_at: '2026-10-02T08:17:42+00:00'
+total_concepts: 78
+domains:
+- core
+- cross_domain
+- database
+- devops
+- frontend
+- networking
+- nlp
+- web3
+categories:
+- accessibility
+- caching
+- compliance
+- data
+- deployment
+- foundation
+- loading_strategy
+- ml-ai
+- navigation_routing
+- networking
+- nlp
+- observability
+- performance
+- rendering
+- resilience
+- runtime_performance
+- security
+- streaming
+- web3
 concepts:
-- id: compliance.audit-log
-  category: compliance
-  name: Audit Logging
-  owning_agent: C-44
-  maturity: stable
-  languages:
-  - python
-  - typescript
-  - go
-  - java
-  tags:
-  - audit
-  - soc2
-  - hipaa
-  - immutable-log
-  - tamper-proof
-  related:
-  - compliance.pii
-  - observability.tracing
-  file: compliance\audit-log.md
-- id: compliance.pii
-  category: compliance
-  name: PII Protection
-  owning_agent: C-43
-  maturity: stable
-  languages:
-  - python
-  - typescript
-  - java
-  tags:
-  - pii
-  - gdpr
-  - anonymize
-  - redact
-  - mask
-  related:
-  - security.sanitization
-  - compliance.audit-log
-  file: compliance\pii.md
-- id: data.backup
-  category: data
-  name: Backup & Recovery
-  owning_agent: D-13
-  maturity: stable
-  languages:
-  - any
-  tags:
-  - snapshot
-  - replication
-  - pitr
-  - point-in-time
-  related:
-  - data.migrations
-  - compliance.audit-log
-  file: data\backup.md
-- id: data.indexing
-  category: data
-  name: Database Indexing
-  owning_agent: D-12
-  maturity: stable
-  languages:
-  - any
-  tags:
-  - b-tree
-  - composite-index
-  - covering-index
-  - query-optimization
-  related:
-  - data.orm
-  - performance.pagination
-  file: data\indexing.md
-- id: data.migrations
-  category: data
-  name: Database Migrations
-  owning_agent: D-11
-  maturity: stable
-  languages:
-  - python
-  - typescript
-  - go
-  - java
-  - php
-  tags:
-  - alembic
-  - flyway
-  - liquibase
-  - prisma-migrate
-  related:
-  - data.orm
-  - data.backup
-  file: data\migrations.md
-- id: data.orm
-  category: data
-  name: ORM / Data Mapper
-  owning_agent: D-10
-  maturity: stable
-  languages:
-  - python
-  - typescript
-  - go
-  - java
-  - kotlin
-  - php
-  - ruby
-  tags:
-  - sqlalchemy
-  - prisma
-  - typeorm
-  - eloquent
-  - gorm
-  related:
-  - data.migrations
-  - data.indexing
-  file: data\orm.md
-- id: deployment.ci-cd
-  category: deployment
-  name: CI/CD Pipelines
-  owning_agent: D-23
-  maturity: stable
-  languages:
-  - any
-  tags:
-  - github-actions
-  - gitlab-ci
-  - jenkins
-  - pipeline
-  related:
-  - deployment.iaac
-  - security.dependency-scan
-  file: deployment\ci-cd.md
-- id: deployment.containers
-  category: deployment
-  name: Containerisation
-  owning_agent: D-21
-  maturity: stable
-  languages:
-  - any
-  tags:
-  - docker
-  - dockerfile
-  - docker-compose
-  - image
-  related:
-  - deployment.orchestration
-  - deployment.ci-cd
-  file: deployment\containers.md
-- id: deployment.healthchecks
-  category: deployment
-  name: Health Checks
-  owning_agent: D-25
-  maturity: stable
-  languages:
-  - python
-  - typescript
-  - go
-  - java
-  tags:
-  - liveness
-  - readiness
-  - health-endpoint
-  - startup-probe
-  related:
-  - deployment.orchestration
-  - observability.metrics
-  file: deployment\healthchecks.md
-- id: deployment.iaac
-  category: deployment
-  name: Infrastructure as Code
-  owning_agent: D-24
-  maturity: stable
-  languages:
-  - any
-  tags:
-  - terraform
-  - cloudformation
-  - pulumi
-  - bicep
-  related:
-  - deployment.orchestration
-  - cloud.cost-optimization
-  file: deployment\iaac.md
-- id: deployment.orchestration
-  category: deployment
-  name: Container Orchestration
-  owning_agent: D-22
-  maturity: stable
-  languages:
-  - any
-  tags:
-  - kubernetes
-  - k8s
-  - helm
-  - argo-cd
-  - ecs
-  related:
-  - deployment.containers
-  - networking.service-mesh
-  file: deployment\orchestration.md
 - id: foundation.caching
   category: foundation
   owning_agent: F-01
@@ -213,7 +45,8 @@ concepts:
   related:
   - foundation.connection-pooling
   - foundation.cap-consistency
-  file: foundation\caching.md
+  domain: core
+  file: core/caching/caching.md
 - id: foundation.cap-consistency
   category: foundation
   owning_agent: F-10
@@ -229,23 +62,8 @@ concepts:
   - foundation.db-scaling
   - foundation.caching
   - foundation.idempotency
-  file: foundation\cap-consistency.md
-- id: foundation.circuit-breaker
-  category: foundation
-  owning_agent: F-04
-  maturity: stable
-  languages:
-  - any
-  tags:
-  - fault-tolerance
-  - resilience
-  - fallback
-  - health
-  related:
-  - foundation.retries
-  - foundation.fault-tolerance
-  - foundation.message-queues
-  file: foundation\circuit-breaker.md
+  domain: core
+  file: core/architecture/cap-consistency.md
 - id: foundation.client-server
   category: foundation
   owning_agent: F-17
@@ -261,7 +79,8 @@ concepts:
   - foundation.protocols
   - foundation.latency-bandwidth
   - foundation.load-balancers
-  file: foundation\client-server.md
+  domain: core
+  file: core/architecture/client-server.md
 - id: foundation.connection-pooling
   category: foundation
   owning_agent: F-06
@@ -276,7 +95,8 @@ concepts:
   related:
   - foundation.caching
   - foundation.circuit-breaker
-  file: foundation\connection-pooling.md
+  domain: core
+  file: core/concurrency/connection-pooling.md
 - id: foundation.consistent-hashing
   category: foundation
   owning_agent: F-12
@@ -292,7 +112,8 @@ concepts:
   - foundation.db-scaling
   - foundation.load-balancers
   - foundation.caching
-  file: foundation\consistent-hashing.md
+  domain: core
+  file: core/scalability/consistent-hashing.md
 - id: foundation.db-scaling
   category: foundation
   owning_agent: F-11
@@ -308,7 +129,8 @@ concepts:
   - foundation.cap-consistency
   - foundation.consistent-hashing
   - foundation.connection-pooling
-  file: foundation\db-scaling.md
+  domain: core
+  file: core/scalability/db-scaling.md
 - id: foundation.fault-tolerance
   category: foundation
   owning_agent: F-08
@@ -324,7 +146,8 @@ concepts:
   - foundation.circuit-breaker
   - foundation.retries
   - foundation.message-queues
-  file: foundation\fault-tolerance.md
+  domain: core
+  file: core/resilience/fault-tolerance.md
 - id: foundation.hld
   category: foundation
   owning_agent: F-02
@@ -345,7 +168,8 @@ concepts:
   - foundation.proxies
   - foundation.client-server
   - foundation.scalability
-  file: foundation\hld.md
+  domain: core
+  file: core/architecture/hld.md
 - id: foundation.idempotency
   category: foundation
   owning_agent: F-09
@@ -361,7 +185,8 @@ concepts:
   - foundation.retries
   - foundation.message-queues
   - foundation.cap-consistency
-  file: foundation\idempotency.md
+  domain: core
+  file: core/idempotency/idempotency.md
 - id: foundation.latency-bandwidth
   category: foundation
   owning_agent: F-18
@@ -378,7 +203,8 @@ concepts:
   - foundation.client-server
   - foundation.protocols
   - foundation.caching
-  file: foundation\latency-bandwidth.md
+  domain: core
+  file: core/performance/latency-bandwidth.md
 - id: foundation.lld
   category: foundation
   owning_agent: F-03
@@ -400,7 +226,8 @@ concepts:
   - foundation.connection-pooling
   - foundation.error-handling
   - foundation.client-server
-  file: foundation\lld.md
+  domain: core
+  file: core/architecture/lld.md
 - id: foundation.load-balancers
   category: foundation
   owning_agent: F-14
@@ -416,7 +243,8 @@ concepts:
   - foundation.rate-limiting
   - foundation.proxies
   - foundation.consistent-hashing
-  file: foundation\load-balancers.md
+  domain: core
+  file: core/scalability/load-balancers.md
 - id: foundation.message-queues
   category: foundation
   owning_agent: F-07
@@ -432,7 +260,8 @@ concepts:
   - foundation.fault-tolerance
   - foundation.idempotency
   - foundation.circuit-breaker
-  file: foundation\message-queues.md
+  domain: core
+  file: core/architecture/message-queues.md
 - id: foundation.observability
   category: foundation
   owning_agent: F-19
@@ -454,7 +283,8 @@ concepts:
   - foundation.latency-bandwidth
   - foundation.security-fundamentals
   - foundation.scalability
-  file: foundation\observability.md
+  domain: core
+  file: core/observability/observability.md
 - id: foundation.protocols
   category: foundation
   owning_agent: F-16
@@ -470,7 +300,8 @@ concepts:
   - foundation.client-server
   - foundation.proxies
   - foundation.load-balancers
-  file: foundation\protocols.md
+  domain: core
+  file: core/architecture/protocols.md
 - id: foundation.proxies
   category: foundation
   owning_agent: F-15
@@ -486,7 +317,8 @@ concepts:
   - foundation.load-balancers
   - foundation.protocols
   - foundation.rate-limiting
-  file: foundation\proxies.md
+  domain: core
+  file: core/architecture/proxies.md
 - id: foundation.rate-limiting
   category: foundation
   owning_agent: F-13
@@ -502,22 +334,8 @@ concepts:
   - foundation.load-balancers
   - foundation.circuit-breaker
   - foundation.proxies
-  file: foundation\rate-limiting.md
-- id: foundation.retries
-  category: foundation
-  owning_agent: F-05
-  maturity: stable
-  languages:
-  - any
-  tags:
-  - backoff
-  - resilience
-  - transient-faults
-  - retry-storm
-  related:
-  - foundation.circuit-breaker
-  - foundation.fault-tolerance
-  file: foundation\retries.md
+  domain: core
+  file: core/concurrency/rate-limiting.md
 - id: foundation.security-fundamentals
   category: foundation
   owning_agent: F-20
@@ -542,7 +360,8 @@ concepts:
   - foundation.circuit-breaker
   - foundation.caching
   - foundation.fault-tolerance
-  file: foundation\security-fundamentals.md
+  domain: core
+  file: core/security/security-fundamentals.md
 - id: ml.feature-store
   category: ml-ai
   name: Feature Store
@@ -558,7 +377,8 @@ concepts:
   related:
   - ml.mlops
   - data.orm
-  file: ml-ai\feature-store.md
+  domain: core
+  file: core/architecture/feature-store.md
 - id: ml.mlops
   category: ml-ai
   name: MLOps Pipeline
@@ -575,7 +395,8 @@ concepts:
   related:
   - ml.nlp
   - deployment.orchestration
-  file: ml-ai\mlops.md
+  domain: core
+  file: core/architecture/mlops.md
 - id: ml.model-serving
   category: ml-ai
   name: Model Serving
@@ -592,7 +413,8 @@ concepts:
   related:
   - ml.mlops
   - deployment.containers
-  file: ml-ai\model-serving.md
+  domain: core
+  file: core/architecture/model-serving.md
 - id: ml.nlp
   category: ml-ai
   name: NLP Pipelines
@@ -611,7 +433,8 @@ concepts:
   related:
   - ml.transformers
   - ml.model-serving
-  file: ml-ai\nlp.md
+  domain: core
+  file: core/architecture/nlp.md
 - id: ml.transformers
   category: ml-ai
   name: Transformer Architectures
@@ -628,7 +451,8 @@ concepts:
   related:
   - ml.nlp
   - ml.mlops
-  file: ml-ai\transformers.md
+  domain: core
+  file: core/architecture/transformers.md
 - id: networking.dns
   category: networking
   name: DNS & Service Discovery
@@ -644,24 +468,8 @@ concepts:
   related:
   - networking.proxy
   - deployment.orchestration
-  file: networking\dns.md
-- id: networking.load-balancer
-  category: networking
-  name: Load Balancer
-  owning_agent: N-40
-  maturity: stable
-  languages:
-  - any
-  tags:
-  - alb
-  - elb
-  - lb
-  - round-robin
-  - least-connections
-  related:
-  - networking.proxy
-  - foundation.load-balancers
-  file: networking\load-balancer.md
+  domain: core
+  file: core/architecture/dns.md
 - id: networking.proxy
   category: networking
   name: Reverse Proxy
@@ -677,7 +485,8 @@ concepts:
   related:
   - networking.load-balancer
   - foundation.proxies
-  file: networking\proxy.md
+  domain: core
+  file: core/architecture/proxy.md
 - id: networking.service-mesh
   category: networking
   name: Service Mesh
@@ -694,7 +503,8 @@ concepts:
   related:
   - networking.proxy
   - deployment.orchestration
-  file: networking\service-mesh.md
+  domain: core
+  file: core/architecture/service-mesh.md
 - id: observability.alerting
   category: observability
   name: Alerting & Paging
@@ -711,7 +521,8 @@ concepts:
   related:
   - observability.metrics
   - resilience.timeouts
-  file: observability\alerting.md
+  domain: core
+  file: core/architecture/alerting.md
 - id: observability.metrics
   category: observability
   name: Metrics & Monitoring
@@ -731,7 +542,8 @@ concepts:
   related:
   - observability.tracing
   - observability.alerting
-  file: observability\metrics.md
+  domain: core
+  file: core/observability/metrics.md
 - id: observability.tracing
   category: observability
   name: Distributed Tracing
@@ -751,7 +563,8 @@ concepts:
   related:
   - observability.metrics
   - streaming.event-streaming
-  file: observability\tracing.md
+  domain: core
+  file: core/observability/tracing.md
 - id: performance.async
   category: performance
   name: Async Processing
@@ -770,7 +583,8 @@ concepts:
   related:
   - streaming.message-broker
   - performance.connection-pool
-  file: performance\async.md
+  domain: core
+  file: core/performance/async.md
 - id: performance.cdn
   category: performance
   name: CDN & Edge Caching
@@ -786,7 +600,8 @@ concepts:
   related:
   - performance.async
   - foundation.caching
-  file: performance\cdn.md
+  domain: core
+  file: core/performance/cdn.md
 - id: performance.connection-pool
   category: performance
   name: Connection Pooling
@@ -805,7 +620,8 @@ concepts:
   related:
   - data.orm
   - foundation.connection-pooling
-  file: performance\connection-pool.md
+  domain: core
+  file: core/performance/connection-pool.md
 - id: performance.pagination
   category: performance
   name: Pagination Strategy
@@ -824,7 +640,8 @@ concepts:
   related:
   - data.indexing
   - performance.connection-pool
-  file: performance\pagination.md
+  domain: core
+  file: core/performance/pagination.md
 - id: resilience.circuit-breaker
   category: resilience
   name: Circuit Breaker
@@ -843,7 +660,8 @@ concepts:
   related:
   - resilience.retries
   - resilience.timeouts
-  file: resilience\circuit-breaker.md
+  domain: core
+  file: core/resilience/circuit-breaker.md
 - id: resilience.dead-letter
   category: resilience
   name: Dead Letter Queues
@@ -862,7 +680,8 @@ concepts:
   related:
   - streaming.message-broker
   - resilience.retries
-  file: resilience\dead-letter.md
+  domain: core
+  file: core/resilience/dead-letter.md
 - id: resilience.retries
   category: resilience
   name: Retry Strategy
@@ -881,7 +700,8 @@ concepts:
   related:
   - resilience.circuit-breaker
   - foundation.idempotency
-  file: resilience\retries.md
+  domain: core
+  file: core/resilience/retries.md
 - id: resilience.timeouts
   category: resilience
   name: Timeouts & Deadlines
@@ -900,7 +720,8 @@ concepts:
   related:
   - resilience.circuit-breaker
   - resilience.retries
-  file: resilience\timeouts.md
+  domain: core
+  file: core/resilience/timeouts.md
 - id: security.dependency-scan
   category: security
   name: Dependency Scanning
@@ -916,7 +737,8 @@ concepts:
   related:
   - deployment.ci-cd
   - security.sanitization
-  file: security\dependency-scan.md
+  domain: core
+  file: core/architecture/dependency-scan.md
 - id: security.headers
   category: security
   name: Security Headers
@@ -932,7 +754,8 @@ concepts:
   related:
   - security.https
   - security.cors
-  file: security\headers.md
+  domain: core
+  file: core/security/headers.md
 - id: security.https
   category: security
   name: HTTPS / TLS
@@ -948,7 +771,8 @@ concepts:
   related:
   - security.cors
   - security.headers
-  file: security\https.md
+  domain: core
+  file: core/security/https.md
 - id: security.sanitization
   category: security
   name: Input Sanitization
@@ -967,7 +791,8 @@ concepts:
   related:
   - security.dependency-scan
   - foundation.validation
-  file: security\sanitization.md
+  domain: core
+  file: core/security/sanitization.md
 - id: security.secrets-management
   category: security
   name: Secrets Management
@@ -983,7 +808,8 @@ concepts:
   related:
   - foundation.config
   - security.https
-  file: security\secrets-management.md
+  domain: core
+  file: core/security/secrets-management.md
 - id: streaming.event-streaming
   category: streaming
   name: Event Streaming
@@ -1002,7 +828,8 @@ concepts:
   related:
   - streaming.message-broker
   - observability.tracing
-  file: streaming\event-streaming.md
+  domain: core
+  file: core/architecture/event-streaming.md
 - id: streaming.live-streaming
   category: streaming
   name: Live Streaming
@@ -1021,7 +848,53 @@ concepts:
   related:
   - streaming.webrtc
   - cdn.cdn
-  file: streaming\live-streaming.md
+  domain: core
+  file: core/architecture/live-streaming.md
+- id: compliance.audit-log
+  category: compliance
+  name: Audit Logging
+  owning_agent: C-44
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - audit
+  - soc2
+  - hipaa
+  - immutable-log
+  - tamper-proof
+  related:
+  - compliance.pii
+  - observability.tracing
+  - core.observability
+  domain: cross_domain
+  specializes: core.observability
+  file: cross-domain/compliance/audit-log.md
+- id: compliance.pii
+  category: compliance
+  name: PII Protection
+  owning_agent: C-43
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - java
+  tags:
+  - pii
+  - gdpr
+  - anonymize
+  - redact
+  - mask
+  related:
+  - security.sanitization
+  - compliance.audit-log
+  - core.security
+  domain: cross_domain
+  specializes: core.security
+  file: cross-domain/compliance/pii.md
 - id: streaming.message-broker
   category: streaming
   name: Message Broker
@@ -1041,7 +914,8 @@ concepts:
   related:
   - streaming.event-streaming
   - resilience.dead-letter
-  file: streaming\message-broker.md
+  domain: cross_domain
+  file: cross-domain/messaging/message-broker.md
 - id: streaming.webrtc
   category: streaming
   name: WebRTC
@@ -1060,7 +934,8 @@ concepts:
   related:
   - streaming.websockets
   - streaming.live-streaming
-  file: streaming\webrtc.md
+  domain: cross_domain
+  file: cross-domain/messaging/webrtc.md
 - id: streaming.websockets
   category: streaming
   name: WebSocket Connections
@@ -1079,16 +954,534 @@ concepts:
   related:
   - streaming.message-broker
   - streaming.webrtc
-  file: streaming\websockets.md
-categories:
-- compliance
-- data
-- deployment
-- foundation
-- ml-ai
-- networking
-- observability
-- performance
-- resilience
-- security
-- streaming
+  domain: cross_domain
+  file: cross-domain/messaging/websockets.md
+- id: data.backup
+  category: data
+  name: Backup & Recovery
+  owning_agent: D-13
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - snapshot
+  - replication
+  - pitr
+  - point-in-time
+  related:
+  - data.migrations
+  - compliance.audit-log
+  domain: database
+  file: domains/database/backup.md
+- id: data.indexing
+  category: data
+  name: Database Indexing
+  owning_agent: D-12
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - b-tree
+  - composite-index
+  - covering-index
+  - query-optimization
+  related:
+  - data.orm
+  - performance.pagination
+  domain: database
+  file: domains/database/indexing.md
+- id: data.migrations
+  category: data
+  name: Database Migrations
+  owning_agent: D-11
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  - php
+  tags:
+  - alembic
+  - flyway
+  - liquibase
+  - prisma-migrate
+  related:
+  - data.orm
+  - data.backup
+  domain: database
+  file: domains/database/migrations.md
+- id: data.orm
+  category: data
+  name: ORM / Data Mapper
+  owning_agent: D-10
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  - kotlin
+  - php
+  - ruby
+  tags:
+  - sqlalchemy
+  - prisma
+  - typeorm
+  - eloquent
+  - gorm
+  related:
+  - data.migrations
+  - data.indexing
+  domain: database
+  file: domains/database/orm.md
+- id: deployment.ci-cd
+  category: deployment
+  name: CI/CD Pipelines
+  owning_agent: D-23
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - github-actions
+  - gitlab-ci
+  - jenkins
+  - pipeline
+  related:
+  - deployment.iaac
+  - security.dependency-scan
+  domain: devops
+  file: domains/devops/ci-cd.md
+- id: deployment.containers
+  category: deployment
+  name: Containerisation
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - docker
+  - dockerfile
+  - docker-compose
+  - image
+  related:
+  - deployment.orchestration
+  - deployment.ci-cd
+  domain: devops
+  file: domains/devops/containers.md
+- id: deployment.healthchecks
+  category: deployment
+  name: Health Checks
+  owning_agent: D-25
+  maturity: stable
+  languages:
+  - python
+  - typescript
+  - go
+  - java
+  tags:
+  - liveness
+  - readiness
+  - health-endpoint
+  - startup-probe
+  related:
+  - deployment.orchestration
+  - observability.metrics
+  domain: devops
+  file: domains/devops/healthchecks.md
+- id: deployment.iaac
+  category: deployment
+  name: Infrastructure as Code
+  owning_agent: D-24
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - terraform
+  - cloudformation
+  - pulumi
+  - bicep
+  related:
+  - deployment.orchestration
+  - cloud.cost-optimization
+  domain: devops
+  file: domains/devops/iaac.md
+- id: deployment.orchestration
+  category: deployment
+  name: Container Orchestration
+  owning_agent: D-22
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - kubernetes
+  - k8s
+  - helm
+  - argo-cd
+  - ecs
+  related:
+  - deployment.containers
+  - networking.service-mesh
+  domain: devops
+  file: domains/devops/orchestration.md
+- id: frontend.accessibility
+  domain: frontend
+  category: accessibility
+  name: Accessibility & Assistive Tech
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - a11y
+  - aria
+  - semantic
+  - keyboard
+  status: active
+  file: domains/frontend/accessibility.md
+- id: frontend.asset-architecture
+  domain: frontend
+  category: loading_strategy
+  name: Asset Architecture & Delivery
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - assets
+  - webp
+  - avif
+  - fonts
+  status: active
+  file: domains/frontend/asset-architecture.md
+- id: frontend.browser-runtime
+  domain: frontend
+  category: runtime_performance
+  name: Browser Runtime Observability
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - error-boundary
+  - sentry
+  - rum
+  status: active
+  specializes: core.observability
+  related:
+  - core.observability
+  file: domains/frontend/browser-runtime.md
+- id: frontend.client-caching
+  domain: frontend
+  category: caching
+  name: Client-Side Caching
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - cache
+  - swr
+  - service-worker
+  - localstorage
+  status: active
+  specializes: core.caching
+  related:
+  - core.caching
+  file: domains/frontend/client-caching.md
+- id: frontend.component-architecture
+  domain: frontend
+  category: rendering
+  name: Component Architecture
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - components
+  - hierarchy
+  - props
+  status: active
+  file: domains/frontend/component-architecture.md
+- id: frontend.data-fetching
+  domain: frontend
+  category: loading_strategy
+  name: Client Data Fetching
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - swr
+  - react-query
+  - tanstack
+  - fetch
+  status: active
+  file: domains/frontend/data-fetching.md
+- id: frontend.dom-architecture
+  domain: frontend
+  category: rendering
+  name: DOM Architecture & Virtualization
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - virtualization
+  - dom
+  - nodes
+  status: active
+  file: domains/frontend/dom-architecture.md
+- id: frontend.loading
+  domain: frontend
+  category: loading_strategy
+  name: Loading Strategy & Code Splitting
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - dynamic_import
+  - lazy
+  - suspense
+  status: active
+  file: domains/frontend/loading.md
+- id: frontend.navigation
+  domain: frontend
+  category: navigation_routing
+  name: Navigation Experience
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - prefetch
+  - transitions
+  - link
+  status: active
+  file: domains/frontend/navigation.md
+- id: frontend.rendering
+  domain: frontend
+  category: rendering
+  name: Rendering Architecture
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - ssr
+  - ssg
+  - csr
+  - hydration
+  - streaming
+  status: active
+  file: domains/frontend/rendering.md
+- id: frontend.responsive-design
+  domain: frontend
+  category: rendering
+  name: Responsive Design & Viewports
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - viewport
+  - responsive
+  - media-query
+  status: active
+  file: domains/frontend/responsive-design.md
+- id: frontend.routing
+  domain: frontend
+  category: navigation_routing
+  name: Routing Architecture
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - router
+  - route
+  - boundary
+  - '404'
+  status: active
+  file: domains/frontend/routing.md
+- id: frontend.runtime-performance
+  domain: frontend
+  category: runtime_performance
+  name: Frontend Runtime Performance
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - vitals
+  - lcp
+  - cls
+  - inp
+  status: active
+  specializes: core.performance
+  related:
+  - core.performance
+  file: domains/frontend/runtime-performance.md
+- id: frontend.security
+  domain: frontend
+  category: security
+  name: Frontend Security & Content Policy
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - csp
+  - xss
+  - dangerouslysetinnerhtml
+  status: active
+  specializes: core.security
+  related:
+  - core.security
+  file: domains/frontend/security.md
+- id: frontend.state-management
+  domain: frontend
+  category: loading_strategy
+  name: State Management Architecture
+  owning_agent: D-21
+  maturity: stable
+  languages:
+  - typescript
+  - javascript
+  - html
+  - css
+  tags:
+  - state
+  - store
+  - redux
+  - zustand
+  status: active
+  file: domains/frontend/state-management.md
+- id: networking.load-balancer
+  category: networking
+  name: Load Balancer
+  owning_agent: N-40
+  maturity: stable
+  languages:
+  - any
+  tags:
+  - alb
+  - elb
+  - lb
+  - round-robin
+  - least-connections
+  related:
+  - networking.proxy
+  - foundation.load-balancers
+  domain: networking
+  file: domains/networking/load-balancer.md
+- id: nlp.tokenization-pipeline
+  domain: nlp
+  category: nlp
+  name: NLP Tokenization & Input Normalization
+  owning_agent: D-36
+  maturity: draft
+  status: spec_only
+  languages:
+  - any
+  tags:
+  - tokenization
+  - vocab
+  - huggingface
+  related:
+  - ml.pipeline
+  file: domains/nlp/tokenization-pipeline.md
+- id: web3.key-management
+  domain: web3
+  category: web3
+  name: Non-Custodial Key Hygiene
+  owning_agent: D-41
+  maturity: draft
+  status: spec_only
+  languages:
+  - any
+  tags:
+  - private-key
+  - mnemonic
+  - signer
+  - kms
+  specializes: core.security
+  related:
+  - core.security
+  file: domains/web3/key-management.md
+- id: web3.rpc-retry
+  domain: web3
+  category: web3
+  name: RPC Provider Failover & Retry
+  owning_agent: D-41
+  maturity: draft
+  status: spec_only
+  languages:
+  - any
+  tags:
+  - rpc
+  - failover
+  - retry
+  - provider
+  specializes: core.retries
+  related:
+  - core.retries
+  file: domains/web3/rpc-retry.md
+- id: web3.transaction-lifecycle
+  domain: web3
+  category: web3
+  name: Transaction Lifecycle
+  owning_agent: D-41
+  maturity: draft
+  status: spec_only
+  languages:
+  - any
+  tags:
+  - transaction
+  - nonce
+  - receipt
+  - gas
+  file: domains/web3/transaction-lifecycle.md

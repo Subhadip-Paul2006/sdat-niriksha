@@ -127,37 +127,42 @@
 - PHASES.md written and reviewed
 - Read PRD.md and TRD.md in full
 
-### 1.1 Knowledge Base — Foundation Concepts (Tier 1)
+### 1.1 Knowledge Base — Foundation Concepts & Canonical Knowledge Architecture (Complete)
 
-**Goal:** Write the 20 foundation concepts that every agent will reference.
+**Goal:** Establish the canonical Knowledge Architecture and write foundation & domain concepts.
 
-- [ ] 1.1.1 F-01 — caching: strategies, eviction policies, consistency patterns, TTL tradeoffs, common misconfigurations
-- [ ] 1.1.2 F-02 — HLD: architecture patterns, separation of concerns, module boundaries, when to microservice vs monolith
-- [ ] 1.1.3 F-03 — LLD: class design, SOLID, interface segregation, tight coupling signals
-- [ ] 1.1.4 F-04 — circuit breaker: Hystrix/Resilience4j patterns, half-open state, fallback design
-- [ ] 1.1.5 F-05 — retries: exponential backoff, jitter, max attempts, retry storm prevention
-- [ ] 1.1.6 F-06 — connection pooling: DB pool sizing, HTTP client pools, connection exhaustion detection
-- [ ] 1.1.7 F-07 — message queues: pub/sub, at-least-once vs at-most-once, dead-letter queues, consumer groups
-- [ ] 1.1.8 F-08 — fault tolerance: bulkhead, graceful degradation, timeout patterns, failover design
-- [ ] 1.1.9 F-09 — idempotency: keys, deduplication, idempotent APIs, idempotency vs safety
-- [ ] 1.1.10 F-10 — CAP: availability vs consistency tradeoffs, eventual consistency implications
-- [ ] 1.1.11 F-11 — database scaling: sharding strategies, read replicas, connection pooling, indexing
-- [ ] 1.1.12 F-12 — consistent hashing: virtual nodes, ring topology, load distribution
-- [ ] 1.1.13 F-13 — rate limiting: token bucket, sliding window, leaky bucket, API gateway vs app-level
-- [ ] 1.1.14 F-14 — load balancers: L4 vs L7, health checks, session affinity, least-connections vs round-robin
-- [ ] 1.1.15 F-15 — proxies: forward, reverse, API gateway, sidecar patterns
-- [ ] 1.1.16 F-16 — protocols: HTTP/1.1 vs HTTP/2 vs gRPC, WebSocket, TCP vs UDP tradeoffs
-- [ ] 1.1.17 F-17 — client-server: request-response, long-polling, server-sent events, WebSocket, patterns
-- [ ] 1.1.18 F-18 — latency/bandwidth: p99 vs p50, bandwidth bottleneck detection, CDN placement
-- [ ] 1.1.19 F-19 — observability: metrics, logs, traces (three pillars), SLI/SLO/SLA, alerting thresholds
-- [ ] 1.1.20 F-20 — security fundamentals: OWASP top 10, least privilege, input validation, auth patterns
+- [x] 1.1.1 F-01 — caching: strategies, eviction policies, consistency patterns, TTL tradeoffs, common misconfigurations
+- [x] 1.1.2 F-02 — HLD: architecture patterns, separation of concerns, module boundaries, when to microservice vs monolith
+- [x] 1.1.3 F-03 — LLD: class design, SOLID, interface segregation, tight coupling signals
+- [x] 1.1.4 F-04 — circuit breaker: Hystrix/Resilience4j patterns, half-open state, fallback design
+- [x] 1.1.5 F-05 — retries: exponential backoff, jitter, max attempts, retry storm prevention
+- [x] 1.1.6 F-06 — connection pooling: DB pool sizing, HTTP client pools, connection exhaustion detection
+- [x] 1.1.7 F-07 — message queues: pub/sub, at-least-once vs at-most-once, dead-letter queues, consumer groups
+- [x] 1.1.8 F-08 — fault tolerance: bulkhead, graceful degradation, timeout patterns, failover design
+- [x] 1.1.9 F-09 — idempotency: keys, deduplication, idempotent APIs, idempotency vs safety
+- [x] 1.1.10 F-10 — CAP: availability vs consistency tradeoffs, eventual consistency implications
+- [x] 1.1.11 F-11 — database scaling: sharding strategies, read replicas, connection pooling, indexing
+- [x] 1.1.12 F-12 — consistent hashing: virtual nodes, ring topology, load distribution
+- [x] 1.1.13 F-13 — rate limiting: token bucket, sliding window, leaky bucket, API gateway vs app-level
+- [x] 1.1.14 F-14 — load balancers: L4 vs L7, health checks, session affinity, least-connections vs round-robin
+- [x] 1.1.15 F-15 — proxies: forward, reverse, API gateway, sidecar patterns
+- [x] 1.1.16 F-16 — protocols: HTTP/1.1 vs HTTP/2 vs gRPC, WebSocket, TCP vs UDP tradeoffs
+- [x] 1.1.17 F-17 — client-server: request-response, long-polling, server-sent events, WebSocket, patterns
+- [x] 1.1.18 F-18 — latency/bandwidth: p99 vs p50, bandwidth bottleneck detection, CDN placement
+- [x] 1.1.19 F-19 — observability: metrics, logs, traces (three pillars), SLI/SLO/SLA, alerting thresholds
+- [x] 1.1.20 F-20 — security fundamentals: OWASP top 10, least privilege, input validation, auth patterns
+- [x] 1.1.21 Canonical Concept Hierarchy (`concepts/core/`, `concepts/domains/`, `concepts/cross-domain/`, `concepts/INDEX.yaml` with 78 cataloged concepts)
+- [x] 1.1.22 Canonical contracts implemented (`sdat/knowledge/models.py`, `registry.py`, `scoring.py`)
+- [x] 1.1.23 Universal concepts separated from domain specializations (e.g. `core.caching` vs `frontend.client-caching`)
+- [x] 1.1.24 Negative verification rules enforced ("Names are clues. Behavior is evidence.")
+- [x] 1.1.25 ML, NLP, and Web3 specs defined (`status: spec_only`) without shallow fake rules
 
 For each concept file:
-- [ ] Write YAML frontmatter (id, category, owning_agent, maturity, languages, tags, related)
-- [ ] Write definition + why-it-matters
-- [ ] Write signals (scanner signals that indicate presence/absence)
-- [ ] Write smells (what misconfigurations look like)
-- [ ] Write recommendations (how to fix)
+- [x] Write YAML frontmatter (id, category, owning_agent, maturity, languages, tags, related)
+- [x] Write definition + why-it-matters
+- [x] Write signals (scanner signals that indicate presence/absence)
+- [x] Write smells (what misconfigurations look like)
+- [x] Write recommendations (how to fix)
 
 ### 1.2 Scanner — Python/FastAPI (Vertical Slice Scanner)
 

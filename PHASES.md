@@ -46,6 +46,38 @@ The roadmap reflects the **v0.3.0 architecture** (Classifier + Research Agent + 
 
 ---
 
+## Phase 1.5 — Canonical Concept & Domain Knowledge Foundation
+
+**Status:** ✅ Complete (100%)
+**Completed on:** 2026-10-02
+
+**Definition of Done:**
+- [x] Canonical separation established:
+  - Language: "How is software written?" (scanners -> structural `EvidenceFact`s)
+  - Domain: "What kind of system is being built?" (`KnowledgePack`s)
+  - Capability: "What observable capability exists?"
+  - Concept: "What architectural principle should be considered?"
+  - Rule: "How should that concept be evaluated?"
+  - Evidence: "What concrete repository/runtime observation supports evaluation?"
+  - Agent: "Which specialist execution context evaluates the relevant concepts?"
+- [x] Canonical Concept Hierarchy established under `concepts/`:
+  - `concepts/core/` (universal system-design concepts: architecture, caching, concurrency, idempotency, observability, performance, reliability, resilience, scalability, security)
+  - `concepts/domains/` (domain-specific: frontend, database, devops, networking, nlp [spec-only], web3 [spec-only])
+  - `concepts/cross-domain/` (messaging, compliance)
+  - `concepts/INDEX.yaml` updated and validated with 78 concepts across categories and domains
+- [x] Universal concepts live strictly in `concepts/core/`; domain concepts specialize them (no duplicate universal concepts across domains)
+- [x] Canonical contracts implemented in `sdat/knowledge/models.py`: `KnowledgePack`, `Concept`, `Rule`, `Capability`, `EvidenceRequirement`, `DimensionScore`, `DomainScore`, `AuditScoringSummary`
+- [x] Knowledge Registry & Invariant Engine implemented in `sdat/knowledge/registry.py` with multi-domain composition and negative verification (names/comments are clues, not evidence)
+- [x] 4-Tier Scoring Engine implemented in `sdat/knowledge/scoring.py` (Rule results -> Dimension scores -> Domain scores -> Application summary)
+- [x] Frontend migrated as first reference domain without regressions
+- [x] ML, NLP, and Web3 prepared as specs (`status: spec_only`) without shallow fake rules
+- [x] 18 knowledge architecture unit and negative tests in `tests/knowledge/test_knowledge_architecture.py` passing (364 tests total)
+- [x] Full test suite and Ruff clean
+
+**Exit condition:** Canonical Knowledge Registry passes schema validation, negative verification, domain composition, and deterministic index rebuild.
+
+---
+
 ## Phase 2 — Python Scanner
 
 **Status:** ✅ Complete (100%)

@@ -23,10 +23,20 @@ class FrontendAgent:
 
     agent_id: str = "D-21"
     agent_name: str = "frontend_agent"
+    domain: str = "frontend"
+    knowledge_pack_id: str = "kp.frontend"
 
-    def __init__(self) -> None:
+    def __init__(self, agent_id: str = "D-21", agent_name: str = "frontend_agent") -> None:
+        self.agent_id = agent_id
+        self.agent_name = agent_name
+        self.domain = "frontend"
+        self.knowledge_pack_id = "kp.frontend"
         self.knowledge_pack = FrontendKnowledgePack()
         self.scoring_engine = FrontendScoringEngine()
+
+    def run(self, project_context: Dict[str, Any]) -> Dict[str, Any]:
+        """Execute the frontend agent audit (alias to audit for SwarmAgent protocol)."""
+        return self.audit(project_context)
 
     def audit(self, project_context: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the frontend system-design audit against project_context.

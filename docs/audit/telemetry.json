@@ -1,0 +1,27 @@
+{
+  "run_id": "audit_1790916616",
+  "timestamp": "2026-10-02T04:50:16+00:00",
+  "audit_duration_ms": 24103.93,
+  "scanner_duration_ms": {},
+  "agent_duration_ms": {
+    "F-01": 212.75,
+    "D-21": 644.18
+  },
+  "queue_depth": 0,
+  "active_agents": [],
+  "failed_agents": [],
+  "retry_counts": {},
+  "cache_hits": 121,
+  "cache_misses": 2,
+  "evidence_counts": {
+    "raw": 6607,
+    "correlated": 6556,
+    "bundles": 79
+  },
+  "aggregation_duration_ms": 9199.88,
+  "memory_mb": 17.9,
+  "ai_request_duration_ms": 0.0,
+  "ai_failures": 0,
+  "research_failures": 0,
+  "report_generation_duration_ms": 0.0
+}

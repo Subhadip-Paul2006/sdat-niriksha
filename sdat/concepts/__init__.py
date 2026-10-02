@@ -52,10 +52,21 @@ class Concept:
     question: str = ""
     description: str = ""
     tags: List[str] = field(default_factory=list)
+    domain: str = "core"
+    status: str = "active"
+    related_core_concepts: tuple[str, ...] = field(default_factory=tuple)
+    applicable_capabilities: tuple[str, ...] = field(default_factory=tuple)
+    required_evidence_kinds: tuple[str, ...] = field(default_factory=tuple)
+
+    @property
+    def concept_id(self) -> str:
+        """Canonical concept_id alias for consistency with Knowledge Architecture."""
+        return self.id
 
     @property
     def category_label(self) -> str:
         return self.category.value
+
 
 
 # ─────────────────────────────────────────────────────────────────────────────
