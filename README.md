@@ -1,10 +1,16 @@
 # SDAT — System Design Audit Tool
 
-**Version:** 0.4.0 (Two-Tier Swarm + Research Edition + AI Gateway)
-**Status:** 🔵 Active Development
-**License:** MIT
+[![Version](https://img.shields.io/badge/version-0.4.0--Two--Tier--Swarm-blue.svg)](https://github.com/subhadip-paul/system-design-audit-tool)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Visualization](https://img.shields.io/badge/visuals-Archify-8A2BE2.svg)](https://github.com/tt-a1i/archify)
+[![Diagrams](https://img.shields.io/badge/diagrams-Mermaid.io-ff69b4.svg)](https://mermaid.live)
+[![Status](https://img.shields.io/badge/status-Active%20Development-success.svg)]()
 
-An open-source, provider-agnostic, portable system-design auditor that rides along with any repository. SDAT scans codebases for distributed system patterns, evaluates architecture health across 28 domains, and produces evidence-grounded reports powered by **Archify**.
+**Version:** 0.4.0 (Two-Tier Swarm + Research Edition + AI Gateway)  
+**Status:** 🔵 Active Development  
+**License:** MIT  
+
+An open-source, provider-agnostic, portable system-design auditor that rides along with any repository. SDAT scans codebases for distributed system patterns, evaluates architecture health across 28 domains, and produces evidence-grounded reports powered by **[Archify](https://github.com/tt-a1i/archify)** and dynamic **[Mermaid.io](https://mermaid.live)** visual diagrams.
 
 ---
 
@@ -84,58 +90,63 @@ SDAT implements deep, language-neutral domain modules:
 
 ### 5. Layered Pipeline Architecture
 
-```text
-                       TARGET REPOSITORY
-                              │
-                              ▼
-                     Repository Discovery
-                              │
-                              ▼
-                Language / Ecosystem Profiling
-                              │
-                              ▼
-                   Project / Workload Profile (ProjectProfile)
-                              │
-                 ┌────────────┴────────────┐
-                 │                         │
-                 ▼                         ▼
-        Language / Structural       Domain Context
-             Scanners              / Knowledge Packs
-                 │                         │
-                 └────────────┬────────────┘
-                              ▼
-                         EvidenceFact
-                              │
-                              ▼
-                    Evidence Aggregator
-                              │
-                              ▼
-                       EvidenceBundle
-                              │
-                              ▼
-                  Deterministic Baseline
-                         Audit
-                              │
-                 ┌────────────┴────────────┐
-                 │                         │
-              NO AI                      AI ON
-                 │                         │
-                 │                         ▼
-                 │                Research / Context
-                 │                         │
-                 │                         ▼
-                 │                Domain / Chain-Specific
-                 │                    Analysis
-                 │                         │
-                 │                         ▼
-                 │                   DesignDelta
-                 │                         │
-                 └────────────┬────────────┘
-                              ▼
-                       Final Audit / Plan
+```mermaid
+flowchart TD
+    subgraph S_INGEST["1. Discovery & Profiling"]
+        REPO["Target Repository"] --> DISCO["Repository Discovery"]
+        DISCO --> ECO["Language & Ecosystem Profiling"]
+        ECO --> PROF["Project Profile (Workload Classification)"]
+    end
+
+    subgraph S_FACTS["2. Evidence & Knowledge Extraction"]
+        PROF --> SCANNERS["Language Scanners (AST & Configs)"]
+        PROF --> KP["Domain KnowledgePacks (Rules & Smells)"]
+        SCANNERS --> FACTS["Typed EvidenceFacts (Imports, Calls, AST)"]
+        KP --> KP_RULES["Canonical Rules & Concepts"]
+    end
+
+    subgraph S_SWARM["3. Two-Tier Swarm Execution"]
+        FACTS --> AGG["Evidence Aggregator & Bundler"]
+        AGG --> BUNDLE["EvidenceBundle"]
+        BUNDLE --> SWARM_ENG["Swarm Orchestrator (44 Agents)"]
+        KP_RULES --> SWARM_ENG
+        SWARM_ENG --> F_TIER["Tier 1: 20 Foundation Agents (Always-On)"]
+        SWARM_ENG --> D_TIER["Tier 2: 24 Domain Agents (Classification-Driven)"]
+        F_TIER --> MERGE["Merger Engine (merger.py)"]
+        D_TIER --> MERGE
+    end
+
+    subgraph S_VIZ["4. Archify & Mermaid.io Visualization Engine"]
+        MERGE --> DECISIONS["Deduplicated Decisions JSON"]
+        DECISIONS --> ARCHIFY["Archify Engine (github.com/tt-a1i/archify)"]
+        ARCHIFY --> IR["Archify JSON Intermediate Representation (IR)"]
+        IR --> MMD_GEN["Dynamic Mermaid.io Diagram Generator"]
+        MMD_GEN --> DIAG_ARCH["System Architecture Graphs"]
+        MMD_GEN --> DIAG_SEQ["Component Sequence Workflows"]
+        MMD_GEN --> DIAG_DF["Data-Flow & Lifecycle Diagrams"]
+    end
+
+    subgraph S_DELIVER["5. Deterministic Audit & Optional AI Layer"]
+        IR --> REP_MD["docs/audit/*.md (Inventory, Gaps, Misconfigs)"]
+        IR --> REP_HTML["Interactive Archify Standalone HTML"]
+        REP_MD -.->|Optional AI Gateway| AI_SUMM["AI Plain-Language Executive Summaries"]
+        REP_MD -.->|Optional AI Gateway| CHAT["Interactive SDAT Chatbot"]
+    end
 ```
 
-### 4. Two-Tiered Web3 Auditing
+### 6. Visual Architecture & Reporting with Archify and Mermaid.io
+
+SDAT integrates natively with **[Archify](https://github.com/tt-a1i/archify)** and **[Mermaid.io](https://mermaid.live)** to provide intuitive, interactive visual architecture documentation:
+
+- **Archify Engine:** Operates as a post-processing visualization foundation. It converts SDAT's raw `decisions.json` and AST `EvidenceFact` citations into a clean JSON Intermediate Representation (IR), completely offline and with zero host file access.
+- **Dynamic Mermaid.io Generation:** Generates text-editable, GitHub-renderable Mermaid diagram blocks directly within markdown audit reports.
+- **Visual Diagram Types:**
+  1. **Architecture Topology:** Component graphs detailing implemented layers, missing circuit breakers, and unpooled connections.
+  2. **Audit Sequence Workflows:** Tracing call flows, timeout boundaries, and retry cascades.
+  3. **State & Lifecycle Graphs:** Highlighting object states, cache TTL expirations, and reconnect lifecycles.
+  4. **Decision Priority Matrix:** Color-coded node graphs separating `CRITICAL`, `HIGH`, `MEDIUM`, and `INFO` findings.
+
+### 7. Two-Tiered Web3 Auditing
 Web3 / Blockchain is an application architecture and workload category, **not a programming language**. It can be implemented across Solidity, Rust, Go, TypeScript, Python, C++, etc. Furthermore, Web3 detection is distinct from Chain identification ("unknown chain" is a valid, normal state).
 
 Web3 auditing operates across two distinct tiers:
@@ -306,6 +317,41 @@ sdav1/
 ---
 
 ## Agent Architecture
+
+```mermaid
+graph TD
+    classDef foundation fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
+    classDef domain fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
+    classDef core fill:#e8f5e9,stroke:#388e3c,stroke-width:2px;
+
+    IN["EvidenceBundle + KnowledgePacks"] --> DISPATCH["Swarm Dispatcher"]
+
+    subgraph TIER1["Tier 1: Foundation Agents (20 Always-On)"]
+        F01["F-01 Caching"]:::foundation
+        F04["F-04 Circuit Breaker"]:::foundation
+        F05["F-05 Retries & Jitter"]:::foundation
+        F13["F-13 Rate Limiting"]:::foundation
+        F19["F-19 Observability"]:::foundation
+        FN["... F-02 to F-20 (Connection Pools, Idempotency, CAP, Security)"]:::foundation
+    end
+
+    subgraph TIER2["Tier 2: Domain Agents (24 Workload-Driven)"]
+        D01["D-01 API Design"]:::domain
+        D04["D-04 AI / LLM"]:::domain
+        D09["D-09 Blockchain / Web3"]:::domain
+        D21["D-21 Frontend Architecture"]:::domain
+        D22["D-22 Backend Architecture"]:::domain
+        DN["... D-02 to D-24 (DevOps, GameDev, IoT, Kernel, Streaming)"]:::domain
+    end
+
+    DISPATCH --> TIER1
+    DISPATCH -->|Activated by ProjectProfile| TIER2
+
+    TIER1 --> MERGER["Merger Engine (merger.py)\nOwnership & Confidence Resolution"]:::core
+    TIER2 --> MERGER
+
+    MERGER --> OUT["Canonical Audit Decisions\n(Archify & Mermaid Reports)"]:::core
+```
 
 ### Tier 1 — Foundation Agents (20, always-on)
 
