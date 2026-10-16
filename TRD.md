@@ -10,55 +10,48 @@ This document defines HOW SDAT achieves the requirements specified in `PRD.md`. 
 
 ## 1. System Topology — Layered Architecture Pipeline
 
-```text
-                       TARGET REPOSITORY
-                              │
-                              ▼
-                     Repository Discovery
-                              │
-                              ▼
-                Language / Ecosystem Profiling
-                              │
-                              ▼
-                   Project / Workload Profile (ProjectProfile)
-                              │
-                 ┌────────────┴────────────┐
-                 │                         │
-                 ▼                         ▼
-        Language / Structural       Domain Context
-             Scanners              / Knowledge Packs
-                 │                         │
-                 └────────────┬────────────┘
-                              ▼
-                         EvidenceFact
-                              │
-                              ▼
-                    Evidence Aggregator
-                              │
-                              ▼
-                       EvidenceBundle
-                              │
-                              ▼
-                  Deterministic Baseline
-                         Audit
-                              │
-                 ┌────────────┴────────────┐
-                 │                         │
-              NO AI                      AI ON
-                 │                         │
-                 │                         ▼
-                 │                Research / Context
-                 │                         │
-                 │                         ▼
-                 │                Domain / Chain-Specific
-                 │                    Analysis
-                 │                         │
-                 │                         ▼
-                 │                   DesignDelta
-                 │                         │
-                 └────────────┬────────────┘
-                              ▼
-                       Final Audit / Plan
+```mermaid
+flowchart TD
+    subgraph L0["L0.5 Discovery & Ecosystem"]
+        REPO["Target Repository"] --> DISCO["Repository Discovery"]
+        DISCO --> ECO["Language / Ecosystem Profiling"]
+        ECO --> PROF["Project Profile (ProjectProfile)"]
+    end
+
+    subgraph L1["L1.0 & L1.5 Scanners & KnowledgePacks"]
+        PROF --> SCANNERS["Language Scanners (L1.5)\nAST & Config Static Analysis"]
+        PROF --> KP["Knowledge Base & Packs (L1.0)\nCanonical Concepts & Rules"]
+        SCANNERS --> FACTS["list[EvidenceFact]"]
+    end
+
+    subgraph L1_8["L1.8 Common Evidence Aggregation"]
+        FACTS --> AGG["Evidence Aggregator"]
+        AGG --> BUNDLES["Correlated EvidenceBundles"]
+    end
+
+    subgraph L2_3["L2.0 & L3.0 Swarm Execution"]
+        BUNDLES --> SWARM["Two-Tier Swarm Dispatch (L3.0)"]
+        KP --> SWARM
+        SWARM --> F_TIER["Tier 1: 20 Foundation Agents"]
+        SWARM --> D_TIER["Tier 2: 24 Domain Specialists"]
+        F_TIER --> MERGER["Merger Engine (L4.0)"]
+        D_TIER --> MERGER
+    end
+
+    subgraph L4["L4.0 Archify Visualization & Reporting"]
+        MERGER --> UNIFIED["Canonical decisions.json"]
+        UNIFIED --> ARCHIFY["Archify Visualization Foundation (github.com/tt-a1i/archify)"]
+        ARCHIFY --> IR["Archify JSON IR (Topology, Workflows, Lifecycles)"]
+        IR --> MMD["Mermaid.io Dynamic Diagram Blocks"]
+        IR --> REPORTS["docs/audit/*.md Reports & HTML Dashboards"]
+    end
+
+    subgraph L3_5["L3.5 Optional AI Layer (AI Gateway)"]
+        UNIFIED -.->|Opt-In| AI_GATEWAY["AI Gateway (sdat/ai/gateway.py)"]
+        AI_GATEWAY -.-> RESEARCH["Peer & Chain Research"]
+        AI_GATEWAY -.-> DESIGN_DELTA["DesignDelta Improvement Plans"]
+        AI_GATEWAY -.-> SUMMARIES["Executive Remediation Summaries"]
+    end
 ```
 
 **Logical pipeline layers:**
@@ -892,7 +885,7 @@ unified = merger.apply_priority_overrides(unified, priority_overrides)
 renderer.render_all(unified, classification, research, results)
 ```
 
-### 4.6 Layer 4 — Renderer (extended for research + swarm reports)
+### 4.6 Layer 4 — Renderer & Archify Visualization Engine
 
 ```
 renderer/
@@ -901,6 +894,8 @@ renderer/
 ├── render_inventory.py
 ├── render_gaps.py
 ├── render_misconfigurations.py
+├── archify_bridge.py            # Archify JSON IR transformer & schema validator
+├── mermaid_generator.py         # Dynamic Mermaid.io syntax synthesis
 └── templates/
     ├── research_report.md.j2   # NEW
     ├── swarm_report.md.j2
@@ -917,7 +912,91 @@ docs/audit/
 ├── 01-swarm-report.md
 ├── 02-inventory.md
 ├── 03-gaps.md
-└── 04-misconfigurations.md
+├── 04-misconfigurations.md
+└── architecture/
+    ├── system-topology.mmd     # Archify-generated Mermaid topology
+    ├── sequence-workflow.mmd   # Archify-generated Mermaid sequence
+    └── index.html              # Self-contained Archify interactive viewer
+```
+
+#### 4.6.1 Archify & Mermaid.io Integration Architecture
+
+SDAT connects to the **[Archify](https://github.com/tt-a1i/archify)** reporting foundation and **[Mermaid.io](https://mermaid.live)** visualization runtime:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Swarm as Swarm Agents (F-01..F-20, D-01..D-24)
+    participant Merger as Deterministic Merger (merger.py)
+    participant Bridge as Archify Bridge (archify_bridge.py)
+    participant Archify as Archify Core Engine (github.com/tt-a1i/archify)
+    participant MMD as Mermaid Generator (mermaid.io)
+    participant Disk as Audit Output (docs/audit/)
+
+    Swarm->>Merger: list[Decision] (with verified EvidenceFact citations)
+    Merger->>Merger: Deduplicate, resolve concept ownership & ties
+    Merger->>Bridge: Canonical decisions.json
+    Bridge->>Bridge: Validate Archify JSON IR Schema (Nodes, Edges, Severities)
+    Bridge->>Archify: Dispatch Validated JSON IR (No host filesystem access)
+    Archify->>MMD: Generate Mermaid Topology, Sequence & Lifecycle ASTs
+    MMD->>Disk: Embed diagrams into markdown reports (01-inventory, 02-gaps, etc.)
+    Archify->>Disk: Write self-contained interactive architecture viewer (index.html)
+```
+
+##### Archify JSON Intermediate Representation (IR) Schema
+The Archify Bridge formats decisions into a standardized, air-gapped JSON IR:
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/tt-a1i/archify/main/schema/v1/archify-ir.json",
+  "audit_metadata": {
+    "target_root": "/path/to/project",
+    "run_id": "audit_1710000000",
+    "engine": "SDAT-v0.4.0",
+    "visualization_engine": "Archify-v1"
+  },
+  "nodes": [
+    {
+      "id": "node_cache",
+      "label": "Distributed Cache (Redis)",
+      "concept_id": "foundation.caching",
+      "status": "implemented",
+      "severity": "info",
+      "evidence": [{"file": "app/cache.py", "line": 12, "snippet": "redis.Redis(...)"}]
+    },
+    {
+      "id": "node_circuit_breaker",
+      "label": "Circuit Breaker",
+      "concept_id": "foundation.circuit-breaker",
+      "status": "missing",
+      "severity": "critical",
+      "recommendation": "Add pybreaker around external payment gateway calls"
+    }
+  ],
+  "edges": [
+    {"source": "node_api", "target": "node_cache", "kind": "call", "latency": "bounded"}
+  ],
+  "diagrams": ["topology", "sequence", "lifecycle", "priority_matrix"]
+}
+```
+
+#### 4.6.2 Deterministic Merger Conflict Resolution Logic
+
+```mermaid
+flowchart TD
+    DECISIONS["Agent Decisions (F-XX & D-XX)"] --> OWNER_CHECK{"Is Concept Claimed by Official Owner?"}
+    OWNER_CHECK -- Yes --> SELECT_OWNER["Select Concept Owner's Decision"]
+    OWNER_CHECK -- No --> MULTI_CLAIM{"Multiple Agents Claimed Concept?"}
+    
+    MULTI_CLAIM -- Single Agent --> ACCEPT_SINGLE["Accept Decision"]
+    MULTI_CLAIM -- Multiple Agents --> TIE_BREAKER{"Compare Confidence Scores"}
+    
+    TIE_BREAKER -- Higher Score --> ACCEPT_CONFIDENT["Accept Higher Confidence Decision"]
+    TIE_BREAKER -- Equal Score --> MANUAL_FLAG["Flag for Review & Merge Evidence"]
+
+    SELECT_OWNER --> CANONICAL["Canonical decisions.json"]
+    ACCEPT_SINGLE --> CANONICAL
+    ACCEPT_CONFIDENT --> CANONICAL
+    MANUAL_FLAG --> CANONICAL
 ```
 
 ### 4.7 Frontend Auditing Architecture & KnowledgePack
