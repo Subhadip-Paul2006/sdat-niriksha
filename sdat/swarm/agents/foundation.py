@@ -65,7 +65,16 @@ class FoundationAgent:
 
         # Filter by owned concepts if specified
         if self.owned_concepts:
-            filtered_decisions = [d for d in all_decisions if d.concept_id in self.owned_concepts]
+            from sdat.concepts import get_concept_aliases, resolve_concept_id
+            owned_expanded: set[str] = set()
+            for oc in self.owned_concepts:
+                owned_expanded.update(get_concept_aliases(oc))
+            filtered_decisions = [
+                d for d in all_decisions
+                if d.concept_id in self.owned_concepts
+                or resolve_concept_id(d.concept_id) in owned_expanded
+                or d.concept_id in owned_expanded
+            ]
         else:
             filtered_decisions = all_decisions
 

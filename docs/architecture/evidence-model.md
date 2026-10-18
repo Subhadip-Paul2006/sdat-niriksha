@@ -10,20 +10,16 @@
 In legacy audit architectures, code scanners directly emitted opinions on concepts (e.g., flagging "caching missing"). This tightly coupled AST parsing to domain interpretations and made cross-language correlation brittle.
 
 SDAT separates observation from judgment through the **Common Evidence Model (CEM)**:
-```
-AST Code Parsing ──► EvidenceFact (Objective observation, no concept bias)
-                          │
-                          ▼
-                  EvidenceAggregator (Correlation, deduplication, bundling)
-                          │
-                          ▼
-                  EvidenceBundle (Grouped observations for a concept)
-                          │
-                          ▼
-                  Swarm Agents (Domain rules evaluation & smells analysis)
-                          │
-                          ▼
-                  Decision (Architectural verdict with citations & priority)
+
+```mermaid
+flowchart TD
+    AST["AST Code Parsing\n(Scanners: Python, TS, Go, Rust, etc.)"] --> FACTS["list[EvidenceFact]\n(Objective observation, no concept bias)"]
+    FACTS --> AGG["EvidenceAggregator\n(Correlation, deduplication, indexing)"]
+    AGG --> BUNDLES["EvidenceBundle\n(Grouped observations for a concept)"]
+    BUNDLES --> SWARM["Swarm Agents (F-XX & D-XX)\n(Domain rules evaluation & smells analysis)"]
+    SWARM --> DECISIONS["Decision Verdicts\n(Implemented, Misconfigured, Missing)"]
+    DECISIONS --> ARCHIFY["Archify Reporting Engine\n(github.com/tt-a1i/archify)"]
+    ARCHIFY --> REPORTS["docs/audit/*.md & Mermaid Diagrams"]
 ```
 
 > **Guiding Axiom:** *"Names are clues. Behavior is evidence."*  

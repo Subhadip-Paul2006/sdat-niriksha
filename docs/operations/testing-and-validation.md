@@ -1,7 +1,7 @@
 # SDAT Operations — Testing and Validation
 
 **Status:** Implemented & Verified in Codebase  
-**Test Suite:** 468 Passing Tests (Pytest 9.x / Python 3.10+)  
+**Test Suite:** 482 Passing Tests (Pytest 9.x / Python 3.10+)  
 
 ---
 
@@ -11,7 +11,7 @@ SDAT maintains a comprehensive test suite across unit, scanner fixture, rule eng
 
 ```
 tests/
-├── ai/                # AI Gateway, provider resolution, and fail-open fallbacks
+├── ai/                # AI Gateway, provider resolution, adapters, token budgeting, and fallbacks
 ├── backend/           # Backend knowledge pack and scoring tests
 ├── cache/             # Content-hashed caching, invalidation, and hashing tests
 ├── evidence/          # CEM models, aggregator, and fixture validation
@@ -30,13 +30,13 @@ tests/
 ## 2. Running Test Commands
 
 ### 2.1 Complete Regression Suite
-Run all 468 automated tests:
+Run all 482 automated tests:
 ```bash
 pytest
 ```
 *Expected Output:*
 ```text
-======================= 468 passed in 64.25s ========================
+======================= 482 passed in 79.39s ========================
 ```
 
 ### 2.2 Subsystem-Specific Suites

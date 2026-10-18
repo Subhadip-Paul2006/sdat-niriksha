@@ -1,5 +1,6 @@
 ---
 id: foundation.proxies
+canonical_id: networking.proxy
 category: foundation
 owning_agent: F-15
 maturity: stable

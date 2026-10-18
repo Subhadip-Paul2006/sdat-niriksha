@@ -1,5 +1,6 @@
 ---
 id: foundation.cap-consistency
+canonical_id: core.cap-pacelc
 category: foundation
 owning_agent: F-10
 maturity: stable

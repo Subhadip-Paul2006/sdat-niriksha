@@ -70,24 +70,20 @@ class AIProvider(ABC):
 
 The AI Gateway enforces strict structural boundaries to prevent model hallucination:
 
-```
-[Deterministic Decisions & Evidence Facts]
-                    │
-                    ▼
-          [Grounding Filter] ──► Discards ungrounded references
-                    │
-                    ▼
-          [AI Provider Call] ──► (Timeout / Error / Invalid JSON?)
-                    │
-           ┌────────┴────────┐
-        [Success]         [Failure]
-           │                 │
-           ▼                 ▼
-   [AI Remediation]   [Deterministic Fallback]
-           │                 │
-           └────────┬────────┘
-                    ▼
-      [docs/audit/04-remediation.md]
+```mermaid
+flowchart TD
+    INPUT["Deterministic Decisions & Evidence Facts\n(From Swarm & Merger)"] --> GROUND{"Grounding Filter\n(sdat/ai/grounding.py)"}
+    
+    GROUND -- "Ungrounded References" --> DISCARD["Discard Invented Paths"]
+    GROUND -- "Verified AST Facts" --> CALL["AI Provider Call\n(Local / Hosted / BYOK)"]
+    
+    CALL --> CHECK{"Provider Status\n(Timeout, Error, or Invalid JSON?)"}
+    
+    CHECK -- "Success" --> AI_REM["AI Remediation & Executive Summary\n(Context-grounded narrative)"]
+    CHECK -- "Failure / Timeout" --> DET_FALLBACK["Deterministic Fallback\n(KnowledgeBase static templates)"]
+    
+    AI_REM --> REPORT["Archify Markdown & HTML\n(docs/audit/04-remediation.md)"]
+    DET_FALLBACK --> REPORT
 ```
 
 ### Safety and Validation Guardrails:
@@ -101,10 +97,14 @@ The AI Gateway enforces strict structural boundaries to prevent model hallucinat
 
 | Feature / Adapter | Status | Details |
 | :--- | :--- | :--- |
-| `AIConfig` Environment Resolution | **Implemented & Verified** | Tested in `tests/ai/test_ai_layer.py` |
-| `AIGateway` Abstraction | **Implemented & Verified** | Validated with multiple mock & live backends |
-| OpenRouter REST Adapter | **Implemented & Verified** | Operates with OpenAI-compatible endpoint |
-| Gemma / Gemini Adapter | **Implemented & Verified** | Verified in `sdat/ai/adapters/gemma.py` |
-| Offline Cache Replay | **Implemented & Verified** | Loaded from `docs/audit/cached_*.json` |
-| Fail-Open Fallback | **Implemented & Verified** | Tested when `OPENROUTER_API_KEY` is missing |
+| `AIConfig` Environment Resolution | **Implemented & Verified** | Tested across all provider configurations in `tests/ai/test_ai_layer.py` |
+| `AIGateway` Abstraction | **Implemented & Verified** | Validated with retry backoff, telemetry error recording, and fallback handling |
+| OpenRouter REST Adapter | **Implemented & Verified** | Verified via OpenAI-compatible endpoint with auth headers and payloads |
+| Gemma / Gemini Adapter | **Implemented & Verified** | Verified in `sdat/ai/adapters/gemma.py` and `sdat/ai/gateway.py` |
+| Anthropic Claude Adapter | **Implemented & Verified** | Verified with `x-api-key`, `anthropic-version`, messages payload, and error handling |
+| Ollama Local Adapter | **Implemented & Verified** | Verified with `/api/generate` endpoint, system instructions, and options |
+| Generic OpenAI Compatible | **Implemented & Verified** | Verified with standard `/chat/completions` REST endpoint and bearer auth |
+| Offline Cache Replay | **Implemented & Verified** | Loaded from `docs/audit/cached_*.json` for deterministic offline testing |
+| Fail-Open Fallback | **Implemented & Verified** | Tested when keys are missing or provider returns HTTP 500 error |
+| Grounding & Token Budgeting | **Implemented & Verified** | Tested sorting, character budget bounding, and citation preservation |
 | Conversational Chat Assistant | **Planned (Future Phase)** | Described in architecture roadmap |

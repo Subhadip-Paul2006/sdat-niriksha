@@ -1,0 +1,9 @@
+# Rule: ML Model Serving Bounds and Timeouts
+concept_id: ml.serving-infrastructure
+requires_any:
+  - ml.serving-infrastructure.presence.batch-limit
+  - ml.serving-infrastructure.presence.inference-timeout
+min_confidence: 0.5
+misconfiguration_signals:
+  - ml.serving-infrastructure.misconfig.unbounded-serving
+recommendation: "Enforce max_batch_size caps and request timeout deadlines on model inference routes."

@@ -1,0 +1,11 @@
+# Rule: Load Balancing Algorithm Configuration
+concept_id: networking.load-balancing-algorithms
+requires_any:
+  - networking.load-balancing-algorithms.presence.round-robin
+  - networking.load-balancing-algorithms.presence.least-conn
+  - networking.load-balancing-algorithms.presence.consistent-hash
+  - networking.load-balancing-algorithms.presence.ip-hash
+min_confidence: 0.5
+misconfiguration_signals:
+  - networking.load-balancing-algorithms.misconfig.unmanaged-default
+recommendation: "Explicitly declare load balancing algorithms (round_robin, least_conn, ip_hash) in proxy configs."

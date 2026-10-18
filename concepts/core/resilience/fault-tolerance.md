@@ -1,5 +1,6 @@
 ---
 id: foundation.fault-tolerance
+canonical_id: resilience.circuit-breaker
 category: foundation
 owning_agent: F-08
 maturity: stable

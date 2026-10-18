@@ -20,54 +20,67 @@ As mandated by [AGENTS.md](../../AGENTS.md#11-ai-layer-integration--developer-in
 
 ## 2. High-Level Subsystems
 
-SDAT is architected around five cleanly decoupled subsystems:
+SDAT is architected around five cleanly decoupled subsystems, powered by **[Archify](https://github.com/tt-a1i/archify)** and dynamic **[Mermaid.io](https://mermaid.live)** visual diagram generation:
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        SDAT CLI (sdat/cli.py)                          │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│               1. Discovery & Scanner Engine (sdat/scanners/)           │
-│  - File discovery & security boundary checks (is_secret_file)          │
-│  - Multi-language AST Scanners (Python, TS, Go, Rust, C/C++, PHP, Java)│
-│  - Content-hashed file caching (sdat/cache/store.py)                   │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │ (Emits list[EvidenceFact])
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│               2. Common Evidence Subsystem (sdat/evidence/)            │
-│  - Typed Structural Observations (EvidenceFact)                        │
-│  - Cross-File Correlation & Deduplication (EvidenceAggregator)         │
-│  - Backward Compatibility Signal Bridge (SignalBridge)                 │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │ (Provides EvidenceBundle / Context)
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│               3. Knowledge & Swarm Layer (sdat/swarm/, sdat/knowledge/)│
-│  - Canonical Concept Knowledge Base (concepts/core/, concepts/domains/)│
-│  - Foundation Agents (F-01..F-20) evaluating core system design        │
-│  - Domain Agents (D-01..D-24) & KnowledgePack Agents (ML, NLP, Backend)│
-│  - Swarm Orchestrator with bounded concurrency, retries, and timeouts  │
-│  - Deterministic Result Merger with conflict resolution (merger.py)    │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │ (Emits list[Decision])
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│            4. AI Enhancement Gateway (sdat/ai/) [OPTIONAL]             │
-│  - Provider-agnostic gateway abstraction (sdat/ai/gateway.py)          │
-│  - OpenRouter / Gemma adapters & offline cache matching                │
-│  - Remediation narrative generation (fail-open to deterministic text)  │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│               5. Report & Telemetry Generation (sdat/renderer/)        │
-│  - Deterministic Jinja2 rendering: 01-inventory, 02-gaps, 03-misconfig │
-│  - Rich CLI console summary cards and remediation steps               │
-│  - Structured JSON telemetry: execution timing, memory, cache stats    │
-└────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph CLI["CLI Entrypoint"]
+        CLI_RUN["SDAT CLI (sdat/cli.py)"]
+    end
+
+    subgraph S1["1. Discovery & Scanner Engine (sdat/scanners/)"]
+        DISCO["Discovery & Path Sanitization"]
+        SECRETS["Secret Filter (is_secret_file)"]
+        SCANNERS["Multi-Language AST Scanners\n(Python, TS, Go, Rust, C/C++, PHP, Java)"]
+        CACHE["Content-Hashed Cache (sdat/cache/store.py)"]
+        DISCO --> SECRETS --> SCANNERS
+        SCANNERS <--> CACHE
+    end
+
+    subgraph S2["2. Common Evidence Subsystem (sdat/evidence/)"]
+        FACTS["list[EvidenceFact]\n(Typed Structural Facts)"]
+        AGG["EvidenceAggregator\n(Correlation & Deduplication)"]
+        BUNDLES["Correlated EvidenceBundles"]
+        BRIDGE["SignalBridge (Legacy Interop)"]
+        SCANNERS --> FACTS
+        FACTS --> AGG
+        AGG --> BUNDLES
+        AGG --> BRIDGE
+    end
+
+    subgraph S3["3. Knowledge & Swarm Layer (sdat/swarm/, sdat/knowledge/)"]
+        KB["Canonical KnowledgePacks & Concepts"]
+        SWARM["Swarm Orchestrator (ThreadPoolExecutor)"]
+        F_AGENTS["Tier 1: 20 Foundation Agents (F-01..F-20)"]
+        D_AGENTS["Tier 2: 24 Domain Specialists (D-01..D-24)"]
+        MERGER["Deterministic Result Merger (merger.py)"]
+        BUNDLES --> SWARM
+        KB --> SWARM
+        SWARM --> F_AGENTS --> MERGER
+        SWARM --> D_AGENTS --> MERGER
+    end
+
+    subgraph S4["4. AI Enhancement Gateway (sdat/ai/) [OPTIONAL]"]
+        GATEWAY["AI Gateway Abstraction (sdat/ai/gateway.py)"]
+        MODELS["Adapters: Local / Hosted / BYOK"]
+        GROUNDING["Grounding Safety Filter"]
+        GATEWAY --> GROUNDING --> MODELS
+    end
+
+    subgraph S5["5. Archify Visualization & Renderer (sdat/renderer/)"]
+        ARCHIFY["Archify Engine (github.com/tt-a1i/archify)"]
+        MMD_GEN["Dynamic Mermaid.io Generator"]
+        REPORTS["docs/audit/*.md (01-inventory, 02-gaps, etc.)"]
+        HTML_VIEW["Standalone Interactive Archify HTML"]
+        MERGER --> ARCHIFY
+        ARCHIFY --> MMD_GEN
+        MMD_GEN --> REPORTS
+        ARCHIFY --> HTML_VIEW
+    end
+
+    CLI_RUN --> S1
+    MERGER -.->|If AI Enabled| GATEWAY
+    GATEWAY -.->|Enrichment Cards| REPORTS
 ```
 
 ---
@@ -106,12 +119,14 @@ When `--no-ai` is not passed, SDAT invokes the AI Gateway to generate human-read
 * **Fail-Open Design:** If network calls time out, API keys are missing, or JSON responses are malformed, SDAT logs the condition and seamlessly falls back to pre-defined deterministic markdown remediation.
 * **Zero Leakage:** No source code or confidential credentials are ever transmitted without explicit opt-in; secret files are automatically excluded during the discovery phase.
 
-### 3.5 Renderer Subsystem (`sdat/renderer/`)
-Reports are produced deterministically using Jinja2 templates located in `sdat/renderer/templates/`:
-* `01-inventory.md`: Complete audit evidence inventory of implemented patterns.
-* `02-gaps.md`: Architectural gaps where recommended patterns are missing.
-* `03-misconfigurations.md`: Implemented patterns identified as having dangerous parameters or smells.
+### 3.5 Archify Visualization & Renderer Subsystem (`sdat/renderer/`)
+Reports and architecture diagrams are produced deterministically using the **[Archify](https://github.com/tt-a1i/archify)** visualization foundation and Jinja2 templates in `sdat/renderer/templates/`:
+* `01-inventory.md`: Complete audit evidence inventory of implemented patterns with verbatim AST snippets.
+* `02-gaps.md`: Architectural gaps where recommended patterns are missing, ordered by priority.
+* `03-misconfigurations.md`: Implemented patterns identified as having dangerous parameters, anti-patterns, or smells.
 * `04-remediation.md`: Concrete, actionable fix cards generated deterministically or enriched by AI.
+* `architecture/system-topology.mmd`: Dynamic **[Mermaid.io](https://mermaid.live)** system architecture topology diagram.
+* `architecture/index.html`: Self-contained, interactive Archify HTML dashboard (zero external CDN dependencies).
 * `telemetry.json`: Granular run metrics including per-scanner durations, cache hit ratios, and memory delta.
 
 ---

@@ -150,6 +150,27 @@ flowchart LR
 
 SDAT is designed as an open-source, portable tool that can be invoked directly inside any target project by developers, students, or engineering auditors.
 
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Dev as Developer / Auditor
+    participant CLI as sdat CLI
+    participant Config as Config Loader (sdat.config.yaml)
+    participant Setup as AI Setup Wizard (sdat ai setup)
+    participant Engine as Deterministic Audit Core
+    participant Archify as Archify Visualizer (tt-a1i/archify)
+
+    Dev->>CLI: sdat init
+    CLI->>Config: Initialize default config & scans
+    CLI->>Setup: Display AI options: [1] Local, [2] Hosted, [3] BYOK, [4] No-AI
+    Dev->>Setup: Select choice (e.g. [4] Continue Without AI)
+    Setup-->>Config: Save ai.enabled: false
+    Dev->>CLI: sdat audit .
+    CLI->>Engine: Run AST scanners & Two-Tier Swarm
+    Engine-->>Archify: Dispatch decisions.json + EvidenceFacts
+    Archify-->>Dev: Generate reports & Mermaid architecture graphs in docs/audit/
+```
+
 ### 1. Initialize SDAT in Target Project
 The user adds SDAT (e.g. as a submodule or installs the CLI) and runs the initial command:
 ```bash

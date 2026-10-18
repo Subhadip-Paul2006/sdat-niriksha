@@ -1,0 +1,12 @@
+# Rule: Does the project optimize perceived latency and define tail latency budgets?
+concept_id: frontend.perceived-latency
+requires_any:
+  - frontend.perceived-latency.presence.optimistic-ui
+  - frontend.perceived-latency.presence.skeleton
+  - frontend.perceived-latency.presence.prefetch
+  - foundation.latency-bandwidth
+  - performance.latency-budget
+min_confidence: 0.5
+absence_signals:
+  - frontend.perceived-latency.absence
+recommendation: "Implement optimistic UI, skeleton loaders, and measure tail latency profiles with runtime telemetry."

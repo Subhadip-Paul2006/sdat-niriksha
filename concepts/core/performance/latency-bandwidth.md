@@ -1,5 +1,6 @@
 ---
 id: foundation.latency-bandwidth
+canonical_id: frontend.perceived-latency
 category: foundation
 owning_agent: F-18
 maturity: stable

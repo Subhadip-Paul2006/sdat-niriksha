@@ -1,0 +1,9 @@
+# Rule: Transactional Outbox Pattern
+concept_id: distributed.sagas-outbox
+requires_any:
+  - distributed.sagas-outbox.presence.outbox-table
+  - distributed.sagas-outbox.presence.saga-coordinator
+min_confidence: 0.5
+misconfiguration_signals:
+  - distributed.sagas-outbox.misconfig.dual-write
+recommendation: "Implement Transactional Outbox pattern: write domain events to an outbox table in DB transaction."

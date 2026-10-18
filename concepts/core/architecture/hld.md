@@ -1,5 +1,6 @@
 ---
 id: foundation.hld
+canonical_id: backend.service-boundaries
 category: foundation
 owning_agent: F-02
 maturity: stable

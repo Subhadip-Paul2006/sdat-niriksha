@@ -1,0 +1,53 @@
+name: Bug Report
+description: Report a defect, incorrect audit finding, or scanner issue in SDAT / NIRĪKṢĀ
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue in SDAT!
+        **Security Notice:** Do NOT share API keys, private tokens, passwords, or confidential proprietary code snippets in this report.
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: A clear and concise description of the defect or incorrect audit finding.
+      placeholder: Describe what happened...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: How can maintainers reproduce the issue? Include exact CLI commands executed.
+      placeholder: |
+        1. Run `sdat audit /path/to/project --project-type backend`
+        2. Inspect `docs/audit/01-inventory.md`
+        3. See unexpected behavior...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+      description: What did you expect to happen versus what actually happened?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment & Versions
+      description: OS version, Python version, and SDAT version (`sdat --version`).
+      placeholder: Windows 11 / Ubuntu 22.04 | Python 3.11.8 | sdat 0.1.0
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Safety & Pre-flight Checks
+      options:
+        - label: I have verified this report contains no private secrets, tokens, or confidential data.
+          required: true
+        - label: I have checked existing GitHub issues to ensure this is not a duplicate.
+          required: true

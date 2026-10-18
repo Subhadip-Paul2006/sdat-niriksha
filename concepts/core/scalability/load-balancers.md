@@ -1,5 +1,6 @@
 ---
 id: foundation.load-balancers
+canonical_id: networking.load-balancing-algorithms
 category: foundation
 owning_agent: F-14
 maturity: stable

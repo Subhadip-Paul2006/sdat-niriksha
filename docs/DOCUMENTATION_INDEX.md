@@ -58,6 +58,7 @@ docs/
 * [Evidence Model](architecture/evidence-model.md): Detailed specifications of `EvidenceFact`, `EvidenceKind`, typed AST observations, and `SignalBridge`.
 * [Swarm Execution](architecture/swarm-execution.md): `SwarmOrchestrator`, bounded thread pools, per-agent timeouts, failure isolation, and deterministic result merging.
 * [AI Provider Gateway](architecture/ai-provider-gateway.md): Abstraction layer (`sdat/ai/gateway.py`), plug-and-play provider switching, credential hygiene, and deterministic fallbacks.
+* [General Systems Concept Coverage](architecture/general-systems-concept-coverage.md): 24-domain coverage matrix, classification baseline, detection layer hierarchy, and delivery phasing strategy.
 
 ### Workflows
 * [Audit Lifecycle](workflows/audit-lifecycle.md): End-to-end walk-through of an audit execution run from `sdat audit` CLI dispatch to final completion.

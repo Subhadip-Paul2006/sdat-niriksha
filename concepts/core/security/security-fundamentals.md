@@ -1,5 +1,6 @@
 ---
 id: foundation.security-fundamentals
+canonical_id: security.secrets-management
 category: foundation
 owning_agent: F-20
 maturity: stable

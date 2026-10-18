@@ -1,5 +1,6 @@
 ---
 id: foundation.observability
+canonical_id: observability.metrics
 category: foundation
 owning_agent: F-19
 maturity: stable

@@ -19,6 +19,7 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
 ]
 
 dependencies = [
@@ -38,9 +39,21 @@ dev = [
 sdat = "sdat.cli:main"
 niriksha = "sdat.cli:main"
 
+[tool.setuptools]
+include-package-data = true
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["sdat*"]
+
+[tool.setuptools.package-data]
+"sdat.renderer" = ["templates/*.j2"]
+"sdat.resources" = [
+    "config/*.yaml",
+    "rules/signals/*.yaml",
+    "concepts/*.yaml",
+    "concepts/VERSION",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

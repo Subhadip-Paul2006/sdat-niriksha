@@ -1,5 +1,6 @@
 ---
 id: foundation.caching
+canonical_id: foundation.caching
 category: foundation
 owning_agent: F-01
 maturity: stable

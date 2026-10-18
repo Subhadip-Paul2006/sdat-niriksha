@@ -1,5 +1,6 @@
 ---
 id: foundation.idempotency
+canonical_id: foundation.idempotency
 category: foundation
 owning_agent: F-09
 maturity: stable

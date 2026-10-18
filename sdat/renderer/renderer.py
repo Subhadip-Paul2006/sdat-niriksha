@@ -8,13 +8,19 @@ from __future__ import annotations
 import os
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
+
+from sdat.resources import get_templates_dir
 
 from ..models import Decision, DecisionStatus, Priority
 
 SDAT_VERSION = "0.1.0"
-TEMPLATES_DIR = Path(__file__).parent / "templates"
+try:
+    TEMPLATES_DIR = get_templates_dir()
+except Exception:
+    TEMPLATES_DIR = Path(__file__).parent / "templates"
 
 
 def _build_env() -> Environment:
@@ -72,7 +78,11 @@ def _group_by_category(decisions: list[Decision]) -> dict[str, list[dict]]:
     return out
 
 
-def render_inventory(decisions: list[Decision], target_root: str) -> str:
+def render_inventory(
+    decisions: list[Decision],
+    target_root: str,
+    agent_summary: Any | None = None,
+) -> str:
     """Render the 01-inventory.md report (only IMPLEMENTED decisions)."""
     env = _build_env()
     tpl = env.get_template("inventory.md.j2")
@@ -83,17 +93,24 @@ def render_inventory(decisions: list[Decision], target_root: str) -> str:
         timestamp=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         target_root=target_root,
         sdat_version=SDAT_VERSION,
+        agent_summary=agent_summary,
     )
 
 
 def render_gaps(decisions: list[Decision], target_root: str) -> str:
-    """Render the 02-gaps.md report (only MISSING decisions)."""
+    """Render the 02-gaps.md report (MISSING and REQUIRES_EXTERNAL_EVIDENCE decisions)."""
     env = _build_env()
     tpl = env.get_template("gaps.md.j2")
     missing = [d for d in decisions if d.status == DecisionStatus.MISSING]
     grouped = _group_by_category(missing)
+    external_evidence = [
+        _decision_to_dict(d)
+        for d in decisions
+        if d.status in (DecisionStatus.REQUIRES_EXTERNAL_EVIDENCE, DecisionStatus.INSUFFICIENT_EVIDENCE)
+    ]
     return tpl.render(
         findings_by_category=grouped,
+        external_evidence_findings=external_evidence,
         timestamp=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         target_root=target_root,
         sdat_version=SDAT_VERSION,

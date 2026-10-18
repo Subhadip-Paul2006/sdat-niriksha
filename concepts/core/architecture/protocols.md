@@ -1,5 +1,6 @@
 ---
 id: foundation.protocols
+canonical_id: networking.transport-protocols
 category: foundation
 owning_agent: F-16
 maturity: stable

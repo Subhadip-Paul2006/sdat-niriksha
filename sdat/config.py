@@ -53,9 +53,15 @@ class SDATConfig:
         )
 
 
-def load_config(path: str | Path) -> SDATConfig:
+def load_config(path: str | Path | None = None) -> SDATConfig:
     """Load and validate SDAT runtime settings from YAML."""
-    config_path = Path(path).resolve()
+    from sdat.resources import get_agent_map_path, get_config_path
+
+    try:
+        config_path = get_config_path(path)
+    except FileNotFoundError as exc:
+        raise ValueError(f"Could not read config file '{path}': {exc}") from exc
+
     try:
         raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
     except OSError as exc:
@@ -96,16 +102,12 @@ def load_config(path: str | Path) -> SDATConfig:
     if not isinstance(map_path_value, str):
         if map_path_value is not None:
             raise ValueError("agent_map must be a path string")
-    map_path = (
-        (config_path.parent / map_path_value).resolve()
-        if map_path_value
-        else Path(__file__).resolve().parent.parent / "config" / "swarm_agent_map.yaml"
-    )
-    agent_map: dict[str, Any] = {}
+
     try:
+        map_path = get_agent_map_path(map_path_value, base_dir=config_path.parent)
         loaded_map = yaml.safe_load(map_path.read_text(encoding="utf-8")) or {}
-    except OSError as exc:
-        raise ValueError(f"Could not read agent map '{map_path}': {exc}") from exc
+    except (OSError, FileNotFoundError) as exc:
+        raise ValueError(f"Could not read agent map '{map_path_value or 'default'}': {exc}") from exc
     if not isinstance(loaded_map, dict):
         raise ValueError("Agent map root must be a YAML mapping")
     agent_map = loaded_map

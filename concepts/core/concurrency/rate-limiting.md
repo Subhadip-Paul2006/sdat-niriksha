@@ -1,5 +1,6 @@
 ---
 id: foundation.rate-limiting
+canonical_id: foundation.rate-limiting
 category: foundation
 owning_agent: F-13
 maturity: stable

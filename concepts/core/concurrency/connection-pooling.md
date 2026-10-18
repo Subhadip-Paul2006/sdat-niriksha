@@ -1,5 +1,6 @@
 ---
 id: foundation.connection-pooling
+canonical_id: performance.connection-pool
 category: foundation
 owning_agent: F-06
 maturity: stable

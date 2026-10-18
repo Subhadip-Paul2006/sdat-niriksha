@@ -110,9 +110,19 @@ jobs:
         run: |
           twine check --strict dist/*
 
+      - name: Clean environment installation smoke test
+        run: |
+          python -m venv test_env
+          test_env/bin/python -m pip install --upgrade pip
+          test_env/bin/python -m pip install dist/*.whl
+          test_env/bin/sdat --version
+          test_env/bin/niriksha --version
+          test_env/bin/sdat --help
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: sdat-distribution-packages
           path: dist/
           retention-days: 7
+

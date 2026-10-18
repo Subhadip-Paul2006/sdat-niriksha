@@ -97,16 +97,47 @@ Errors during agent execution are classified into two categories:
 * **Transient Exceptions:** I/O or operational errors. Retried up to `max_retries` (default: 2) with exponential backoff and randomized jitter:
   $$\text{delay} = \text{backoff\_base} \times 2^{\text{attempt}} + \text{random}(0, 0.1)$$
 
+### 3.5 Orchestration Lifecycle Diagram
+
+```mermaid
+flowchart TD
+    SUBMIT["Submit Agent Tasks to ThreadPoolExecutor"] --> CACHE_CHECK{"Task Hash in Disk Cache?"}
+    
+    CACHE_CHECK -- Hit --> CACHE_RETURN["Retrieve Cached Decisions\n(Zero CPU recomputation)"]
+    CACHE_CHECK -- Miss --> RUN_AGENT["Execute agent.run(project_context)"]
+    
+    RUN_AGENT --> TIMEOUT_WATCH{"Exceeds Timeout (30s)?"}
+    TIMEOUT_WATCH -- Yes --> CANCEL_TASK["future.cancel() & Log Timeout to Telemetry"]
+    TIMEOUT_WATCH -- No --> CHECK_ERR{"Encountered Error?"}
+    
+    CHECK_ERR -- "Fatal/Logic Error (TypeError, etc.)" --> FAIL_FAST["Fail-Fast (No retry burned)"]
+    CHECK_ERR -- "Transient I/O Error" --> RETRY_CHECK{"Retries Remaining?"}
+    CHECK_ERR -- "None" --> STORE_CACHE["Save Results to Cache & Emit Decisions"]
+    
+    RETRY_CHECK -- Yes --> JITTER_WAIT["Wait Backoff * 2^attempt + Jitter"] --> RUN_AGENT
+    RETRY_CHECK -- No --> LOG_FAIL["Log Error to Telemetry & Continue Swarm"]
+
+    CACHE_RETURN --> MERGER_STAGE["Forward to merger.py"]
+    STORE_CACHE --> MERGER_STAGE
+    CANCEL_TASK --> MERGER_STAGE
+    FAIL_FAST --> MERGER_STAGE
+    LOG_FAIL --> MERGER_STAGE
+```
+
 ---
 
 ## 4. Result Merging & Conflict Resolution
 
 Because multiple agents can evaluate related concepts, `sdat/swarm/merger.py` applies deterministic conflict resolution:
 
-```
-[Agent F-01 Decisions] ──┐
-[Agent D-01 Decisions] ──┼──► Swarm Merger (merger.py) ──► Unified Decisions
-[Agent KP-ML Decisions] ──┘
+```mermaid
+flowchart LR
+    F["F-Agent Decisions\n(Foundation)"] --> MERGER["Swarm Merger (merger.py)\nDeterministic Conflict Resolution"]
+    D["D-Agent Decisions\n(Domain)"] --> MERGER
+    KP["KP-Agent Decisions\n(KnowledgePacks)"] --> MERGER
+
+    MERGER --> CANONICAL["Canonical decisions.json"]
+    CANONICAL --> ARCHIFY["Archify Reporting Engine\n(github.com/tt-a1i/archify)"]
 ```
 
 ### Resolution Rules:

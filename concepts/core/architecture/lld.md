@@ -1,5 +1,6 @@
 ---
 id: foundation.lld
+canonical_id: core.algo-complexity
 category: foundation
 owning_agent: F-03
 maturity: stable

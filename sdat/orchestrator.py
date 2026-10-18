@@ -21,23 +21,29 @@ from typing import Any, List, Optional, Set
 from sdat.ai.enrichment import enrich_findings, render_remediation_markdown
 from sdat.ai.gateway import AIEnrichmentResult
 from sdat.ai.research import ResearchAgent
-from sdat.backend.agent import BackendAgent
 from sdat.cache.store import ContentCache
 from sdat.config import SDATConfig, load_config
+from sdat.events import (
+    AIEnrichmentCompleteEvent,
+    AIEnrichmentStartEvent,
+    AuditCompleteEvent,
+    AuditEventCallback,
+    DiscoveryProgressEvent,
+    EvidenceAggregationEvent,
+    ReportRenderEvent,
+    ScannerCompleteEvent,
+    ScannerStartEvent,
+    TargetValidatedEvent,
+)
 from sdat.evidence.aggregator import EvidenceAggregator
-from sdat.frontend.agent import FrontendAgent
 from sdat.knowledge import build_canonical_registry
-from sdat.ml.knowledge_pack import MLKnowledgePack
-from sdat.models import Decision, DecisionStatus, EvidenceFact, EvidenceKind, SignalBridge
-from sdat.nlp.knowledge_pack import NLPKnowledgePack
+from sdat.models import Decision, DecisionStatus, EvidenceFact, SignalBridge
 from sdat.renderer.renderer import (
     render_gaps,
     render_inventory,
     render_misconfigurations,
 )
 from sdat.scanners.registry import REGISTRY
-from sdat.swarm.agents.foundation import FoundationAgent
-from sdat.swarm.agents.knowledge_pack import KnowledgePackAgent
 from sdat.swarm.orchestrator import SwarmOrchestrator
 from sdat.telemetry.tracker import AuditTelemetry
 
@@ -65,6 +71,7 @@ class AuditResult:
     telemetry: Optional[AuditTelemetry] = None
     ai_enrichment: Optional[AIEnrichmentResult] = None
     warnings: List[str] = field(default_factory=list)
+    agent_summary: Optional[Any] = None
 
     @property
     def total_decisions(self) -> int:
@@ -81,6 +88,17 @@ class AuditResult:
     @property
     def misconfigured_count(self) -> int:
         return sum(1 for d in self.decisions if d.status == DecisionStatus.MISCONFIGURED)
+
+    @property
+    def requires_external_evidence_count(self) -> int:
+        return sum(
+            1 for d in self.decisions
+            if d.status in (DecisionStatus.REQUIRES_EXTERNAL_EVIDENCE, DecisionStatus.INSUFFICIENT_EVIDENCE)
+        )
+
+    @property
+    def insufficient_evidence_count(self) -> int:
+        return self.requires_external_evidence_count
 
 
 FORBIDDEN_SECRET_NAMES = {
@@ -136,6 +154,8 @@ def run_audit_pipeline(
     ai_model: Optional[str] = None,
     gemma_model: Optional[str] = None,
     config: SDATConfig | None = None,
+    event_callback: Optional[AuditEventCallback] = None,
+    isolate_runs: bool = False,
 ) -> AuditResult:
     """Run a complete production-grade SDAT audit and write reports to *output_dir*.
 
@@ -150,24 +170,51 @@ def run_audit_pipeline(
         enable_ai: Whether to run AI reasoning and remediation enrichment.
         ai_model: Optional model identifier override (e.g. qwen/qwen3-coder:free).
         gemma_model: Backward-compatible alias for ai_model.
+        config: Optional loaded SDATConfig.
+        event_callback: Optional callback for real-time progress events.
+        isolate_runs: If True, writes reports into output_dir/<run_id>.
 
     Returns:
         AuditResult with decisions, paths, and structured telemetry.
     """
-    config = config or load_config(Path(__file__).resolve().parent.parent / "config" / "sdat.config.yaml")
+    config = config or load_config()
     project_type = project_type or config.project_type
     target_root = _resolve_target(target_root)
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-
     run_id = f"audit_{int(time.time())}"
+
+    base_output_dir = Path(output_dir)
+    actual_output_dir = base_output_dir / run_id if isolate_runs else base_output_dir
+    actual_output_dir.mkdir(parents=True, exist_ok=True)
+
+    if event_callback:
+        try:
+            event_callback(TargetValidatedEvent(target_root=str(target_root), target_name=target_root.name))
+        except Exception:
+            pass
+
     telemetry = AuditTelemetry(run_id=run_id)
-    cache = ContentCache(cache_dir=cache_dir or (output_dir / ".sdat_cache"), telemetry=telemetry) if enable_cache else None
+    cache = ContentCache(cache_dir=cache_dir or (actual_output_dir / ".sdat_cache"), telemetry=telemetry) if enable_cache else None
 
     # ─────────────────────────────────────────────────────────────────────────
     # Phase 1: Multi-Language Scanning with Registry & Caching
     # ─────────────────────────────────────────────────────────────────────────
     all_facts: list[EvidenceFact] = []
+
+    active_scanner_langs = [
+        lang_name for lang_name, conf in REGISTRY.items()
+        if lang_name in config.scanners and conf.get("enabled", False) and conf.get("scanner_class")
+    ]
+    if event_callback:
+        try:
+            event_callback(
+                DiscoveryProgressEvent(
+                    scanners_enabled=tuple(active_scanner_langs),
+                    eligible_files=0,
+                    excluded_files=0,
+                )
+            )
+        except Exception:
+            pass
 
     for lang_name, conf in REGISTRY.items():
         if lang_name not in config.scanners or not conf.get("enabled", False):
@@ -203,6 +250,15 @@ def run_audit_pipeline(
         if not discovered:
             continue
 
+        if event_callback:
+            try:
+                event_callback(ScannerStartEvent(language=scanner.language_id, files_to_scan=len(discovered)))
+            except Exception:
+                pass
+
+        facts_before = len(all_facts)
+        scan_start = time.perf_counter()
+
         for file_path in discovered:
             if is_secret_file(file_path):
                 continue
@@ -232,6 +288,20 @@ def run_audit_pipeline(
                     telemetry.record_agent_failure(f"scanner_{scanner.language_id}", str(exc))
                     continue
 
+        if event_callback:
+            try:
+                scanner_facts = len(all_facts) - facts_before
+                event_callback(
+                    ScannerCompleteEvent(
+                        language=scanner.language_id,
+                        files_scanned=len(discovered),
+                        facts_extracted=scanner_facts,
+                        duration_ms=round((time.perf_counter() - scan_start) * 1000.0, 2),
+                    )
+                )
+            except Exception:
+                pass
+
     # ─────────────────────────────────────────────────────────────────────────
     # Phase 2: Evidence Aggregation
     # ─────────────────────────────────────────────────────────────────────────
@@ -244,6 +314,17 @@ def run_audit_pipeline(
             correlated=len(correlated_facts),
             bundles=len(bundles),
         )
+        if event_callback:
+            try:
+                event_callback(
+                    EvidenceAggregationEvent(
+                        total_raw_facts=len(all_facts),
+                        correlated_facts=len(correlated_facts),
+                        bundles_created=len(bundles),
+                    )
+                )
+            except Exception:
+                pass
 
     # ─────────────────────────────────────────────────────────────────────────
     # Phase 3: Agent Swarm Dispatch
@@ -259,42 +340,15 @@ def run_audit_pipeline(
         "bundles": bundles,
     }
 
-    swarm_agents: list[Any] = []
-    foundation_enabled = set(config.foundation_agents)
-    if foundation_enabled:
-        swarm_agents.append(FoundationAgent(
-            agent_id=sorted(foundation_enabled)[0],
-            agent_name="configured_foundation_rules_agent",
-        ))
-
-    domain_enabled = set(config.domain_agents)
-    domain_entries = config.agent_map.get("domain", {}).get("agents", [])
-    enabled_domain_ids = {entry.get("id") for entry in domain_entries if entry.get("id") in domain_enabled}
-    workload = project_type.lower().replace("_", "-")
-    backend_workload = workload in {"backend", "backend-web", "api", "mixed", "full-stack"}
-    frontend_workload = workload in {"frontend", "frontend-web", "full-stack", "mixed"}
-    if "D-01" in enabled_domain_ids and backend_workload:
-        swarm_agents.append(BackendAgent(agent_id="D-01", agent_name="backend_agent"))
-
-    frontend_markers = ("react", "next", "vue", "angular", "svelte")
-    has_frontend_evidence = any(
-        any(marker in value.lower() for marker in frontend_markers)
-        for fact in correlated_facts
-        for value in (
-            fact.library or "",
-            fact.framework or "",
-            fact.subject if fact.kind in (EvidenceKind.IMPORT, EvidenceKind.DEPENDENCY, EvidenceKind.FRAMEWORK_MARKER) else "",
-        )
+    from sdat.swarm.registry import get_default_agent_registry
+    agent_registry = get_default_agent_registry()
+    swarm_agents, registry_summary = agent_registry.resolve_dispatch_plan(
+        config=config,
+        project_context=project_context,
+        correlated_facts=correlated_facts,
     )
-    if (frontend_workload or has_frontend_evidence) and "D-21" in enabled_domain_ids:
-        swarm_agents.append(FrontendAgent(agent_id="D-21"))
-
-    if project_type.lower() in {"ml", "machine-learning", "nlp"} and "D-22" in enabled_domain_ids:
-        if knowledge_registry.get_knowledge_pack("kp.machine-learning"):
-            swarm_agents.append(KnowledgePackAgent("D-22", "ml_knowledge_pack_agent", MLKnowledgePack()))
-    if project_type.lower() == "nlp" and "D-23" in enabled_domain_ids:
-        if knowledge_registry.get_knowledge_pack("kp.natural-language-processing"):
-            swarm_agents.append(KnowledgePackAgent("D-23", "nlp_knowledge_pack_agent", NLPKnowledgePack()))
+    if telemetry:
+        telemetry.agent_statuses = registry_summary.to_dict()
 
     orchestrator = SwarmOrchestrator(
         max_workers=max_workers,
@@ -303,17 +357,21 @@ def run_audit_pipeline(
         backoff_base_seconds=0.25,
         cache=cache,
         telemetry=telemetry,
+        event_callback=event_callback,
     )
 
     merged_output = orchestrator.run_swarm(swarm_agents, project_context)
     decisions = merged_output.decisions
     warnings = merged_output.warnings
     warnings.extend(f"Knowledge registry validation: {warning}" for warning in registry_warnings)
-    unsupported_domain_ids = domain_enabled - {"D-01", "D-21", "D-22", "D-23"}
-    warnings.extend(
-        f"Configured domain agent {agent_id} has no runtime implementation and was skipped."
-        for agent_id in sorted(unsupported_domain_ids)
-    )
+    for pending_agent in registry_summary.pending_agents:
+        warnings.append(
+            f"Configured agent {pending_agent.agent_id} ({pending_agent.name}) has no runtime implementation and is tracked as pending_implementation."
+        )
+    for unsupported_agent in registry_summary.unsupported_agents:
+        warnings.append(
+            f"Configured agent {unsupported_agent.agent_id} ({unsupported_agent.name}) is unsupported for current workload: {unsupported_agent.reason}"
+        )
 
     # ─────────────────────────────────────────────────────────────────────────
     # Phase 4: AI Reasoning & Solution Remediation (Qwen3-Coder / Open-Weight Models)
@@ -323,6 +381,18 @@ def run_audit_pipeline(
         try:
             model_choice = ai_model or gemma_model
             ai_config = config.to_ai_config(model_choice)
+            if event_callback:
+                try:
+                    event_callback(
+                        AIEnrichmentStartEvent(
+                            provider=ai_config.provider,
+                            model=ai_config.model or "default",
+                            is_enabled=enable_ai and ai_config.is_available,
+                        )
+                    )
+                except Exception:
+                    pass
+
             research_report: dict[str, Any] | None = None
             if config.research_enabled and enable_ai and ai_config.is_available:
                 with telemetry.time_operation("research_context"):
@@ -334,28 +404,64 @@ def run_audit_pipeline(
                 target_root=target_root,
                 enable_ai=enable_ai,
                 model_override=model_choice,
-                output_dir=output_dir,
+                output_dir=actual_output_dir,
                 ai_config=ai_config,
                 research_report=research_report,
             )
+
+            if event_callback:
+                try:
+                    event_callback(
+                        AIEnrichmentCompleteEvent(
+                            provider=ai_enrichment.provider if ai_enrichment else "none",
+                            model=ai_enrichment.model if ai_enrichment else "none",
+                            success=bool(ai_enrichment and ai_enrichment.available),
+                            is_cached=bool(ai_enrichment and ai_enrichment.is_cached),
+                            remediations_count=len(ai_enrichment.remediations) if ai_enrichment else 0,
+                            duration_seconds=ai_enrichment.duration_seconds if ai_enrichment else 0.0,
+                            error=ai_enrichment.error if ai_enrichment else None,
+                        )
+                    )
+                except Exception:
+                    pass
         except Exception as exc:
             warnings.append(f"AI enrichment warning: {exc}")
+            if event_callback:
+                try:
+                    event_callback(
+                        AIEnrichmentCompleteEvent(
+                            provider="error",
+                            model="none",
+                            success=False,
+                            is_cached=False,
+                            remediations_count=0,
+                            duration_seconds=0.0,
+                            error=str(exc),
+                        )
+                    )
+                except Exception:
+                    pass
 
     # ─────────────────────────────────────────────────────────────────────────
     # Phase 5: Render Reports & Telemetry
     # ─────────────────────────────────────────────────────────────────────────
     with telemetry.time_operation("report_generation"):
         timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        inventory_md = render_inventory(decisions, str(target_root))
+        inventory_md = render_inventory(decisions, str(target_root), agent_summary=registry_summary)
         gaps_md = render_gaps(decisions, str(target_root))
         misconfig_md = render_misconfigurations(decisions, str(target_root))
 
         remediation_path_str: Optional[str] = None
         if ai_enrichment:
             remediation_md = render_remediation_markdown(ai_enrichment, decisions, str(target_root))
-            rem_path = output_dir / "04-remediation.md"
+            rem_path = actual_output_dir / "04-remediation.md"
             rem_path.write_text(remediation_md, encoding="utf-8")
             remediation_path_str = str(rem_path)
+            if event_callback:
+                try:
+                    event_callback(ReportRenderEvent(report_name="04-remediation.md", file_path=remediation_path_str))
+                except Exception:
+                    pass
 
             if ai_enrichment.executive_summary:
                 mode_str = "Live Inference" if not ai_enrichment.is_cached else "Offline Cached"
@@ -372,14 +478,31 @@ def run_audit_pipeline(
 
         inventory_with_telemetry = f"{inventory_md}\n\n---\n\n{telemetry_md}\n"
 
-        inv_path = output_dir / "01-inventory.md"
-        gaps_path = output_dir / "02-gaps.md"
-        misconfig_path = output_dir / "03-misconfigurations.md"
-        telemetry_json_path = output_dir / "telemetry.json"
+        inv_path = actual_output_dir / "01-inventory.md"
+        gaps_path = actual_output_dir / "02-gaps.md"
+        misconfig_path = actual_output_dir / "03-misconfigurations.md"
+        telemetry_json_path = actual_output_dir / "telemetry.json"
 
         inv_path.write_text(inventory_with_telemetry, encoding="utf-8")
+        if event_callback:
+            try:
+                event_callback(ReportRenderEvent(report_name="01-inventory.md", file_path=str(inv_path)))
+            except Exception:
+                pass
+
         gaps_path.write_text(gaps_md, encoding="utf-8")
+        if event_callback:
+            try:
+                event_callback(ReportRenderEvent(report_name="02-gaps.md", file_path=str(gaps_path)))
+            except Exception:
+                pass
+
         misconfig_path.write_text(misconfig_md, encoding="utf-8")
+        if event_callback:
+            try:
+                event_callback(ReportRenderEvent(report_name="03-misconfigurations.md", file_path=str(misconfig_path)))
+            except Exception:
+                pass
 
         # Telemetry write is resilient and non-blocking
         saved_telemetry_path: str | None = None
@@ -389,10 +512,15 @@ def run_audit_pipeline(
                 encoding="utf-8",
             )
             saved_telemetry_path = str(telemetry_json_path)
+            if event_callback:
+                try:
+                    event_callback(ReportRenderEvent(report_name="telemetry.json", file_path=saved_telemetry_path))
+                except Exception:
+                    pass
         except Exception as exc:
             warnings.append(f"Telemetry file persistence error: {exc}")
 
-    return AuditResult(
+    audit_res = AuditResult(
         target_root=str(target_root),
         timestamp=timestamp,
         decisions=decisions,
@@ -404,4 +532,23 @@ def run_audit_pipeline(
         telemetry=telemetry,
         ai_enrichment=ai_enrichment,
         warnings=warnings,
+        agent_summary=registry_summary,
     )
+
+    if event_callback:
+        try:
+            dur_s = round(time.perf_counter() - telemetry.start_time, 2)
+            event_callback(
+                AuditCompleteEvent(
+                    total_decisions=audit_res.total_decisions,
+                    implemented_count=audit_res.implemented_count,
+                    missing_count=audit_res.missing_count,
+                    misconfigured_count=audit_res.misconfigured_count,
+                    duration_seconds=dur_s,
+                    reports_dir=str(actual_output_dir),
+                )
+            )
+        except Exception:
+            pass
+
+    return audit_res
