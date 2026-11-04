@@ -156,7 +156,10 @@
 - [x] 1.1.23 Universal concepts separated from domain specializations (e.g. `core.caching` vs `frontend.client-caching`)
 - [x] 1.1.24 Negative verification rules enforced ("Names are clues. Behavior is evidence.")
 - [x] 1.1.25 ML, NLP, and Web3 specs defined (`status: spec_only`) without shallow fake rules
+<<<<<<< HEAD
 - [x] 1.1.26 Backend Domain System-Design Module (`sdat/backend/`, 25 concepts, `kp.backend`, D-01 `BackendAgent`, 32 tests)
+=======
+>>>>>>> origin/main
 
 For each concept file:
 - [x] Write YAML frontmatter (id, category, owning_agent, maturity, languages, tags, related)

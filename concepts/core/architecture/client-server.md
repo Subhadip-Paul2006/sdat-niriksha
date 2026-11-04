@@ -1,6 +1,9 @@
 ---
 id: foundation.client-server
+<<<<<<< HEAD
 canonical_id: backend.api-architecture
+=======
+>>>>>>> origin/main
 category: foundation
 owning_agent: F-17
 maturity: stable

@@ -11,6 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import List
 
+<<<<<<< HEAD
 from sdat.concepts import CONCEPTS_BY_ID, get_concept_aliases, resolve_concept_id
 from sdat.models import (
     Decision,
@@ -36,27 +37,46 @@ def build_decisions(
     project_type: str = "backend",
     rules_dir: Path | str | None = None,
 ) -> List[Decision]:
+=======
+from sdat.concepts import CONCEPTS_BY_ID
+from sdat.models import Decision, DecisionStatus, Evidence, FileSignals, Signal, SignalKind
+from sdat.rules.signals import load_rules
+
+
+def build_decisions(file_signals: List[FileSignals], project_type: str = "backend") -> List[Decision]:
+>>>>>>> origin/main
     """Run the rule engine over collected signals.
 
     Args:
         file_signals: All signals collected by the scanner phase.
         project_type: Project category (backend, frontend, ml, etc.) — future: filter concepts.
+<<<<<<< HEAD
         rules_dir: Optional custom rules directory. If None, resolves to package config.
+=======
+>>>>>>> origin/main
 
     Returns:
         List of Decision objects, one per evaluated concept.
     """
+<<<<<<< HEAD
     # Load signal rules from canonical package directory
     rules_path = Path(rules_dir) if rules_dir else get_default_rules_dir()
     rules = load_rules(rules_path)
 
     # Index signals by concept_id (both emitted ID and resolved canonical ID)
+=======
+    # Load signal rules
+    rules = load_rules(Path("config/rules/signals"))
+
+    # Index signals by concept_id, kind
+>>>>>>> origin/main
     presence_by_concept: dict[str, List[Signal]] = {}
     absence_by_concept: dict[str, List[Signal]] = {}
     weakness_by_concept: dict[str, List[Signal]] = {}
 
     for fs in file_signals:
         for sig in fs.signals:
+<<<<<<< HEAD
             canon_id = resolve_concept_id(sig.concept_id)
             target_ids = {sig.concept_id, canon_id}
             for tid in target_ids:
@@ -69,10 +89,22 @@ def build_decisions(
                 elif sig.kind == SignalKind.CONFIG:
                     # Treat config signals as presence for now
                     presence_by_concept.setdefault(tid, []).append(sig)
+=======
+            if sig.kind == SignalKind.PRESENCE:
+                presence_by_concept.setdefault(sig.concept_id, []).append(sig)
+            elif sig.kind == SignalKind.ABSENCE:
+                absence_by_concept.setdefault(sig.concept_id, []).append(sig)
+            elif sig.kind == SignalKind.WEAKNESS:
+                weakness_by_concept.setdefault(sig.concept_id, []).append(sig)
+            elif sig.kind == SignalKind.CONFIG:
+                # Treat config signals as presence for now
+                presence_by_concept.setdefault(sig.concept_id, []).append(sig)
+>>>>>>> origin/main
 
     decisions: List[Decision] = []
 
     for rule in rules:
+<<<<<<< HEAD
         canon_id = resolve_concept_id(rule.concept_id)
         concept = CONCEPTS_BY_ID.get(rule.concept_id) or CONCEPTS_BY_ID.get(canon_id)
         if not concept:
@@ -109,11 +141,21 @@ def build_decisions(
                 if key not in seen_weakness:
                     seen_weakness.add(key)
                     weakness_sigs.append(s)
+=======
+        concept = CONCEPTS_BY_ID.get(rule.concept_id)
+        if not concept:
+            continue
+
+        presence_sigs = presence_by_concept.get(rule.concept_id, [])
+        absence_sigs = absence_by_concept.get(rule.concept_id, [])
+        weakness_sigs = weakness_by_concept.get(rule.concept_id, [])
+>>>>>>> origin/main
 
         has_presence = bool(presence_sigs)
         has_absence = bool(absence_sigs)
         has_weakness = bool(weakness_sigs)
 
+<<<<<<< HEAD
         # ─────────────────────────────────────────────────────────────────────
         # Evidence Source Separation (Static Code vs Runtime Telemetry)
         # ─────────────────────────────────────────────────────────────────────
@@ -137,6 +179,9 @@ def build_decisions(
 
         # Status priority: MISCONFIGURED > REQUIRES_EXTERNAL_EVIDENCE > MISSING > IMPLEMENTED > UNKNOWN
         rec = rule.recommendation
+=======
+        # Status priority: MISCONFIGURED > MISSING > IMPLEMENTED > UNKNOWN
+>>>>>>> origin/main
         if has_weakness and has_presence:
             status = DecisionStatus.MISCONFIGURED
             confidence = 0.8
@@ -145,6 +190,7 @@ def build_decisions(
             status = DecisionStatus.MISCONFIGURED
             confidence = 0.7
             misconfig_str = "; ".join(s.evidence for s in weakness_sigs[:3])
+<<<<<<< HEAD
         elif needs_runtime and not has_runtime_telemetry and has_presence:
             # Concept requires live runtime telemetry (P99 latency, connection pool saturation, partition balance).
             # Static code existence alone cannot confirm live operational compliance -> Never emit false PASS (IMPLEMENTED)!
@@ -168,6 +214,11 @@ def build_decisions(
             rec = "Provide external runtime APM telemetry (P95/P99 latency profiles, connection pool saturation telemetry, or partition load distribution) to confirm live behavior under load."
         elif has_presence and has_absence:
             # Mixed: presence dominates in some files, absence in others
+=======
+        elif has_presence and has_absence:
+            # Mixed: presence dominates in some files, absence in others
+            # If we have presence, treat as IMPLEMENTED
+>>>>>>> origin/main
             status = DecisionStatus.IMPLEMENTED
             confidence = 0.75
             misconfig_str = ""
@@ -201,6 +252,7 @@ def build_decisions(
                 snippet=sig.evidence[:200],
                 note="misconfiguration",
             ))
+<<<<<<< HEAD
         for sig in absence_sigs[:3]:
             line = sig.line_range[0] if sig.line_range else 1
             evidence_list.append(Evidence(
@@ -218,6 +270,13 @@ def build_decisions(
             pass
         else:
             gaps = []
+=======
+
+        # Build gaps list (what's missing)
+        gaps = []
+        if status in (DecisionStatus.MISSING, DecisionStatus.UNKNOWN):
+            gaps = rule.requires_any + rule.requires_all
+>>>>>>> origin/main
 
         decision = Decision(
             concept_id=concept.id,
@@ -228,9 +287,13 @@ def build_decisions(
             evidence=evidence_list,
             misconfiguration=misconfig_str if misconfig_str else None,
             gaps=gaps,
+<<<<<<< HEAD
             recommendation=rec,
             required_evidence_sources=required_sources,
             observed_evidence_sources=tuple(sorted(observed_sources, key=lambda x: x.value)),
+=======
+            recommendation=rule.recommendation,
+>>>>>>> origin/main
         )
         decisions.append(decision)
 

@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
-from sdat.models import DecisionStatus, EvidenceKind, EvidenceSourceType, Priority
+from sdat.models import DecisionStatus, EvidenceKind, Priority
 
 
 class DomainTier(int, Enum):
@@ -48,28 +48,10 @@ class ConceptRelationType(str, Enum):
 
 class ConceptStatus(str, Enum):
     """Maturity and implementation lifecycle status of a concept."""
-    ACTIVE = "active"                                 # Fully operational and evaluated by active rules
-    IMPLEMENTED = "implemented"                       # Fully operational with active executable rules and dispatch
-    PARTIAL = "partial"                               # Partial implementation (evidence or partial rules exist)
-    SPEC_ONLY = "spec_only"                           # Architectural contract defined, implementation reserved
-    SPECIFICATION_ONLY = "specification_only"         # Specification defined, executable evaluation reserved
-    DRAFT = "draft"                                   # Concept drafted, rules under development
-    DEPRECATED = "deprecated"                         # Replaced or sunset
-
-    @property
-    def is_operational(self) -> bool:
-        """True if the concept is expected to have active executable evaluation rules."""
-        return self in (ConceptStatus.ACTIVE, ConceptStatus.IMPLEMENTED)
-
-    @property
-    def is_partial(self) -> bool:
-        """True if the concept is partially implemented."""
-        return self == ConceptStatus.PARTIAL
-
-    @property
-    def is_spec_only(self) -> bool:
-        """True if the concept is specification-only."""
-        return self in (ConceptStatus.SPEC_ONLY, ConceptStatus.SPECIFICATION_ONLY)
+    ACTIVE = "active"                 # Fully operational and evaluated by active rules
+    DRAFT = "draft"                   # Concept drafted, rules under development
+    DEPRECATED = "deprecated"         # Replaced or sunset
+    SPEC_ONLY = "spec_only"           # Architectural contract defined, implementation reserved
 
 
 class EvidenceRequirementScope(str, Enum):
@@ -137,7 +119,6 @@ class EvidenceRequirement:
     min_occurrences: int = 1
     scope: EvidenceRequirementScope = EvidenceRequirementScope.REPOSITORY_WIDE
     allow_runtime: bool = False
-    source_type: EvidenceSourceType = EvidenceSourceType.STATIC_CODE
 
 
 @dataclass(frozen=True)
@@ -188,7 +169,6 @@ class Concept:
     relationships: dict[ConceptRelationType, tuple[str, ...]] = field(default_factory=dict)
     question: str = ""
     tags: tuple[str, ...] = field(default_factory=tuple)
-    required_evidence_sources: tuple[EvidenceSourceType, ...] = field(default_factory=lambda: (EvidenceSourceType.STATIC_CODE,))
 
     @property
     def id(self) -> str:
@@ -199,19 +179,6 @@ class Concept:
     def is_universal(self) -> bool:
         """True if concept is part of universal core system design."""
         return self.domain == "core" or self.concept_id.startswith("core.")
-
-    @property
-    def requires_runtime_telemetry(self) -> bool:
-        """True if this concept strictly requires external runtime telemetry."""
-        return EvidenceSourceType.RUNTIME_TELEMETRY in self.required_evidence_sources
-
-    @property
-    def requires_external_evidence(self) -> bool:
-        """True if this concept requires telemetry or external proof beyond static code."""
-        return any(
-            st in self.required_evidence_sources
-            for st in (EvidenceSourceType.RUNTIME_TELEMETRY, EvidenceSourceType.DECLARED_ARCHITECTURE)
-        )
 
 
 @dataclass

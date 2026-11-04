@@ -1,6 +1,9 @@
 ---
 id: foundation.caching
+<<<<<<< HEAD
 canonical_id: foundation.caching
+=======
+>>>>>>> origin/main
 category: foundation
 owning_agent: F-01
 maturity: stable

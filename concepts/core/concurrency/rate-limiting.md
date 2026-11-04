@@ -1,6 +1,9 @@
 ---
 id: foundation.rate-limiting
+<<<<<<< HEAD
 canonical_id: foundation.rate-limiting
+=======
+>>>>>>> origin/main
 category: foundation
 owning_agent: F-13
 maturity: stable

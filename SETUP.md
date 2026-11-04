@@ -30,6 +30,7 @@ This guide walks you through installing, configuring, and running SDAT.
 
 ---
 
+<<<<<<< HEAD
 ## 2. Installation & Setup
 
 ### Case 1: GitHub Submodule / Source Checkout Workflow
@@ -107,6 +108,28 @@ On first run in an interactive terminal, SDAT presents a 7-screen onboarding wiz
 For automated scripts, pipelines, and CI jobs, pass `--non-interactive`:
 ```bash
 sdat audit . --no-ai --non-interactive
+=======
+## 2. Installation
+
+### Option A — Git Submodule (Recommended)
+
+```bash
+# In the root of your target repository:
+git submodule add https://github.com/<your-username>/system-design-tool.git .system-design-tool
+git submodule update --init --recursive
+```
+
+Verify:
+```bash
+ls .system-design-tool/
+# Expected: README.md, PRD.md, TRD.md, concepts/, scanners/, classifier/, research/, swarm/, renderer/
+```
+
+### Option B — pip install (Phase 11)
+
+```bash
+pip install sdat
+>>>>>>> origin/main
 ```
 
 ---
@@ -165,6 +188,7 @@ SDAT provides an interactive setup wizard that configures the AI Gateway:
 sdat ai setup
 ```
 
+<<<<<<< HEAD
 ```mermaid
 flowchart TD
     START["Run: sdat ai setup"] --> CHOICE{"Select Provider Mode"}
@@ -191,6 +215,8 @@ flowchart TD
     SAVE_NO_AI --> READY
 ```
 
+=======
+>>>>>>> origin/main
 On first run, you will be prompted:
 ```text
 Choose how SDAT should use AI:
@@ -412,6 +438,7 @@ make audit TARGET=../ RESEARCH_ENABLED=false
 
 ## 7. Reading the Reports (Archify Presentation Foundation)
 
+<<<<<<< HEAD
 All reports are generated under `docs/audit/` using the **[Archify](https://github.com/tt-a1i/archify)** presentation format and **[Mermaid.io](https://mermaid.live)** dynamic visualizations:
 
 ```mermaid
@@ -437,6 +464,9 @@ flowchart LR
     R3 -.-> MMD_T
     R4 -.-> MMD_S
 ```
+=======
+All reports are generated under `docs/audit/` using the **Archify** presentation format:
+>>>>>>> origin/main
 
 ```
 docs/audit/
@@ -444,10 +474,14 @@ docs/audit/
 ├── 01-swarm-report.md         # Foundation & domain agent dispatch, coverage map
 ├── 02-inventory.md            # Implemented concepts with verified code citations
 ├── 03-gaps.md                 # Missing concepts, priority-ranked with recommendations
+<<<<<<< HEAD
 ├── 04-misconfigurations.md    # Fragile or broken implementations with remediation guidance
 └── architecture/
     ├── system-topology.mmd     # Archify Mermaid topology graph
     └── index.html              # Self-contained Archify interactive viewer
+=======
+└── 04-misconfigurations.md    # Fragile or broken implementations with remediation guidance
+>>>>>>> origin/main
 ```
 
 ### Deterministic Baseline (Without AI)

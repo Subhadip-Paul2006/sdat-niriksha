@@ -15,6 +15,7 @@ class SignalKind(str, Enum):
     CONFIG = "config"
 
 
+<<<<<<< HEAD
 class EvidenceSourceType(str, Enum):
     """Canonical classification of required or observed evidence sources."""
     STATIC_CODE = "static_code"                       # Source AST, symbols, calls, imports, control flow
@@ -23,17 +24,22 @@ class EvidenceSourceType(str, Enum):
     RUNTIME_TELEMETRY = "runtime_telemetry"           # External live metrics, APM, P99 latencies, pool load
 
 
+=======
+>>>>>>> origin/main
 class DecisionStatus(str, Enum):
     IMPLEMENTED = "implemented"
     MISSING = "missing"
     MISCONFIGURED = "misconfigured"
     UNKNOWN = "unknown"
+<<<<<<< HEAD
     REQUIRES_EXTERNAL_EVIDENCE = "requires_external_evidence"
     INSUFFICIENT_EVIDENCE = "insufficient_evidence"
 
     @property
     def is_external_evidence_needed(self) -> bool:
         return self in (DecisionStatus.REQUIRES_EXTERNAL_EVIDENCE, DecisionStatus.INSUFFICIENT_EVIDENCE)
+=======
+>>>>>>> origin/main
 
 
 class Priority(str, Enum):
@@ -78,12 +84,15 @@ class Decision:
     misconfiguration: str | None = None
     gaps: list[str] = field(default_factory=list)
     recommendation: str | None = None
+<<<<<<< HEAD
     required_evidence_sources: tuple[EvidenceSourceType, ...] = field(default_factory=lambda: (EvidenceSourceType.STATIC_CODE,))
     observed_evidence_sources: tuple[EvidenceSourceType, ...] = field(default_factory=tuple)
 
     @property
     def requires_external_evidence(self) -> bool:
         return self.status in (DecisionStatus.REQUIRES_EXTERNAL_EVIDENCE, DecisionStatus.INSUFFICIENT_EVIDENCE)
+=======
+>>>>>>> origin/main
 
 
 @dataclass(frozen=True)
@@ -145,11 +154,14 @@ class EvidenceKind(str, Enum):
     # Explicit Absence
     ABSENT_PATTERN = "absent_pattern"     # Explicitly verified absence of required safeguard
 
+<<<<<<< HEAD
     # Runtime & External Telemetry
     RUNTIME_TELEMETRY = "runtime_telemetry"           # External live metric observation (APM, Prometheus)
     METRIC_OBSERVATION = "metric_observation"         # Specific metric value (e.g. latency percentile, pool utilization)
     LOAD_TEST_RESULT = "load_test_result"             # Benchmark or stress test outcome
 
+=======
+>>>>>>> origin/main
     # Backward Compatibility
     LEGACY_SIGNAL = "legacy_signal"       # Bridge representation for legacy Signal instances
 

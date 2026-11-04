@@ -1,6 +1,9 @@
 ---
 id: foundation.latency-bandwidth
+<<<<<<< HEAD
 canonical_id: frontend.perceived-latency
+=======
+>>>>>>> origin/main
 category: foundation
 owning_agent: F-18
 maturity: stable

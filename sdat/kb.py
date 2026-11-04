@@ -12,12 +12,16 @@ from typing import Any
 
 import yaml
 
+<<<<<<< HEAD
 from sdat.resources import get_concepts_dir
 
 try:
     CONCEPTS_DIR = get_concepts_dir()
 except Exception:
     CONCEPTS_DIR = Path(__file__).parent.parent / "concepts"
+=======
+CONCEPTS_DIR = Path(__file__).parent.parent / "concepts"
+>>>>>>> origin/main
 INDEX_PATH = CONCEPTS_DIR / "INDEX.yaml"
 
 

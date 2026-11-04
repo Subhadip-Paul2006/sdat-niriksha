@@ -1,6 +1,10 @@
 [build-system]
 requires = ["setuptools>=68", "wheel"]
+<<<<<<< HEAD
 build-backend = "setuptools.build_meta"
+=======
+build-backend = "setuptools.backends.legacy:build"
+>>>>>>> origin/main
 
 [project]
 name = "sdat"
@@ -19,6 +23,7 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+<<<<<<< HEAD
     "Programming Language :: Python :: 3.13",
 ]
 
@@ -29,6 +34,10 @@ Documentation = "https://github.com/Subhadip-Paul2006/DEV-Week3#readme"
 Issues = "https://github.com/Subhadip-Paul2006/DEV-Week3/issues"
 Changelog = "https://github.com/Subhadip-Paul2006/DEV-Week3/blob/main/CHANGELOG.md"
 
+=======
+]
+
+>>>>>>> origin/main
 dependencies = [
     "pyyaml>=6.0",
     "jinja2>=3.1",
@@ -44,15 +53,19 @@ dev = [
 
 [project.scripts]
 sdat = "sdat.cli:main"
+<<<<<<< HEAD
 niriksha = "sdat.cli:main"
 
 [tool.setuptools]
 include-package-data = true
+=======
+>>>>>>> origin/main
 
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["sdat*"]
 
+<<<<<<< HEAD
 [tool.setuptools.package-data]
 "sdat.renderer" = ["templates/*.j2"]
 "sdat.resources" = [
@@ -62,6 +75,8 @@ include = ["sdat*"]
     "concepts/VERSION",
 ]
 
+=======
+>>>>>>> origin/main
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]

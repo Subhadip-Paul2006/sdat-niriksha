@@ -18,7 +18,10 @@ from sdat.knowledge.models import (
     KnowledgePack,
     Language,
     Rule,
+<<<<<<< HEAD
     RuleApplicability,
+=======
+>>>>>>> origin/main
 )
 from sdat.models import EvidenceFact, EvidenceKind
 
@@ -68,12 +71,18 @@ class KnowledgeRegistry:
     def register_rule(self, rule: Rule) -> None:
         """Register an evaluation rule. Validates concept reference."""
         if rule.concept_id not in self._concepts:
+<<<<<<< HEAD
             from sdat.concepts import resolve_concept_id
             resolved = resolve_concept_id(rule.concept_id)
             if resolved not in self._concepts:
                 raise KnowledgeValidationError(
                     f"Rule '{rule.rule_id}' references unknown concept_id: '{rule.concept_id}'"
                 )
+=======
+            raise KnowledgeValidationError(
+                f"Rule '{rule.rule_id}' references unknown concept_id: '{rule.concept_id}'"
+            )
+>>>>>>> origin/main
         self._rules[rule.rule_id] = rule
 
     def register_knowledge_pack(self, kp: KnowledgePack) -> None:
@@ -94,11 +103,15 @@ class KnowledgeRegistry:
         return self._domains.get(domain_id)
 
     def get_concept(self, concept_id: str) -> Concept | None:
+<<<<<<< HEAD
         if concept_id in self._concepts:
             return self._concepts[concept_id]
         from sdat.concepts import resolve_concept_id
         resolved = resolve_concept_id(concept_id)
         return self._concepts.get(resolved)
+=======
+        return self._concepts.get(concept_id)
+>>>>>>> origin/main
 
     def get_rule(self, rule_id: str) -> Rule | None:
         return self._rules.get(rule_id)
@@ -177,6 +190,7 @@ class KnowledgeRegistry:
                             f"references unregistered target '{target_id}'"
                         )
 
+<<<<<<< HEAD
         # 5. Executable Rule, Valid ID Mapping & Active Dispatch Path Verification
         from sdat.concepts import get_concept_aliases, resolve_concept_id
 
@@ -477,6 +491,10 @@ class KnowledgeRegistry:
 
         return results
 
+=======
+        return warnings
+
+>>>>>>> origin/main
     # ─────────────────────────────────────────────────────────────────────────
     # Domain Composition & Negative Verification Helpers
     # ─────────────────────────────────────────────────────────────────────────
@@ -646,7 +664,11 @@ def build_canonical_registry() -> KnowledgeRegistry:
         ),
         Domain(
             id="machine_learning",
+<<<<<<< HEAD
             name="Machine Learning Systems (Legacy)",
+=======
+            name="Machine Learning Systems",
+>>>>>>> origin/main
             description="ML pipelines, model registries, feature stores, and inference serving.",
             tier=DomainTier.SPECIALIZED,
             dependencies=("core",),
@@ -654,6 +676,7 @@ def build_canonical_registry() -> KnowledgeRegistry:
             status=ConceptStatus.SPEC_ONLY,
         ),
         Domain(
+<<<<<<< HEAD
             id="ml",
             name="Machine Learning Systems",
             description="ML pipelines, numerical stability, optimization, and serialization safety.",
@@ -670,6 +693,15 @@ def build_canonical_registry() -> KnowledgeRegistry:
             dependencies=("core", "ml"),
             scoring_dimensions=("transformer_tensor_soundness", "tokenization_and_sequence_contract"),
             status=ConceptStatus.ACTIVE,
+=======
+            id="nlp",
+            name="Natural Language Processing",
+            description="Tokenization pipelines, text representations, and linguistic model serving.",
+            tier=DomainTier.SPECIALIZED,
+            dependencies=("core", "machine_learning"),
+            scoring_dimensions=("input_processing", "tokenization", "inference"),
+            status=ConceptStatus.SPEC_ONLY,
+>>>>>>> origin/main
         ),
         Domain(
             id="cross_domain",
@@ -1080,7 +1112,11 @@ def build_canonical_registry() -> KnowledgeRegistry:
         registry.register_concept(c)
 
     # ─────────────────────────────────────────────────────────────────────────
+<<<<<<< HEAD
     # 8. Register Machine Learning & NLP Concepts (Stage-1 Active)
+=======
+    # 8. Register Machine Learning & NLP Concepts (Spec Only)
+>>>>>>> origin/main
     # ─────────────────────────────────────────────────────────────────────────
     ml_concepts = [
         Concept(
@@ -1104,6 +1140,7 @@ def build_canonical_registry() -> KnowledgeRegistry:
             tags=("model-registry", "mlflow", "wandb", "weights"),
         ),
         Concept(
+<<<<<<< HEAD
             concept_id="ml.mathematical-correctness",
             domain="ml",
             name="Mathematical & Numerical Correctness in ML",
@@ -1187,6 +1224,19 @@ def build_canonical_registry() -> KnowledgeRegistry:
             required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONFIG_KEY),
             tags=("sequence", "truncation", "max_length", "context"),
         ),
+=======
+            concept_id="nlp.tokenization-pipeline",
+            domain="nlp",
+            name="NLP Tokenization & Input Normalization",
+            description="Deterministic vocabulary mapping, truncation, padding, and text cleaning pipelines.",
+            category="nlp",
+            status=ConceptStatus.SPEC_ONLY,
+            related_core_concepts=("core.performance",),
+            relationships={ConceptRelationType.DEPENDS_ON: ("ml.pipeline",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.IMPORT),
+            tags=("nlp", "tokenization", "huggingface", "tiktoken"),
+        ),
+>>>>>>> origin/main
     ]
     for c in ml_concepts:
         registry.register_concept(c)
@@ -1210,7 +1260,10 @@ def build_canonical_registry() -> KnowledgeRegistry:
             name="Immutable Audit Logging",
             description="Tamper-evident, structured audit trails for sensitive state mutations.",
             category="cross_domain",
+<<<<<<< HEAD
             status=ConceptStatus.SPEC_ONLY,
+=======
+>>>>>>> origin/main
             related_core_concepts=("core.observability", "core.security"),
             relationships={ConceptRelationType.SPECIALIZES: ("core.observability",)},
             required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONFIG_KEY),
@@ -1262,6 +1315,7 @@ def build_canonical_registry() -> KnowledgeRegistry:
     )
     registry.register_knowledge_pack(frontend_kp)
 
+<<<<<<< HEAD
     # ─────────────────────────────────────────────────────────────────────────
     # 11. Register Backend Concepts & KnowledgePack
     # ─────────────────────────────────────────────────────────────────────────
@@ -1969,3 +2023,6 @@ def build_canonical_registry() -> KnowledgeRegistry:
     return registry
 
 
+=======
+    return registry
+>>>>>>> origin/main

@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, List, Optional, Set
 
+<<<<<<< HEAD
 from sdat.ai.enrichment import enrich_findings, render_remediation_markdown
 from sdat.ai.gateway import AIEnrichmentResult
 from sdat.ai.research import ResearchAgent
@@ -38,12 +39,22 @@ from sdat.events import (
 from sdat.evidence.aggregator import EvidenceAggregator
 from sdat.knowledge import build_canonical_registry
 from sdat.models import Decision, DecisionStatus, EvidenceFact, SignalBridge
+=======
+from sdat.cache.store import ContentCache
+from sdat.evidence.aggregator import EvidenceAggregator
+from sdat.frontend.agent import FrontendAgent
+from sdat.models import Decision, DecisionStatus, EvidenceFact, Signal, SignalBridge
+>>>>>>> origin/main
 from sdat.renderer.renderer import (
     render_gaps,
     render_inventory,
     render_misconfigurations,
 )
 from sdat.scanners.registry import REGISTRY
+<<<<<<< HEAD
+=======
+from sdat.swarm.agents.foundation import FoundationAgent
+>>>>>>> origin/main
 from sdat.swarm.orchestrator import SwarmOrchestrator
 from sdat.telemetry.tracker import AuditTelemetry
 
@@ -66,12 +77,18 @@ class AuditResult:
     inventory_path: Optional[str] = None
     gaps_path: Optional[str] = None
     misconfigurations_path: Optional[str] = None
+<<<<<<< HEAD
     remediation_path: Optional[str] = None
     telemetry_path: Optional[str] = None
     telemetry: Optional[AuditTelemetry] = None
     ai_enrichment: Optional[AIEnrichmentResult] = None
     warnings: List[str] = field(default_factory=list)
     agent_summary: Optional[Any] = None
+=======
+    telemetry_path: Optional[str] = None
+    telemetry: Optional[AuditTelemetry] = None
+    warnings: List[str] = field(default_factory=list)
+>>>>>>> origin/main
 
     @property
     def total_decisions(self) -> int:
@@ -89,6 +106,7 @@ class AuditResult:
     def misconfigured_count(self) -> int:
         return sum(1 for d in self.decisions if d.status == DecisionStatus.MISCONFIGURED)
 
+<<<<<<< HEAD
     @property
     def requires_external_evidence_count(self) -> int:
         return sum(
@@ -100,6 +118,8 @@ class AuditResult:
     def insufficient_evidence_count(self) -> int:
         return self.requires_external_evidence_count
 
+=======
+>>>>>>> origin/main
 
 FORBIDDEN_SECRET_NAMES = {
     ".env", ".env.local", ".env.production", ".env.staging", ".env.test",
@@ -144,18 +164,26 @@ def discover_files(
 
 def run_audit_pipeline(
     target_root: str | Path,
+<<<<<<< HEAD
     output_dir: str | Path = "docs/audit",
     project_type: str | None = None,
+=======
+    output_dir: str | Path,
+    project_type: str = "backend",
+>>>>>>> origin/main
     max_workers: int = 4,
     enable_cache: bool = True,
     cache_dir: Optional[str | Path] = None,
     agent_timeout_seconds: float = 30.0,
+<<<<<<< HEAD
     enable_ai: bool = True,
     ai_model: Optional[str] = None,
     gemma_model: Optional[str] = None,
     config: SDATConfig | None = None,
     event_callback: Optional[AuditEventCallback] = None,
     isolate_runs: bool = False,
+=======
+>>>>>>> origin/main
 ) -> AuditResult:
     """Run a complete production-grade SDAT audit and write reports to *output_dir*.
 
@@ -167,16 +195,20 @@ def run_audit_pipeline(
         enable_cache: Whether to use content-hashed caching for scans and tasks.
         cache_dir: Optional directory for persistent disk caching.
         agent_timeout_seconds: Timeout limit per agent before cancellation.
+<<<<<<< HEAD
         enable_ai: Whether to run AI reasoning and remediation enrichment.
         ai_model: Optional model identifier override (e.g. qwen/qwen3-coder:free).
         gemma_model: Backward-compatible alias for ai_model.
         config: Optional loaded SDATConfig.
         event_callback: Optional callback for real-time progress events.
         isolate_runs: If True, writes reports into output_dir/<run_id>.
+=======
+>>>>>>> origin/main
 
     Returns:
         AuditResult with decisions, paths, and structured telemetry.
     """
+<<<<<<< HEAD
     config = config or load_config()
     project_type = project_type or config.project_type
     target_root = _resolve_target(target_root)
@@ -194,11 +226,21 @@ def run_audit_pipeline(
 
     telemetry = AuditTelemetry(run_id=run_id)
     cache = ContentCache(cache_dir=cache_dir or (actual_output_dir / ".sdat_cache"), telemetry=telemetry) if enable_cache else None
+=======
+    target_root = _resolve_target(target_root)
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    run_id = f"audit_{int(time.time())}"
+    telemetry = AuditTelemetry(run_id=run_id)
+    cache = ContentCache(cache_dir=cache_dir or (output_dir / ".sdat_cache"), telemetry=telemetry) if enable_cache else None
+>>>>>>> origin/main
 
     # ─────────────────────────────────────────────────────────────────────────
     # Phase 1: Multi-Language Scanning with Registry & Caching
     # ─────────────────────────────────────────────────────────────────────────
     all_facts: list[EvidenceFact] = []
+<<<<<<< HEAD
 
     active_scanner_langs = [
         lang_name for lang_name, conf in REGISTRY.items()
@@ -218,6 +260,12 @@ def run_audit_pipeline(
 
     for lang_name, conf in REGISTRY.items():
         if lang_name not in config.scanners or not conf.get("enabled", False):
+=======
+    all_signals: list[Signal] = []
+
+    for lang_name, conf in REGISTRY.items():
+        if not conf.get("enabled", False):
+>>>>>>> origin/main
             continue
         scanner_cls = conf.get("scanner_class")
         if not scanner_cls:
@@ -231,12 +279,17 @@ def run_audit_pipeline(
         default_excludes = {
             "venv", ".venv", "__pycache__", "node_modules", ".git", "dist",
             "build", ".sdat_cache", ".sdat-cache", ".ruff_cache", ".pytest_cache",
+<<<<<<< HEAD
             ".gemini", ".kilo", *config.exclude_paths,
+=======
+            ".gemini", ".kilo",
+>>>>>>> origin/main
         }
         try:
             discovered = scanner.discover_files(target_root, exclude_dirs=default_excludes)
         except TypeError:
             discovered = scanner.discover_files(target_root)
+<<<<<<< HEAD
         discovered = discovered[:config.max_files_per_scan]
         size_limit = config.file_size_limit_mb * 1024 * 1024
         accepted_files: list[Path] = []
@@ -259,6 +312,11 @@ def run_audit_pipeline(
         facts_before = len(all_facts)
         scan_start = time.perf_counter()
 
+=======
+        if not discovered:
+            continue
+
+>>>>>>> origin/main
         for file_path in discovered:
             if is_secret_file(file_path):
                 continue
@@ -272,6 +330,10 @@ def run_audit_pipeline(
                     try:
                         fact = EvidenceFact.from_dict(fd)
                         all_facts.append(fact)
+<<<<<<< HEAD
+=======
+                        all_signals.append(SignalBridge.to_legacy_signal(fact))
+>>>>>>> origin/main
                     except Exception:
                         pass
                 continue
@@ -281,6 +343,11 @@ def run_audit_pipeline(
                 try:
                     facts = scanner.scan_file_evidence(file_path)
                     all_facts.extend(facts)
+<<<<<<< HEAD
+=======
+                    for f in facts:
+                        all_signals.append(SignalBridge.to_legacy_signal(f))
+>>>>>>> origin/main
 
                     if cache and file_hash:
                         cache.put(cache_key, [f.to_dict() for f in facts])
@@ -288,6 +355,7 @@ def run_audit_pipeline(
                     telemetry.record_agent_failure(f"scanner_{scanner.language_id}", str(exc))
                     continue
 
+<<<<<<< HEAD
         if event_callback:
             try:
                 scanner_facts = len(all_facts) - facts_before
@@ -302,6 +370,8 @@ def run_audit_pipeline(
             except Exception:
                 pass
 
+=======
+>>>>>>> origin/main
     # ─────────────────────────────────────────────────────────────────────────
     # Phase 2: Evidence Aggregation
     # ─────────────────────────────────────────────────────────────────────────
@@ -314,6 +384,7 @@ def run_audit_pipeline(
             correlated=len(correlated_facts),
             bundles=len(bundles),
         )
+<<<<<<< HEAD
         if event_callback:
             try:
                 event_callback(
@@ -325,16 +396,22 @@ def run_audit_pipeline(
                 )
             except Exception:
                 pass
+=======
+>>>>>>> origin/main
 
     # ─────────────────────────────────────────────────────────────────────────
     # Phase 3: Agent Swarm Dispatch
     # ─────────────────────────────────────────────────────────────────────────
+<<<<<<< HEAD
     knowledge_registry = build_canonical_registry()
     registry_warnings = knowledge_registry.validate_integrity()
+=======
+>>>>>>> origin/main
     project_context: dict[str, Any] = {
         "target_root": str(target_root),
         "run_id": run_id,
         "project_type": project_type,
+<<<<<<< HEAD
         "evidence_facts": correlated_facts,
         "signals": [SignalBridge.to_legacy_signal(fact) for fact in correlated_facts],
         "bundles": bundles,
@@ -349,6 +426,17 @@ def run_audit_pipeline(
     )
     if telemetry:
         telemetry.agent_statuses = registry_summary.to_dict()
+=======
+        "evidence_facts": all_facts,
+        "signals": all_signals,
+        "bundles": bundles,
+    }
+
+    swarm_agents = [
+        FoundationAgent(agent_id="F-01", agent_name="foundation_agent"),
+        FrontendAgent(agent_id="D-21"),
+    ]
+>>>>>>> origin/main
 
     orchestrator = SwarmOrchestrator(
         max_workers=max_workers,
@@ -357,12 +445,16 @@ def run_audit_pipeline(
         backoff_base_seconds=0.25,
         cache=cache,
         telemetry=telemetry,
+<<<<<<< HEAD
         event_callback=event_callback,
+=======
+>>>>>>> origin/main
     )
 
     merged_output = orchestrator.run_swarm(swarm_agents, project_context)
     decisions = merged_output.decisions
     warnings = merged_output.warnings
+<<<<<<< HEAD
     warnings.extend(f"Knowledge registry validation: {warning}" for warning in registry_warnings)
     for pending_agent in registry_summary.pending_agents:
         warnings.append(
@@ -469,6 +561,18 @@ def run_audit_pipeline(
                 ai_banner = f"> **AI Architectural Summary** ({model_label} - {mode_str}): {ai_enrichment.executive_summary}\n\n"
                 inventory_md = f"{ai_banner}{inventory_md}"
 
+=======
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # Phase 4: Render Reports & Telemetry
+    # ─────────────────────────────────────────────────────────────────────────
+    with telemetry.time_operation("report_generation"):
+        timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        inventory_md = render_inventory(decisions, str(target_root))
+        gaps_md = render_gaps(decisions, str(target_root))
+        misconfig_md = render_misconfigurations(decisions, str(target_root))
+
+>>>>>>> origin/main
         try:
             telemetry.finalize()
             telemetry_md = telemetry.render_markdown_summary()
@@ -478,6 +582,7 @@ def run_audit_pipeline(
 
         inventory_with_telemetry = f"{inventory_md}\n\n---\n\n{telemetry_md}\n"
 
+<<<<<<< HEAD
         inv_path = actual_output_dir / "01-inventory.md"
         gaps_path = actual_output_dir / "02-gaps.md"
         misconfig_path = actual_output_dir / "03-misconfigurations.md"
@@ -503,6 +608,16 @@ def run_audit_pipeline(
                 event_callback(ReportRenderEvent(report_name="03-misconfigurations.md", file_path=str(misconfig_path)))
             except Exception:
                 pass
+=======
+        inv_path = output_dir / "01-inventory.md"
+        gaps_path = output_dir / "02-gaps.md"
+        misconfig_path = output_dir / "03-misconfigurations.md"
+        telemetry_json_path = output_dir / "telemetry.json"
+
+        inv_path.write_text(inventory_with_telemetry, encoding="utf-8")
+        gaps_path.write_text(gaps_md, encoding="utf-8")
+        misconfig_path.write_text(misconfig_md, encoding="utf-8")
+>>>>>>> origin/main
 
         # Telemetry write is resilient and non-blocking
         saved_telemetry_path: str | None = None
@@ -512,6 +627,7 @@ def run_audit_pipeline(
                 encoding="utf-8",
             )
             saved_telemetry_path = str(telemetry_json_path)
+<<<<<<< HEAD
             if event_callback:
                 try:
                     event_callback(ReportRenderEvent(report_name="telemetry.json", file_path=saved_telemetry_path))
@@ -521,12 +637,19 @@ def run_audit_pipeline(
             warnings.append(f"Telemetry file persistence error: {exc}")
 
     audit_res = AuditResult(
+=======
+        except Exception as exc:
+            warnings.append(f"Telemetry file persistence error: {exc}")
+
+    return AuditResult(
+>>>>>>> origin/main
         target_root=str(target_root),
         timestamp=timestamp,
         decisions=decisions,
         inventory_path=str(inv_path),
         gaps_path=str(gaps_path),
         misconfigurations_path=str(misconfig_path),
+<<<<<<< HEAD
         remediation_path=remediation_path_str,
         telemetry_path=saved_telemetry_path,
         telemetry=telemetry,
@@ -552,3 +675,9 @@ def run_audit_pipeline(
             pass
 
     return audit_res
+=======
+        telemetry_path=saved_telemetry_path,
+        telemetry=telemetry,
+        warnings=warnings,
+    )
+>>>>>>> origin/main

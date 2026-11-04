@@ -1,10 +1,15 @@
 # SDAT Configuration — checked in, no secrets
 # See SECURITY.md §6 for secret-handling rules.
 
+<<<<<<< HEAD
 project_type: backend
 
 scanners:
   enabled: [python, typescript, go, rust, c_cpp, php, java]
+=======
+scanners:
+  enabled: [python, typescript, go, php, java, ruby, react, vue, svelte, angular]
+>>>>>>> origin/main
   max_files_per_scan: 50000
   file_size_limit_mb: 5
   exclude_paths:
@@ -20,10 +25,16 @@ scanners:
     - venv
 
 auditor:
+<<<<<<< HEAD
   provider: none              # Select a supported provider with SDAT_AI_PROVIDER or this setting
   timeout_seconds: 30
   context_budget_tokens: 4000
   max_output_tokens: 2048
+=======
+  provider: claude-code       # or: cursor | antigravity | ollama | none
+  timeout_seconds: 600
+  context_budget_tokens: 10000
+>>>>>>> origin/main
   retry_on_malformed: true
   max_retries: 1
 
@@ -33,18 +44,27 @@ renderer:
   snippet_max_lines: 8
 
 agents:
+<<<<<<< HEAD
   max_concurrent_agents: 4
   timeout_seconds: 30
+=======
+>>>>>>> origin/main
   foundation:
     enabled: [F-01, F-02, F-03, F-04, F-05, F-06, F-07, F-08, F-09, F-10,
               F-11, F-12, F-13, F-14, F-15, F-16, F-17, F-18, F-19, F-20]
   domain:
+<<<<<<< HEAD
     enabled: [D-01, D-21, D-22, D-23]
   fallback_agent: F-99
 
 research:
   enabled: false              # model-generated context only; no live research provider is configured
 
+=======
+    enabled: []               # populated by classifier in Phase 2
+  fallback_agent: F-99
+
+>>>>>>> origin/main
 paths:
   exclude:
     - node_modules

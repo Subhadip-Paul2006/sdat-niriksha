@@ -1,5 +1,6 @@
 """SDAT Swarm Agents Package."""
 
+<<<<<<< HEAD
 from .database import (
     BackupRecoverySpecialistAgent,
     DataArchitectAgent,
@@ -29,3 +30,8 @@ __all__ = [
     "HealthCheckSpecialistAgent",
     "Web3SpecialistAgent",
 ]
+=======
+from .foundation import FoundationAgent
+
+__all__ = ["FoundationAgent"]
+>>>>>>> origin/main

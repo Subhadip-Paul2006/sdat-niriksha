@@ -13,8 +13,11 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import List
 
+<<<<<<< HEAD
 from sdat.models import EvidenceSourceType
 
+=======
+>>>>>>> origin/main
 
 class Priority(str, Enum):
     """Priority rank for a concept. Lower value = more important."""
@@ -42,7 +45,10 @@ class Category(str, Enum):
     NETWORKING = "Networking"
     COMPLIANCE = "Compliance & Governance"
     FRONTEND = "Frontend Architecture"
+<<<<<<< HEAD
     CONCURRENCY = "Concurrency & Synchronization"
+=======
+>>>>>>> origin/main
 
 
 @dataclass(frozen=True)
@@ -60,8 +66,11 @@ class Concept:
     related_core_concepts: tuple[str, ...] = field(default_factory=tuple)
     applicable_capabilities: tuple[str, ...] = field(default_factory=tuple)
     required_evidence_kinds: tuple[str, ...] = field(default_factory=tuple)
+<<<<<<< HEAD
     aliases: tuple[str, ...] = field(default_factory=tuple)
     required_evidence_sources: tuple[EvidenceSourceType, ...] = field(default_factory=lambda: (EvidenceSourceType.STATIC_CODE,))
+=======
+>>>>>>> origin/main
 
     @property
     def concept_id(self) -> str:
@@ -72,6 +81,7 @@ class Concept:
     def category_label(self) -> str:
         return self.category.value
 
+<<<<<<< HEAD
     @property
     def requires_runtime_telemetry(self) -> bool:
         """True if this concept strictly requires external runtime telemetry."""
@@ -85,6 +95,8 @@ class Concept:
             for st in (EvidenceSourceType.RUNTIME_TELEMETRY, EvidenceSourceType.DECLARED_ARCHITECTURE)
         )
 
+=======
+>>>>>>> origin/main
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -874,6 +886,7 @@ FRONTEND_WEB3 = Concept(
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
+<<<<<<< HEAD
 # General Systems Architecture, Networking, Distributed Systems & Infrastructure
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -1295,6 +1308,8 @@ BACKEND_TRANSACTION_BOUNDARIES = Concept(
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
+=======
+>>>>>>> origin/main
 # Complete taxonomy list — used by the rule engine
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -1386,6 +1401,7 @@ ALL_CONCEPTS: List[Concept] = [
     FRONTEND_NETWORK_API,
     FRONTEND_PERCEIVED_LATENCY,
     FRONTEND_WEB3,
+<<<<<<< HEAD
     # General Systems, Networking, Distributed & Infrastructure Expansion
     CORE_ALGO_COMPLEXITY,
     NET_LOAD_BALANCING_ALGORITHMS,
@@ -1583,3 +1599,8 @@ def get_required_evidence_sources(concept_id: str) -> tuple[EvidenceSourceType, 
 
     return (EvidenceSourceType.STATIC_CODE,)
 
+=======
+]
+
+CONCEPTS_BY_ID: dict[str, Concept] = {c.id: c for c in ALL_CONCEPTS}
+>>>>>>> origin/main

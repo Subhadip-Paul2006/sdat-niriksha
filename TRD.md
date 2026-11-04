@@ -10,6 +10,7 @@ This document defines HOW SDAT achieves the requirements specified in `PRD.md`. 
 
 ## 1. System Topology — Layered Architecture Pipeline
 
+<<<<<<< HEAD
 ```mermaid
 flowchart TD
     subgraph L0["L0.5 Discovery & Ecosystem"]
@@ -52,6 +53,57 @@ flowchart TD
         AI_GATEWAY -.-> DESIGN_DELTA["DesignDelta Improvement Plans"]
         AI_GATEWAY -.-> SUMMARIES["Executive Remediation Summaries"]
     end
+=======
+```text
+                       TARGET REPOSITORY
+                              │
+                              ▼
+                     Repository Discovery
+                              │
+                              ▼
+                Language / Ecosystem Profiling
+                              │
+                              ▼
+                   Project / Workload Profile (ProjectProfile)
+                              │
+                 ┌────────────┴────────────┐
+                 │                         │
+                 ▼                         ▼
+        Language / Structural       Domain Context
+             Scanners              / Knowledge Packs
+                 │                         │
+                 └────────────┬────────────┘
+                              ▼
+                         EvidenceFact
+                              │
+                              ▼
+                    Evidence Aggregator
+                              │
+                              ▼
+                       EvidenceBundle
+                              │
+                              ▼
+                  Deterministic Baseline
+                         Audit
+                              │
+                 ┌────────────┴────────────┐
+                 │                         │
+              NO AI                      AI ON
+                 │                         │
+                 │                         ▼
+                 │                Research / Context
+                 │                         │
+                 │                         ▼
+                 │                Domain / Chain-Specific
+                 │                    Analysis
+                 │                         │
+                 │                         ▼
+                 │                   DesignDelta
+                 │                         │
+                 └────────────┬────────────┘
+                              ▼
+                       Final Audit / Plan
+>>>>>>> origin/main
 ```
 
 **Logical pipeline layers:**
@@ -885,7 +937,11 @@ unified = merger.apply_priority_overrides(unified, priority_overrides)
 renderer.render_all(unified, classification, research, results)
 ```
 
+<<<<<<< HEAD
 ### 4.6 Layer 4 — Renderer & Archify Visualization Engine
+=======
+### 4.6 Layer 4 — Renderer (extended for research + swarm reports)
+>>>>>>> origin/main
 
 ```
 renderer/
@@ -894,8 +950,11 @@ renderer/
 ├── render_inventory.py
 ├── render_gaps.py
 ├── render_misconfigurations.py
+<<<<<<< HEAD
 ├── archify_bridge.py            # Archify JSON IR transformer & schema validator
 ├── mermaid_generator.py         # Dynamic Mermaid.io syntax synthesis
+=======
+>>>>>>> origin/main
 └── templates/
     ├── research_report.md.j2   # NEW
     ├── swarm_report.md.j2
@@ -912,6 +971,7 @@ docs/audit/
 ├── 01-swarm-report.md
 ├── 02-inventory.md
 ├── 03-gaps.md
+<<<<<<< HEAD
 ├── 04-misconfigurations.md
 └── architecture/
     ├── system-topology.mmd     # Archify-generated Mermaid topology
@@ -997,6 +1057,9 @@ flowchart TD
     ACCEPT_SINGLE --> CANONICAL
     ACCEPT_CONFIDENT --> CANONICAL
     MANUAL_FLAG --> CANONICAL
+=======
+└── 04-misconfigurations.md
+>>>>>>> origin/main
 ```
 
 ### 4.7 Frontend Auditing Architecture & KnowledgePack

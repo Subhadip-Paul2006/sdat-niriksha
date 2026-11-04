@@ -41,9 +41,12 @@ htmlcov/
 docs/audit/runs/
 docs/audit/diagrams/
 
+<<<<<<< HEAD
 # Graphify local knowledge graph (generated, rebuildable, repo-specific)
 graphify-out/
 
+=======
+>>>>>>> origin/main
 # Secrets — never commit
 .env
 .env.*
@@ -51,10 +54,13 @@ graphify-out/
 secrets.yaml
 secrets.yml
 
+<<<<<<< HEAD
 # AI Instructions and Agent contracts
 AI_INSTRUCTIONS.md
 AGENTS.md
 
+=======
+>>>>>>> origin/main
 # Editor / IDE
 .vscode/
 .idea/
@@ -67,4 +73,8 @@ Thumbs.db
 *.log
 
 # OS
+<<<<<<< HEAD
 .DS_Store
+=======
+.DS_Store
+>>>>>>> origin/main

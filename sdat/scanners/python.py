@@ -225,33 +225,63 @@ RES_DEAD_LETTER_PATTERNS: List[tuple] = [
 
 # Deployment: Containers
 DEPLOY_CONTAINERS_PATTERNS: List[tuple] = [
+<<<<<<< HEAD
     ("deployment.containers", SignalKind.PRESENCE, re.compile(r"\b(?:Dockerfile|docker\.from_env|testcontainers)\b"), "python"),
     ("deployment.containers", SignalKind.PRESENCE, re.compile(r"\bdocker-compose\b"), "python"),
     ("deployment.containers", SignalKind.PRESENCE, re.compile(r"\.dockerignore\b"), "python"),
+=======
+    ("deployment.containers", SignalKind.PRESENCE, re.compile(r"Dockerfile|FROM\s+\w+"), "python"),
+    ("deployment.containers", SignalKind.PRESENCE, re.compile(r"docker-compose|services:|version:"), "python"),
+    ("deployment.containers", SignalKind.PRESENCE, re.compile(r"\.dockerignore"), "python"),
+>>>>>>> origin/main
 ]
 
 # Deployment: Orchestration
 DEPLOY_ORCHESTRATION_PATTERNS: List[tuple] = [
+<<<<<<< HEAD
     ("deployment.orchestration", SignalKind.PRESENCE, re.compile(r"\b(?:kubectl|kubernetes|CoreV1Api)\b"), "python"),
     ("deployment.orchestration", SignalKind.PRESENCE, re.compile(r"\b(?:Chart\.yaml|helm)\b"), "python"),
     ("deployment.orchestration", SignalKind.PRESENCE, re.compile(r"\b(?:argo-workflows|argoproj)\b"), "python"),
     ("deployment.orchestration", SignalKind.PRESENCE, re.compile(r"\b(?:ecs_client|taskDefinition)\b"), "python"),
+=======
+    ("deployment.orchestration", SignalKind.PRESENCE, re.compile(r"kind:|apiVersion:|kubectl|kubernetes"), "python"),
+    ("deployment.orchestration", SignalKind.PRESENCE, re.compile(r"chart:|Chart\.yaml|helm|Helm"), "python"),
+    ("deployment.orchestration", SignalKind.PRESENCE, re.compile(r"argo|Argo|workflow"), "python"),
+    ("deployment.orchestration", SignalKind.PRESENCE, re.compile(r"ecs|ECS|taskDefinition"), "python"),
+>>>>>>> origin/main
 ]
 
 # Deployment: CI/CD
 DEPLOY_CI_CD_PATTERNS: List[tuple] = [
+<<<<<<< HEAD
     ("deployment.ci-cd", SignalKind.PRESENCE, re.compile(r"\bgithub/actions\b"), "python"),
     ("deployment.ci-cd", SignalKind.PRESENCE, re.compile(r"\bgitlab-ci\.yml\b"), "python"),
     ("deployment.ci-cd", SignalKind.PRESENCE, re.compile(r"\bJenkinsfile\b"), "python"),
     ("deployment.ci-cd", SignalKind.PRESENCE, re.compile(r"\bcircleci\b"), "python"),
     ("deployment.ci-cd", SignalKind.PRESENCE, re.compile(r"\bazure-pipelines\b"), "python"),
+=======
+    ("deployment.ci-cd", SignalKind.PRESENCE, re.compile(r"on:|jobs:|steps:|uses:|github/actions"), "python"),
+    ("deployment.ci-cd", SignalKind.PRESENCE, re.compile(r"stages:|image:|script:|gitlab-ci\.yml"), "python"),
+    ("deployment.ci-cd", SignalKind.PRESENCE, re.compile(r"pipeline|agent|stages|Jenkinsfile"), "python"),
+    ("deployment.ci-cd", SignalKind.PRESENCE, re.compile(r"version:|jobs:|steps:|circleci"), "python"),
+    ("deployment.ci-cd", SignalKind.PRESENCE, re.compile(r"trigger:|pool:|steps:|azure-pipelines"), "python"),
+    ("deployment.ci-cd", SignalKind.PRESENCE, re.compile(r"docker-compose|services:|build:"), "python"),
+>>>>>>> origin/main
 ]
 
 # Deployment: IaC
 DEPLOY_IAAC_PATTERNS: List[tuple] = [
+<<<<<<< HEAD
     ("deployment.iaac", SignalKind.PRESENCE, re.compile(r"\b(?:terraform|pulumi|terrascript)\b"), "python"),
     ("deployment.iaac", SignalKind.PRESENCE, re.compile(r"\bAWSTemplateFormatVersion\b"), "python"),
     ("deployment.iaac", SignalKind.PRESENCE, re.compile(r"\b(?:bicep|troposphere)\b"), "python"),
+=======
+    ("deployment.iaac", SignalKind.PRESENCE, re.compile(r"terraform|provider\s+\"|resource\s+\"|\.tf"), "python"),
+    ("deployment.iaac", SignalKind.PRESENCE, re.compile(r"AWS::|AWSTemplateFormatVersion|Resources:|Type:"), "python"),
+    ("deployment.iaac", SignalKind.PRESENCE, re.compile(r"pulumi|new\s+\w+\.\w+"), "python"),
+    ("deployment.iaac", SignalKind.PRESENCE, re.compile(r"schema|contentVersion|\$schema|type:"), "python"),
+    ("deployment.iaac", SignalKind.PRESENCE, re.compile(r"bicep|param\s+\w+|resource\s+\w+"), "python"),
+>>>>>>> origin/main
 ]
 
 # Deployment: Health Checks

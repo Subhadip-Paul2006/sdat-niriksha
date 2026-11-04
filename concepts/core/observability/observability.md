@@ -1,6 +1,9 @@
 ---
 id: foundation.observability
+<<<<<<< HEAD
 canonical_id: observability.metrics
+=======
+>>>>>>> origin/main
 category: foundation
 owning_agent: F-19
 maturity: stable
