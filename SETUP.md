@@ -30,6 +30,85 @@ This guide walks you through installing, configuring, and running SDAT.
 
 ---
 
+<<<<<<< HEAD
+## 2. Installation & Setup
+
+### Case 1: GitHub Submodule / Source Checkout Workflow
+
+When obtaining SDAT directly from GitHub to use inside an existing software project:
+
+#### Step 1: Add as a Git submodule or clone
+
+**Windows PowerShell:**
+```powershell
+# In the root of your target repository:
+git submodule add https://github.com/Subhadip-Paul2006/DEV-Week3.git .system-design-tool
+git submodule update --init --recursive
+```
+
+**Unix-like Shell (Bash / Zsh / macOS / Linux):**
+```bash
+# In the root of your target repository:
+git submodule add https://github.com/Subhadip-Paul2006/DEV-Week3.git .system-design-tool
+git submodule update --init --recursive
+```
+
+*(Alternatively, you can clone standalone into any directory: `git clone https://github.com/Subhadip-Paul2006/DEV-Week3.git sdat-tool`)*
+
+#### Step 2: Set up a local Python virtual environment
+
+**Windows PowerShell:**
+```powershell
+python -m venv .system-design-tool\.venv
+.system-design-tool\.venv\Scripts\Activate.ps1
+pip install -e .system-design-tool
+```
+
+**Unix-like Shell (Bash / Zsh / macOS / Linux):**
+```bash
+python3 -m venv .system-design-tool/.venv
+source .system-design-tool/.venv/bin/activate
+pip install -e .system-design-tool
+```
+
+#### Step 3: Start the interactive onboarding wizard
+
+Run SDAT from your terminal:
+```bash
+sdat
+# or use the Sanskrit alias:
+niriksha
+# or invoke via python module:
+python -m sdat.cli
+```
+
+On first run in an interactive terminal, SDAT presents a 7-screen onboarding wizard:
+1. **Welcome & Version:** Displays branding, version (`0.1.0`), and options.
+2. **What SDAT Does:** Explains AST scanners, CEM, rules, swarm agents, and reports.
+3. **Transparent Privacy Notice:** Full disclosure of file inspection, exclusion of confidential files (`.env*`, keys, certificates), and transparency on what leaves the machine if remote AI is selected (code snippets).
+4. **Target Project Discovery:** Automatically detects whether SDAT is inside a submodule and infers the enclosing host repository, preventing accidental audits of the tool itself.
+5. **Storage Confirmation:** Explains `.sdat/reports/<run-id>/` and `.sdat/cache/` locations.
+6. **Execution Mode Selection:** Choose Deterministic Offline Mode (no API key, 100% offline), Local Ollama, or Remote AI (OpenRouter, Gemini, Anthropic, OpenAI) with masked key input and zero-source connection test.
+7. **Pre-Audit Preview & Confirmation:** Review all settings before any scan begins.
+
+#### CLI Subcommands Reference
+
+| Command | Description |
+|---|---|
+| `sdat` | Interactive onboarding wizard (in TTY) or help display |
+| `sdat setup` | Re-run interactive onboarding and configuration |
+| `sdat audit [target]` | Run system-design audit against target project |
+| `sdat audit [target] --no-ai` | Run purely deterministic offline audit |
+| `sdat audit [target] --non-interactive` | Run in headless / CI mode without prompting |
+| `sdat config show` | Display sanitized non-secret configuration settings |
+| `sdat providers` | List supported AI providers and check runtime readiness |
+
+#### Non-Interactive / CI Automation Mode
+
+For automated scripts, pipelines, and CI jobs, pass `--non-interactive`:
+```bash
+sdat audit . --no-ai --non-interactive
+=======
 ## 2. Installation
 
 ### Option A — Git Submodule (Recommended)
@@ -50,6 +129,7 @@ ls .system-design-tool/
 
 ```bash
 pip install sdat
+>>>>>>> origin/main
 ```
 
 ---
@@ -108,6 +188,35 @@ SDAT provides an interactive setup wizard that configures the AI Gateway:
 sdat ai setup
 ```
 
+<<<<<<< HEAD
+```mermaid
+flowchart TD
+    START["Run: sdat ai setup"] --> CHOICE{"Select Provider Mode"}
+    
+    CHOICE -- "[1] Local / Open-Source" --> LOCAL["Local Runtime\n(Ollama, llama.cpp)\nQwen, DeepSeek, Gemma, Phi"]
+    CHOICE -- "[2] Hosted / Free-Access" --> HOSTED["Hosted Endpoints\n(Groq, NVIDIA)"]
+    CHOICE -- "[3] BYOK Paid APIs" --> BYOK["Commercial APIs\n(Gemini, OpenAI, Anthropic, Kimi)"]
+    CHOICE -- "[4] Without AI (Default)" --> NO_AI["100% Deterministic Core\nZero APIs, Zero Runtimes\nPure Archify & Mermaid Reports"]
+
+    LOCAL --> PROBE_LOCAL{"Runtime Active on localhost:11434?"}
+    PROBE_LOCAL -- Yes --> SAVE_CONF["Save to config/sdat.config.yaml"]
+    PROBE_LOCAL -- No --> GUIDANCE["Output download & pull instructions\n(Non-blocking fallback to [4])"]
+    
+    HOSTED --> CHECK_ENV_H{"API Key in Environment?"}
+    CHECK_ENV_H -- Yes --> SAVE_CONF
+    CHECK_ENV_H -- No --> PROMPT_ENV_H["Prompt for GROQ_API_KEY / etc."]
+    
+    BYOK --> CHECK_ENV_B{"API Key in Environment?"}
+    CHECK_ENV_B -- Yes --> SAVE_CONF
+    CHECK_ENV_B -- No --> PROMPT_ENV_B["Prompt for GEMINI_API_KEY / etc."]
+
+    NO_AI --> SAVE_NO_AI["Set ai.enabled: false\nReady for immediate audit"]
+    SAVE_CONF --> READY["Ready for: sdat audit ."]
+    SAVE_NO_AI --> READY
+```
+
+=======
+>>>>>>> origin/main
 On first run, you will be prompted:
 ```text
 Choose how SDAT should use AI:
@@ -329,7 +438,35 @@ make audit TARGET=../ RESEARCH_ENABLED=false
 
 ## 7. Reading the Reports (Archify Presentation Foundation)
 
+<<<<<<< HEAD
+All reports are generated under `docs/audit/` using the **[Archify](https://github.com/tt-a1i/archify)** presentation format and **[Mermaid.io](https://mermaid.live)** dynamic visualizations:
+
+```mermaid
+flowchart LR
+    AUDIT["SDAT Audit Execution"] --> MERGE["Merger (merger.py)"]
+    MERGE --> ARCHIFY["Archify Engine (github.com/tt-a1i/archify)"]
+    
+    subgraph REPORTS["docs/audit/ Reports"]
+        ARCHIFY --> R0["00-research-report.md\nPeer context & literature"]
+        ARCHIFY --> R1["01-swarm-report.md\nAgent dispatch & coverage"]
+        ARCHIFY --> R2["02-inventory.md\nImplemented patterns + AST evidence"]
+        ARCHIFY --> R3["03-gaps.md\nMissing patterns + priorities"]
+        ARCHIFY --> R4["04-misconfigurations.md\nFragile configs & fixes"]
+    end
+
+    subgraph DIAGRAMS["Interactive Visualizations"]
+        ARCHIFY --> MMD_T["System Topology Diagrams\n(Mermaid.io)"]
+        ARCHIFY --> MMD_S["Sequence Workflows\n(Mermaid.io)"]
+        ARCHIFY --> HTML["Standalone Viewer\n(Archify HTML)"]
+    end
+
+    R2 -.-> MMD_T
+    R3 -.-> MMD_T
+    R4 -.-> MMD_S
+```
+=======
 All reports are generated under `docs/audit/` using the **Archify** presentation format:
+>>>>>>> origin/main
 
 ```
 docs/audit/
@@ -337,7 +474,14 @@ docs/audit/
 ├── 01-swarm-report.md         # Foundation & domain agent dispatch, coverage map
 ├── 02-inventory.md            # Implemented concepts with verified code citations
 ├── 03-gaps.md                 # Missing concepts, priority-ranked with recommendations
+<<<<<<< HEAD
+├── 04-misconfigurations.md    # Fragile or broken implementations with remediation guidance
+└── architecture/
+    ├── system-topology.mmd     # Archify Mermaid topology graph
+    └── index.html              # Self-contained Archify interactive viewer
+=======
 └── 04-misconfigurations.md    # Fragile or broken implementations with remediation guidance
+>>>>>>> origin/main
 ```
 
 ### Deterministic Baseline (Without AI)

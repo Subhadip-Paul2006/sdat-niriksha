@@ -1,6 +1,20 @@
+<<<<<<< HEAD
+# LAUNCH.md — From Concept to v0.1.0 & Beyond
+
+**Goal:** Ship a working, production-grade system-design audit tool powered by **[Archify](https://github.com/tt-a1i/archify)** and **[Mermaid.io](https://mermaid.live)**.
+
+```mermaid
+flowchart LR
+    W1["Week 1: Bedrock\n• 20 Foundation Concepts\n• F-Agent Stubs\n• Basic Orchestrator"] --> W2["Week 2: Vertical Slice\n• Python AST Scanner\n• Core F-Agents (Caching, Retries)\n• Markdown Renderer"]
+    W2 --> W3["Week 3: Two-Tier Swarm\n• 28 Workload Classifier\n• Dynamic Agent Dispatch\n• Research Agent"]
+    W3 --> W4["Week 4: Multi-Language & Launch\n• TypeScript & Go Scanners\n• Archify Visual Engine\n• v0.1.0 Release"]
+    W4 --> V4["v0.4.0: Modern Swarm\n• 44 Agents (20 F + 24 D)\n• Archify & Mermaid.io IR\n• Optional AI Gateway"]
+```
+=======
 # LAUNCH.md — From Concept to v0.1.0
 
 **Goal:** Ship a working system-design audit tool on GitHub within 4 weeks.
+>>>>>>> origin/main
 
 ---
 
@@ -142,6 +156,30 @@
 
 SDAT is designed as an open-source, portable tool that can be invoked directly inside any target project by developers, students, or engineering auditors.
 
+<<<<<<< HEAD
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Dev as Developer / Auditor
+    participant CLI as sdat CLI
+    participant Config as Config Loader (sdat.config.yaml)
+    participant Setup as AI Setup Wizard (sdat ai setup)
+    participant Engine as Deterministic Audit Core
+    participant Archify as Archify Visualizer (tt-a1i/archify)
+
+    Dev->>CLI: sdat init
+    CLI->>Config: Initialize default config & scans
+    CLI->>Setup: Display AI options: [1] Local, [2] Hosted, [3] BYOK, [4] No-AI
+    Dev->>Setup: Select choice (e.g. [4] Continue Without AI)
+    Setup-->>Config: Save ai.enabled: false
+    Dev->>CLI: sdat audit .
+    CLI->>Engine: Run AST scanners & Two-Tier Swarm
+    Engine-->>Archify: Dispatch decisions.json + EvidenceFacts
+    Archify-->>Dev: Generate reports & Mermaid architecture graphs in docs/audit/
+```
+
+=======
+>>>>>>> origin/main
 ### 1. Initialize SDAT in Target Project
 The user adds SDAT (e.g. as a submodule or installs the CLI) and runs the initial command:
 ```bash

@@ -1,0 +1,9 @@
+# Rule: Container Non-Root Security Hardening
+concept_id: infrastructure.container-security
+requires_any:
+  - infrastructure.container-security.presence.nonroot-user
+  - infrastructure.container-security.presence.security-context
+min_confidence: 0.5
+misconfiguration_signals:
+  - infrastructure.container-security.misconfig.root-user
+recommendation: "Add an explicit 'USER nonroot' or 'USER 10001:10001' directive in production container stages."

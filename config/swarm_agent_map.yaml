@@ -27,13 +27,21 @@ foundation:
       name: circuit_breaker_agent
       category: foundation
       directory: f04_circuit_breaker_agent
+<<<<<<< HEAD
+      concept_ids: [resilience.circuit-breaker]
+=======
       concept_ids: [foundation.circuit-breaker]
+>>>>>>> origin/main
 
     - id: F-05
       name: retries_agent
       category: foundation
       directory: f05_retries_agent
+<<<<<<< HEAD
+      concept_ids: [resilience.retries]
+=======
       concept_ids: [foundation.retries]
+>>>>>>> origin/main
 
     - id: F-06
       name: connection_pooling_agent
@@ -134,6 +142,40 @@ foundation:
 domain:
   always_on: false
   agents:
+<<<<<<< HEAD
+    - id: D-01
+      name: backend_agent
+      category: backend
+      directory: d01_backend_agent
+      concept_ids:
+        - backend.api-architecture
+        - backend.request-lifecycle
+        - backend.service-boundaries
+        - backend.authentication
+        - backend.authorization
+        - backend.input-validation
+        - backend.error-handling
+        - backend.timeout-management
+        - backend.retry-architecture
+        - backend.idempotency
+        - backend.rate-limiting
+        - backend.caching
+        - backend.async-processing
+        - backend.background-jobs
+        - backend.database-interaction
+        - backend.connection-pooling
+        - backend.external-service-integration
+        - backend.transaction-boundaries
+        - backend.concurrency
+        - backend.resource-lifecycle
+        - backend.observability
+        - backend.security
+        - backend.performance
+        - backend.scalability
+        - backend.resilience
+
+=======
+>>>>>>> origin/main
     - id: D-21
       name: frontend_agent
       category: frontend
@@ -156,3 +198,19 @@ domain:
         - frontend.perceived-latency
         - frontend.web3
 
+<<<<<<< HEAD
+    - id: D-22
+      name: ml_knowledge_pack_agent
+      category: ml
+      implementation: sdat.ml.knowledge_pack.MLKnowledgePack
+      concept_ids: [ml.mathematical-correctness, ml.optimization-hygiene, ml.serialization-safety]
+
+    - id: D-23
+      name: nlp_knowledge_pack_agent
+      category: nlp
+      implementation: sdat.nlp.knowledge_pack.NLPKnowledgePack
+      concept_ids: [nlp.tensor-contracts, nlp.attention-masking, nlp.tokenization-pipeline, nlp.sequence-budget]
+
+
+=======
+>>>>>>> origin/main

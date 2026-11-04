@@ -1,0 +1,9 @@
+# Rule: Concurrency Synchronization and Deadlock Prevention
+concept_id: concurrency.synchronization
+requires_any:
+  - concurrency.synchronization.presence.timed-lock
+  - concurrency.synchronization.presence.structured-concurrency
+min_confidence: 0.5
+misconfiguration_signals:
+  - concurrency.synchronization.misconfig.untimed-lock
+recommendation: "Specify acquire timeout bounds on mutex locks to prevent permanent deadlocks."

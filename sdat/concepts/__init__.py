@@ -13,6 +13,11 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import List
 
+<<<<<<< HEAD
+from sdat.models import EvidenceSourceType
+
+=======
+>>>>>>> origin/main
 
 class Priority(str, Enum):
     """Priority rank for a concept. Lower value = more important."""
@@ -40,6 +45,10 @@ class Category(str, Enum):
     NETWORKING = "Networking"
     COMPLIANCE = "Compliance & Governance"
     FRONTEND = "Frontend Architecture"
+<<<<<<< HEAD
+    CONCURRENCY = "Concurrency & Synchronization"
+=======
+>>>>>>> origin/main
 
 
 @dataclass(frozen=True)
@@ -57,6 +66,11 @@ class Concept:
     related_core_concepts: tuple[str, ...] = field(default_factory=tuple)
     applicable_capabilities: tuple[str, ...] = field(default_factory=tuple)
     required_evidence_kinds: tuple[str, ...] = field(default_factory=tuple)
+<<<<<<< HEAD
+    aliases: tuple[str, ...] = field(default_factory=tuple)
+    required_evidence_sources: tuple[EvidenceSourceType, ...] = field(default_factory=lambda: (EvidenceSourceType.STATIC_CODE,))
+=======
+>>>>>>> origin/main
 
     @property
     def concept_id(self) -> str:
@@ -67,6 +81,22 @@ class Concept:
     def category_label(self) -> str:
         return self.category.value
 
+<<<<<<< HEAD
+    @property
+    def requires_runtime_telemetry(self) -> bool:
+        """True if this concept strictly requires external runtime telemetry."""
+        return EvidenceSourceType.RUNTIME_TELEMETRY in self.required_evidence_sources
+
+    @property
+    def requires_external_evidence(self) -> bool:
+        """True if this concept requires telemetry or external proof beyond static code."""
+        return any(
+            st in self.required_evidence_sources
+            for st in (EvidenceSourceType.RUNTIME_TELEMETRY, EvidenceSourceType.DECLARED_ARCHITECTURE)
+        )
+
+=======
+>>>>>>> origin/main
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -856,6 +886,430 @@ FRONTEND_WEB3 = Concept(
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
+<<<<<<< HEAD
+# General Systems Architecture, Networking, Distributed Systems & Infrastructure
+# ─────────────────────────────────────────────────────────────────────────────
+
+CORE_ALGO_COMPLEXITY = Concept(
+    id="core.algo-complexity",
+    name="Algorithmic Complexity & Loop Bounds",
+    category=Category.PERFORMANCE,
+    priority=Priority.HIGH,
+    question="Are algorithmic complexity bounds (avoiding nested unbounded loops and quadratic scaling) enforced?",
+    description="Unbounded iteration and quadratic complexity (O(n^2)+) cause runaway latency and algorithmic denial of service.",
+    tags=["complexity", "big-o", "nested-loops", "quadratic", "dos", "performance"],
+    domain="core",
+)
+
+NET_LOAD_BALANCING_ALGORITHMS = Concept(
+    id="networking.load-balancing-algorithms",
+    name="Load Balancing Algorithms & Traffic Distribution",
+    category=Category.NETWORKING,
+    priority=Priority.HIGH,
+    question="Are explicit load balancing algorithms (Round Robin, Least Connections, Consistent Hashing) selected and configured?",
+    description="Traffic distribution algorithms determine fairness, tail latency, and connection utilization across backend instances.",
+    tags=["load-balancer", "round-robin", "least-connections", "consistent-hashing", "power-of-two", "traffic-steering"],
+    domain="networking",
+)
+
+CORE_CAP_PACELC = Concept(
+    id="core.cap-pacelc",
+    name="CAP Theorem & PACELC Trade-Offs",
+    category=Category.FOUNDATION,
+    priority=Priority.HIGH,
+    question="Does the architecture define explicit consistency vs latency trade-offs during normal operations and partitions?",
+    description="Distributed systems must declare their consistency model (strong, eventual, causal) and partition handling (CP vs AP, PACELC).",
+    tags=["cap", "pacelc", "consistency", "linearizability", "eventual-consistency", "quorum"],
+    domain="core",
+    status="spec_only",
+)
+
+NET_TRANSPORT_PROTOCOLS = Concept(
+    id="networking.transport-protocols",
+    name="Transport Protocols & Socket Lifecycle",
+    category=Category.NETWORKING,
+    priority=Priority.HIGH,
+    question="Are network socket lifecycles, TCP/UDP timeouts, keepalives, and connection pooling explicitly bounded?",
+    description="Unbounded socket creation leads to ephemeral port exhaustion, file descriptor leaks, and socket exhaustion.",
+    tags=["tcp", "udp", "socket", "keepalive", "connection-pool", "port-exhaustion", "handshake"],
+    domain="networking",
+)
+
+NET_DNS_RESILIENCE = Concept(
+    id="networking.dns-resilience",
+    name="DNS Routing & Resolution Resilience",
+    category=Category.NETWORKING,
+    priority=Priority.MEDIUM,
+    question="Are DNS caching, TTL bounds, resolver timeouts, and failover routing configured resiliently?",
+    description="Zero or infinite DNS TTLs and missing resolver timeouts lead to cascading lookup failures and traffic blackholes.",
+    tags=["dns", "ttl", "resolver", "dns-failover", "srv-records", "anycast"],
+    domain="networking",
+    status="spec_only",
+)
+
+DISTRIBUTED_CONSISTENT_HASHING = Concept(
+    id="distributed.consistent-hashing",
+    name="Consistent Hashing & Partitioning",
+    category=Category.FOUNDATION,
+    priority=Priority.HIGH,
+    question="Does the system implement consistent hashing with virtual nodes to distribute keys and bound rebalancing churn?",
+    description="Consistent hashing minimizes cache and database key redistribution to K/N during node membership changes.",
+    tags=["consistent-hashing", "hash-ring", "virtual-nodes", "partitioning", "sharding", "rendezvous"],
+    domain="core",
+)
+
+DISTRIBUTED_SAGAS_OUTBOX = Concept(
+    id="distributed.sagas-outbox",
+    name="Transactional Outbox & Distributed Sagas",
+    category=Category.RESILIENCE,
+    priority=Priority.HIGH,
+    question="Are distributed transactions decoupled via Transactional Outbox or Saga compensating actions rather than dual writes?",
+    description="Dual-writing to a database and message broker without an outbox guarantees inconsistency upon partial failures.",
+    tags=["outbox", "saga", "event-driven", "distributed-transactions", "compensating-action", "dual-write"],
+    domain="core",
+)
+
+RES_BACKPRESSURE_SHEDDING = Concept(
+    id="resilience.backpressure-shedding",
+    name="Backpressure & Load Shedding",
+    category=Category.RESILIENCE,
+    priority=Priority.HIGH,
+    question="Are bounded queues, admission control, and load shedding implemented to prevent memory collapse under overload?",
+    description="Unbounded queues cause memory exhaustion and cascading latency amplification under traffic spikes.",
+    tags=["backpressure", "load-shedding", "bounded-queue", "admission-control", "rate-limit", "concurrency-limit"],
+    domain="core",
+)
+
+CONCURRENCY_SYNCHRONIZATION = Concept(
+    id="concurrency.synchronization",
+    name="Concurrency Control & Synchronization Safety",
+    category=Category.CONCURRENCY,
+    priority=Priority.HIGH,
+    question="Are mutex locks, thread pools, and asynchronous event loops protected against deadlocks, race conditions, and starvation?",
+    description="Unsafe shared mutable state and lock acquisition without deadlines cause deadlocks and worker pool exhaustion.",
+    tags=["mutex", "deadlock", "race-condition", "thread-pool", "asyncio", "lock-contention", "atomic"],
+    domain="core",
+)
+
+INFRA_CONTAINER_SECURITY = Concept(
+    id="infrastructure.container-security",
+    name="Container Hardening & Non-Root Execution",
+    category=Category.DEPLOYMENT,
+    priority=Priority.HIGH,
+    question="Do container specifications enforce non-root execution, minimal base images, and read-only root filesystems?",
+    description="Running containers as root grants potential breakout access to the host kernel and filesystem.",
+    tags=["docker", "container", "non-root", "user", "security", "dockerfile", "distroless"],
+    domain="devops",
+)
+
+INFRA_RESOURCE_QUOTAS = Concept(
+    id="infrastructure.resource-quotas",
+    name="Resource Requests, Limits & Pod Disruption Budgets",
+    category=Category.DEPLOYMENT,
+    priority=Priority.HIGH,
+    question="Are CPU and memory requests and limits declared to prevent noisy neighbors and container OOM kills?",
+    description="Missing container resource limits allow single processes to starve adjacent workloads and crash cluster nodes.",
+    tags=["kubernetes", "resources", "limits", "requests", "oom", "pdb", "cpu", "memory"],
+    domain="devops",
+)
+
+COMPLIANCE_MULTI_TENANCY = Concept(
+    id="compliance.multi-tenancy",
+    name="Multi-Tenant Isolation & Data Separation",
+    category=Category.COMPLIANCE,
+    priority=Priority.CRITICAL,
+    question="Is multi-tenant data segregated with mandatory tenant ID scoping in queries, cache keys, and authorization guards?",
+    description="Missing tenant scope filters in queries or cache keys cause cross-tenant data leaks and security breaches.",
+    tags=["multi-tenant", "tenant-id", "isolation", "row-level-security", "tenant-cache", "data-segregation"],
+    domain="cross_domain",
+)
+
+CORE_COST_OPTIMIZATION = Concept(
+    id="core.cost-optimization",
+    name="Resource Cost Efficiency & Waste Minimization",
+    category=Category.PERFORMANCE,
+    priority=Priority.MEDIUM,
+    question="Are query limits, cache TTLs, and worker lifecycles bounded to prevent unbounded cloud resource consumption?",
+    description="Unbounded queries, missing cache expiration, and infinite retry storms amplify cloud egress and database spend.",
+    tags=["cost", "efficiency", "unbounded-query", "pagination", "resource-waste", "egress"],
+    domain="core",
+    status="spec_only",
+)
+
+PROTOCOL_EVOLUTION = Concept(
+    id="protocol.evolution",
+    name="Protocol & Schema Evolution Compatibility",
+    category=Category.INTEGRATION,
+    priority=Priority.MEDIUM,
+    question="Are APIs, database schemas, and message formats evolved with backward and forward compatibility guarantees?",
+    description="Breaking schema changes without expand-and-contract migrations cause deserialization crashes and rolling update failures.",
+    tags=["schema-evolution", "backward-compatibility", "expand-contract", "protobuf", "avro", "versioning"],
+    domain="core",
+    status="spec_only",
+)
+
+ML_SERVING_INFRASTRUCTURE = Concept(
+    id="ml.serving-infrastructure",
+    name="ML Model Serving & Inference Infrastructure",
+    category=Category.ML_AI,
+    priority=Priority.HIGH,
+    question="Are machine learning inference timeouts, request batching bounds, and GPU worker pools isolated from web traffic?",
+    description="Unbounded inference execution ties up accelerator hardware and starves concurrent online request processing.",
+    tags=["model-serving", "inference", "batching", "gpu", "vllm", "triton", "cold-start", "token-budget"],
+    domain="ml",
+)
+
+NET_SERVICE_ROUTING = Concept(
+    id="networking.service-routing",
+    name="Service Mesh & Multi-Region Traffic Steering",
+    category=Category.NETWORKING,
+    priority=Priority.MEDIUM,
+    question="Are service-to-service routing, canary traffic splits, and multi-region failover policies defined?",
+    description="Unmanaged east-west traffic lacks mutual TLS, fine-grained traffic splitting, and circuit breaking at mesh boundaries.",
+    tags=["service-mesh", "istio", "envoy", "canary", "traffic-splitting", "mtls", "east-west"],
+    domain="networking",
+    status="partial",
+)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Backend Architecture concepts (D-01 KnowledgePack)
+# ─────────────────────────────────────────────────────────────────────────────
+
+BACKEND_API_ARCHITECTURE = Concept(
+    id="backend.api-architecture",
+    name="Backend API Architecture",
+    category=Category.FOUNDATION,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Exposes structured API endpoints (REST, RPC, GraphQL) with defined routes and handler separation.",
+    aliases=("foundation.client-server",),
+)
+
+BACKEND_ASYNC_PROCESSING = Concept(
+    id="backend.async-processing",
+    name="Asynchronous Task Processing",
+    category=Category.PERFORMANCE,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Asynchronous and non-blocking task processing for I/O and CPU workloads.",
+)
+
+BACKEND_AUTHENTICATION = Concept(
+    id="backend.authentication",
+    name="Backend Authentication Flow",
+    category=Category.SECURITY,
+    priority=Priority.CRITICAL,
+    domain="backend",
+    description="Enforces authentication validation (JWT, sessions, API keys) at entrypoint middleware boundaries.",
+    aliases=("core.security",),
+)
+
+BACKEND_AUTHORIZATION = Concept(
+    id="backend.authorization",
+    name="Backend Authorization & Access Control",
+    category=Category.SECURITY,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Role-based or policy-based access control guarding sensitive backend endpoints and operations.",
+)
+
+BACKEND_BACKGROUND_JOBS = Concept(
+    id="backend.background-jobs",
+    name="Background Jobs & Worker Queues",
+    category=Category.STREAMING,
+    priority=Priority.MEDIUM,
+    domain="backend",
+    description="Offloads long-running or delayed execution tasks to dedicated background workers and queues.",
+    aliases=("foundation.scheduling",),
+)
+
+BACKEND_CACHING = Concept(
+    id="backend.caching",
+    name="Backend Caching & TTL Invalidation",
+    category=Category.FOUNDATION,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Server-side caching layer with explicit TTL expiration and invalidation strategies.",
+)
+
+BACKEND_CONCURRENCY = Concept(
+    id="backend.concurrency",
+    name="Concurrency & Non-Blocking Execution",
+    category=Category.CONCURRENCY,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Concurrency controls, thread pool sizing, and non-blocking execution management.",
+)
+
+BACKEND_CONNECTION_POOLING = Concept(
+    id="backend.connection-pooling",
+    name="Database Connection Pooling",
+    category=Category.PERFORMANCE,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Bounded database and HTTP client connection pools with leak prevention.",
+    aliases=("foundation.connection-pooling",),
+)
+
+BACKEND_DATABASE_INTERACTION = Concept(
+    id="backend.database-interaction",
+    name="Database Interaction & Parameterized Access",
+    category=Category.DATA,
+    priority=Priority.CRITICAL,
+    domain="backend",
+    description="Safe parameterized queries, ORM usage, and prevention of injection vulnerabilities.",
+)
+
+BACKEND_ERROR_HANDLING = Concept(
+    id="backend.error-handling",
+    name="Structured Error Handling & Exception Containment",
+    category=Category.RESILIENCE,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Centralized error handling middleware, failure containment, and safe exception responses.",
+)
+
+BACKEND_EXTERNAL_SERVICE_INTEGRATION = Concept(
+    id="backend.external-service-integration",
+    name="External Service Client Isolation",
+    category=Category.RESILIENCE,
+    priority=Priority.MEDIUM,
+    domain="backend",
+    description="Defensive integration with external third-party HTTP/RPC services.",
+)
+
+BACKEND_IDEMPOTENCY = Concept(
+    id="backend.idempotency",
+    name="Idempotency & Deduplication",
+    category=Category.RESILIENCE,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Mutation idempotency keys and deduplication filters for distributed operations.",
+)
+
+BACKEND_INPUT_VALIDATION = Concept(
+    id="backend.input-validation",
+    name="Input Validation & Schema Boundaries",
+    category=Category.SECURITY,
+    priority=Priority.CRITICAL,
+    domain="backend",
+    description="Schema-driven request body and parameter validation at service boundary.",
+)
+
+BACKEND_OBSERVABILITY = Concept(
+    id="backend.observability",
+    name="Backend Observability, Tracing & Metrics",
+    category=Category.OBSERVABILITY,
+    priority=Priority.MEDIUM,
+    domain="backend",
+    description="Distributed tracing, APM spans, and RED metric collection across backend routes.",
+)
+
+BACKEND_PERFORMANCE = Concept(
+    id="backend.performance",
+    name="Backend Compute & Memory Optimization",
+    category=Category.PERFORMANCE,
+    priority=Priority.MEDIUM,
+    domain="backend",
+    description="Resource utilization, serialization efficiency, and compute bottlenecks.",
+)
+
+BACKEND_RATE_LIMITING = Concept(
+    id="backend.rate-limiting",
+    name="API Rate Limiting & Throttling",
+    category=Category.FOUNDATION,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Adaptive rate limiting, token buckets, and quota enforcement.",
+)
+
+BACKEND_REQUEST_LIFECYCLE = Concept(
+    id="backend.request-lifecycle",
+    name="Request Lifecycle & Middleware Pipeline",
+    category=Category.FOUNDATION,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Structured pipeline from ingress middleware to domain handler and response serialization.",
+)
+
+BACKEND_RESILIENCE = Concept(
+    id="backend.resilience",
+    name="Fault Tolerance & Cascading Failure Prevention",
+    category=Category.RESILIENCE,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Cascading failure mitigation, fallbacks, and boundary degradation.",
+    aliases=("foundation.fault-tolerance", "core.resilience"),
+)
+
+BACKEND_RESOURCE_LIFECYCLE = Concept(
+    id="backend.resource-lifecycle",
+    name="Graceful Shutdown & Resource Cleanup",
+    category=Category.FOUNDATION,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="SIGTERM/SIGINT signal trapping, graceful connection draining, and resource disposal.",
+)
+
+BACKEND_RETRY_ARCHITECTURE = Concept(
+    id="backend.retry-architecture",
+    name="Exponential Backoff & Jittered Retries",
+    category=Category.RESILIENCE,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Retries with exponential backoff, jitter, and maximum attempt limits.",
+)
+
+BACKEND_SCALABILITY = Concept(
+    id="backend.scalability",
+    name="Stateless Execution & Horizontal Scalability",
+    category=Category.FOUNDATION,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Stateless process design enabling linear horizontal scale-out.",
+    aliases=("foundation.db-scaling",),
+)
+
+BACKEND_SECURITY = Concept(
+    id="backend.security",
+    name="Defense-in-Depth Security Controls",
+    category=Category.SECURITY,
+    priority=Priority.CRITICAL,
+    domain="backend",
+    description="Defense-in-depth security including credential safety and transport encryption.",
+)
+
+BACKEND_SERVICE_BOUNDARIES = Concept(
+    id="backend.service-boundaries",
+    name="Modular Architecture & Service Decoupling",
+    category=Category.FOUNDATION,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Clean architectural boundaries and loose coupling between service domains.",
+    aliases=("foundation.hld",),
+)
+
+BACKEND_TIMEOUT_MANAGEMENT = Concept(
+    id="backend.timeout-management",
+    name="Explicit Network & Socket Timeouts",
+    category=Category.RESILIENCE,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Explicit connection and read timeout deadlines on all remote calls.",
+)
+
+BACKEND_TRANSACTION_BOUNDARIES = Concept(
+    id="backend.transaction-boundaries",
+    name="ACID Transactions & Boundary Containment",
+    category=Category.DATA,
+    priority=Priority.HIGH,
+    domain="backend",
+    description="Transactional atomicity, rollback guarantees, and consistency boundary containment.",
+)
+
+# ─────────────────────────────────────────────────────────────────────────────
+=======
+>>>>>>> origin/main
 # Complete taxonomy list — used by the rule engine
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -947,6 +1401,206 @@ ALL_CONCEPTS: List[Concept] = [
     FRONTEND_NETWORK_API,
     FRONTEND_PERCEIVED_LATENCY,
     FRONTEND_WEB3,
+<<<<<<< HEAD
+    # General Systems, Networking, Distributed & Infrastructure Expansion
+    CORE_ALGO_COMPLEXITY,
+    NET_LOAD_BALANCING_ALGORITHMS,
+    CORE_CAP_PACELC,
+    NET_TRANSPORT_PROTOCOLS,
+    NET_DNS_RESILIENCE,
+    DISTRIBUTED_CONSISTENT_HASHING,
+    DISTRIBUTED_SAGAS_OUTBOX,
+    RES_BACKPRESSURE_SHEDDING,
+    CONCURRENCY_SYNCHRONIZATION,
+    INFRA_CONTAINER_SECURITY,
+    INFRA_RESOURCE_QUOTAS,
+    COMPLIANCE_MULTI_TENANCY,
+    CORE_COST_OPTIMIZATION,
+    PROTOCOL_EVOLUTION,
+    ML_SERVING_INFRASTRUCTURE,
+    NET_SERVICE_ROUTING,
+    # Backend Architecture Domain
+    BACKEND_API_ARCHITECTURE,
+    BACKEND_ASYNC_PROCESSING,
+    BACKEND_AUTHENTICATION,
+    BACKEND_AUTHORIZATION,
+    BACKEND_BACKGROUND_JOBS,
+    BACKEND_CACHING,
+    BACKEND_CONCURRENCY,
+    BACKEND_CONNECTION_POOLING,
+    BACKEND_DATABASE_INTERACTION,
+    BACKEND_ERROR_HANDLING,
+    BACKEND_EXTERNAL_SERVICE_INTEGRATION,
+    BACKEND_IDEMPOTENCY,
+    BACKEND_INPUT_VALIDATION,
+    BACKEND_OBSERVABILITY,
+    BACKEND_PERFORMANCE,
+    BACKEND_RATE_LIMITING,
+    BACKEND_REQUEST_LIFECYCLE,
+    BACKEND_RESILIENCE,
+    BACKEND_RESOURCE_LIFECYCLE,
+    BACKEND_RETRY_ARCHITECTURE,
+    BACKEND_SCALABILITY,
+    BACKEND_SECURITY,
+    BACKEND_SERVICE_BOUNDARIES,
+    BACKEND_TIMEOUT_MANAGEMENT,
+    BACKEND_TRANSACTION_BOUNDARIES,
+]
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Concept Aliases & Canonical Mapping
+# ─────────────────────────────────────────────────────────────────────────────
+
+LEGACY_TO_CANONICAL_CONCEPT_IDS: dict[str, str] = {
+    # 1. concepts/INDEX.yaml legacy foundation.* mappings
+    "foundation.cap-consistency": "core.cap-pacelc",
+    "foundation.client-server": "backend.api-architecture",
+    "foundation.connection-pooling": "performance.connection-pool",
+    "foundation.consistent-hashing": "distributed.consistent-hashing",
+    "foundation.db-scaling": "backend.scalability",
+    "foundation.fault-tolerance": "resilience.circuit-breaker",
+    "foundation.hld": "backend.service-boundaries",
+    "foundation.latency-bandwidth": "frontend.perceived-latency",
+    "foundation.lld": "core.algo-complexity",
+    "foundation.load-balancers": "networking.load-balancing-algorithms",
+    "foundation.message-queues": "streaming.message-broker",
+    "foundation.observability": "observability.metrics",
+    "foundation.protocols": "networking.transport-protocols",
+    "foundation.proxies": "networking.proxy",
+    "foundation.security-fundamentals": "security.secrets-management",
+
+    # 2. Scanner emitted legacy patterns
+    "foundation.circuit-breaker": "resilience.circuit-breaker",
+    "foundation.retries": "resilience.retries",
+    "foundation.timeout": "resilience.timeouts",
+    "foundation.timeouts": "resilience.timeouts",
+    "foundation.concurrency": "concurrency.synchronization",
+    "foundation.health-checks": "deployment.healthchecks",
+    "foundation.memory": "infrastructure.resource-quotas",
+    "foundation.scheduling": "backend.background-jobs",
+
+    # 3. Canonical core / frontend / networking aliases
+    "frontend.client-caching": "frontend.caching",
+    "frontend.asset-architecture": "frontend.assets",
+    "frontend.browser-runtime": "frontend.error-handling",
+    "frontend.dom-architecture": "frontend.rendering",
+    "frontend.navigation": "frontend.routing",
+    "core.caching": "foundation.caching",
+    "core.idempotency": "foundation.idempotency",
+    "backend.idempotency": "foundation.idempotency",
+    "core.retries": "resilience.retries",
+    "core.timeouts": "resilience.timeouts",
+    "core.resilience": "resilience.circuit-breaker",
+    "core.concurrency": "concurrency.synchronization",
+    "core.security": "security.secrets-management",
+    "core.performance": "performance.connection-pool",
+    "core.observability": "observability.metrics",
+    "core.load-balancing": "networking.load-balancing-algorithms",
+    "core.consistent-hashing": "distributed.consistent-hashing",
+    "networking.dns": "networking.dns-resilience",
+}
+
+CANONICAL_TO_ALIASES: dict[str, set[str]] = {}
+for _legacy, _canon in LEGACY_TO_CANONICAL_CONCEPT_IDS.items():
+    CANONICAL_TO_ALIASES.setdefault(_canon, set()).add(_legacy)
+
+
+def resolve_concept_id(concept_id: str) -> str:
+    """Resolve a legacy or alias concept ID to its canonical active concept ID."""
+    return LEGACY_TO_CANONICAL_CONCEPT_IDS.get(concept_id, concept_id)
+
+
+def get_concept_aliases(concept_id: str) -> set[str]:
+    """Return all known legacy/alternate aliases for a given concept ID.
+
+    Always includes the input concept_id and its canonical ID.
+    """
+    canon = resolve_concept_id(concept_id)
+    aliases = {concept_id, canon}
+    if canon in CANONICAL_TO_ALIASES:
+        aliases.update(CANONICAL_TO_ALIASES[canon])
+    return aliases
+
+
+CONCEPTS_BY_ID: dict[str, Concept] = {c.id: c for c in ALL_CONCEPTS}
+
+# Register alias lookups so CONCEPTS_BY_ID.get(legacy_id) resolves transparently
+for _legacy_id, _canon_id in LEGACY_TO_CANONICAL_CONCEPT_IDS.items():
+    if _legacy_id not in CONCEPTS_BY_ID and _canon_id in CONCEPTS_BY_ID:
+        CONCEPTS_BY_ID[_legacy_id] = CONCEPTS_BY_ID[_canon_id]
+
+
+def get_concept(concept_id: str) -> Concept | None:
+    """Look up a concept by its canonical ID or any registered legacy alias."""
+    if concept_id in CONCEPTS_BY_ID:
+        return CONCEPTS_BY_ID[concept_id]
+    resolved = resolve_concept_id(concept_id)
+    return CONCEPTS_BY_ID.get(resolved)
+
+
+# Concepts that strictly require live external runtime telemetry to confirm operational behavior
+# (P99 latency SLA, connection pool exhaustion under load, hot-partition balance, backpressure shedding under load)
+RUNTIME_TELEMETRY_CONCEPTS: set[str] = {
+    "foundation.latency-bandwidth",
+    "core.latency-bandwidth",
+    "frontend.perceived-latency",
+    "performance.latency-budget",
+    "networking.latency",
+    "foundation.connection-pooling",
+    "concurrency.connection-pooling",
+    "core.connection-pooling",
+    "backend.connection-pooling",
+    "performance.connection-pool",
+    "data.pool-exhaustion",
+    "core.db-scaling",
+    "foundation.db-scaling",
+    "core.consistent-hashing",
+    "foundation.consistent-hashing",
+    "distributed.consistent-hashing",
+    "scalability.partition-imbalance",
+    "resilience.backpressure-shedding",
+    "streaming.backpressure",
+}
+
+# Concepts that require declared architecture / infrastructure specifications
+DECLARED_ARCHITECTURE_CONCEPTS: set[str] = {
+    "deployment.orchestration",
+    "deployment.iaac",
+    "infrastructure.resource-quotas",
+    "infrastructure.container-security",
+    "deployment.containers",
+}
+
+# Concepts that require configuration inspection
+CONFIGURATION_CONCEPTS: set[str] = {
+    "foundation.config",
+    "security.secrets-management",
+    "compliance.multi-tenancy",
+}
+
+
+def get_required_evidence_sources(concept_id: str) -> tuple[EvidenceSourceType, ...]:
+    """Return the tuple of required evidence source types for a concept."""
+    canon = resolve_concept_id(concept_id)
+    aliases = get_concept_aliases(concept_id) | {canon, concept_id}
+
+    if any(a in RUNTIME_TELEMETRY_CONCEPTS for a in aliases):
+        return (EvidenceSourceType.STATIC_CODE, EvidenceSourceType.RUNTIME_TELEMETRY)
+
+    if any(a in DECLARED_ARCHITECTURE_CONCEPTS for a in aliases):
+        return (EvidenceSourceType.DECLARED_ARCHITECTURE, EvidenceSourceType.STATIC_CODE)
+
+    if any(a in CONFIGURATION_CONCEPTS for a in aliases):
+        return (EvidenceSourceType.CONFIGURATION, EvidenceSourceType.STATIC_CODE)
+
+    c = get_concept(concept_id)
+    if c and getattr(c, "required_evidence_sources", None):
+        return c.required_evidence_sources
+
+    return (EvidenceSourceType.STATIC_CODE,)
+
+=======
 ]
 
 CONCEPTS_BY_ID: dict[str, Concept] = {c.id: c for c in ALL_CONCEPTS}
+>>>>>>> origin/main

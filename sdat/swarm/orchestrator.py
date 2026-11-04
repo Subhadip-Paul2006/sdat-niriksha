@@ -21,6 +21,17 @@ import time
 from typing import Any, List, Optional, Protocol, runtime_checkable
 
 from sdat.cache.store import ContentCache
+<<<<<<< HEAD
+from sdat.events import (
+    AgentCompleteEvent,
+    AgentFailureEvent,
+    AgentRetryEvent,
+    AgentStartEvent,
+    AuditEventCallback,
+    SwarmDispatchEvent,
+)
+=======
+>>>>>>> origin/main
 from sdat.models import DecisionStatus, Priority
 from sdat.swarm.merger import MergedOutput, merge_decisions
 from sdat.telemetry.tracker import AuditTelemetry
@@ -61,6 +72,10 @@ class SwarmOrchestrator:
         backoff_base_seconds: float = 0.25,
         cache: Optional[ContentCache] = None,
         telemetry: Optional[AuditTelemetry] = None,
+<<<<<<< HEAD
+        event_callback: Optional[AuditEventCallback] = None,
+=======
+>>>>>>> origin/main
     ) -> None:
         self.max_workers = max(1, max_workers)
         self.agent_timeout_seconds = agent_timeout_seconds
@@ -68,6 +83,10 @@ class SwarmOrchestrator:
         self.backoff_base_seconds = backoff_base_seconds
         self.cache = cache
         self.telemetry = telemetry
+<<<<<<< HEAD
+        self.event_callback = event_callback
+=======
+>>>>>>> origin/main
 
     def _compute_task_cache_key(self, agent_id: str, project_context: dict[str, Any]) -> str:
         """Derive a deterministic cache key sensitive to exact fact contents and target root."""
@@ -84,8 +103,23 @@ class SwarmOrchestrator:
 
         fact_tokens.sort()
         facts_digest = ContentCache.hash_content("\n".join(fact_tokens))
+<<<<<<< HEAD
+        bundle_tokens: list[str] = []
+        for bundle in project_context.get("bundles", []):
+            concept_id = getattr(bundle, "concept_id", "")
+            for fact in getattr(bundle, "facts", ()):
+                snippet_hash = ContentCache.hash_content(getattr(fact, "snippet", ""))[:12]
+                kind = getattr(getattr(fact, "kind", ""), "value", getattr(fact, "kind", ""))
+                bundle_tokens.append(
+                    f"{concept_id}:{fact.file_path}:{fact.line_range}:{kind}:{fact.subject}:{snippet_hash}"
+                )
+        bundles_digest = ContentCache.hash_content("\n".join(sorted(bundle_tokens)))
+        target_root = str(project_context.get("target_root", ""))
+        payload = f"{agent_id}:{target_root}:{facts_digest}:{bundles_digest}"
+=======
         target_root = str(project_context.get("target_root", ""))
         payload = f"{agent_id}:{target_root}:{facts_digest}"
+>>>>>>> origin/main
         return f"agent_task_{ContentCache.hash_content(payload)}"
 
     def _execute_agent_with_retry(
@@ -97,15 +131,43 @@ class SwarmOrchestrator:
         agent_id = getattr(agent, "agent_id", "unknown_agent")
         agent_name = getattr(agent, "agent_name", agent_id)
 
+<<<<<<< HEAD
+        if self.event_callback:
+            try:
+                self.event_callback(AgentStartEvent(agent_id=agent_id, agent_name=agent_name))
+            except Exception:
+                pass
+
+=======
+>>>>>>> origin/main
         # 1. Check cache for previous idempotent execution
         cache_key = self._compute_task_cache_key(agent_id, project_context)
         if self.cache:
             cached_result = self.cache.get(cache_key)
             if cached_result is not None:
+<<<<<<< HEAD
+                if self.event_callback:
+                    try:
+                        self.event_callback(
+                            AgentCompleteEvent(
+                                agent_id=agent_id,
+                                agent_name=agent_name,
+                                decisions_count=len(cached_result.get("decisions", [])),
+                                duration_ms=0.0,
+                            )
+                        )
+                    except Exception:
+                        pass
+=======
+>>>>>>> origin/main
                 return cached_result
 
         # 2. Execution loop with retries
         last_error: Exception | None = None
+<<<<<<< HEAD
+        start_time = time.perf_counter()
+=======
+>>>>>>> origin/main
         for attempt in range(1, self.max_retries + 2):
             try:
                 if self.telemetry:
@@ -117,6 +179,23 @@ class SwarmOrchestrator:
                 # Persist in cache
                 if self.cache:
                     self.cache.put(cache_key, result)
+<<<<<<< HEAD
+
+                if self.event_callback:
+                    try:
+                        duration_ms = (time.perf_counter() - start_time) * 1000.0
+                        self.event_callback(
+                            AgentCompleteEvent(
+                                agent_id=agent_id,
+                                agent_name=agent_name,
+                                decisions_count=len(result.get("decisions", [])),
+                                duration_ms=round(duration_ms, 2),
+                            )
+                        )
+                    except Exception:
+                        pass
+=======
+>>>>>>> origin/main
                 return result
 
             except Exception as exc:
@@ -129,6 +208,21 @@ class SwarmOrchestrator:
                 if attempt <= self.max_retries:
                     if self.telemetry:
                         self.telemetry.record_retry(agent_id)
+<<<<<<< HEAD
+                    if self.event_callback:
+                        try:
+                            self.event_callback(
+                                AgentRetryEvent(
+                                    agent_id=agent_id,
+                                    attempt=attempt,
+                                    max_retries=self.max_retries,
+                                    error=str(exc),
+                                )
+                            )
+                        except Exception:
+                            pass
+=======
+>>>>>>> origin/main
                     # Exponential backoff with jitter
                     backoff = self.backoff_base_seconds * (2 ** (attempt - 1))
                     jitter = random.uniform(0.0, backoff * 0.1)
@@ -143,6 +237,15 @@ class SwarmOrchestrator:
         if self.telemetry:
             self.telemetry.record_agent_failure(agent_id, err_msg, is_timeout=is_timeout)
 
+<<<<<<< HEAD
+        if self.event_callback:
+            try:
+                self.event_callback(AgentFailureEvent(agent_id=agent_id, error=err_msg))
+            except Exception:
+                pass
+
+=======
+>>>>>>> origin/main
         # Build fallback partial decisions so the failure is transparent in reports
         fallback_decision = {
             "concept_id": f"agent.{agent_id}.status",
@@ -179,6 +282,20 @@ class SwarmOrchestrator:
         if self.telemetry:
             self.telemetry.queue_depth = len(agents)
 
+<<<<<<< HEAD
+        if self.event_callback:
+            try:
+                self.event_callback(
+                    SwarmDispatchEvent(
+                        active_agents=tuple(getattr(a, "agent_id", "unknown") for a in agents),
+                        max_workers=self.max_workers,
+                    )
+                )
+            except Exception:
+                pass
+
+=======
+>>>>>>> origin/main
         agent_outputs: list[dict[str, Any]] = []
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=self.max_workers) as executor:

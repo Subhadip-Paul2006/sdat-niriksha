@@ -1,5 +1,9 @@
 ---
 id: foundation.proxies
+<<<<<<< HEAD
+canonical_id: networking.proxy
+=======
+>>>>>>> origin/main
 category: foundation
 owning_agent: F-15
 maturity: stable

@@ -1,5 +1,9 @@
 ---
 id: foundation.db-scaling
+<<<<<<< HEAD
+canonical_id: backend.scalability
+=======
+>>>>>>> origin/main
 category: foundation
 owning_agent: F-11
 maturity: stable

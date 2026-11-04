@@ -1,7 +1,12 @@
 # System Design Audit — Gaps
 
+<<<<<<< HEAD
+**Generated:** 2026-10-03T10:11:37+00:00
+**Target:** D:\SDAT\tests\fixtures\fastapi_project
+=======
 **Generated:** 2026-10-02T04:50:40+00:00
 **Target:** D:\system-design-tool
+>>>>>>> origin/main
 **SDAT version:** 0.1.0
 
 > This report lists system-design concepts that **should be present** but are **entirely missing**
@@ -9,6 +14,15 @@
 
 ---
 
+<<<<<<< HEAD
+## Backend
+
+### Idempotency for Mutating Operations
+- **Priority:** high
+- **Missing:**
+  - No idempotency keys or request deduplication logic observed on mutating operations.
+- **Recommendation:** Require an Idempotency-Key header on critical mutation endpoints and cache completed responses.
+=======
 ## Frontend
 
 ### Error Boundaries & Fallback UI
@@ -28,6 +42,7 @@
 - **Missing:**
   - No explicit ARIA attributes or accessibility labels detected on interactive elements
 - **Recommendation:** Incorporate semantic HTML5 tags and aria-label / role attributes on interactive controls.
+>>>>>>> origin/main
 
 
 ---

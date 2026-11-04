@@ -1,0 +1,29 @@
+{
+  "artifact": "database.json",
+  "status": "ready",
+  "phase": "analyze",
+  "targetPath": "D:\\SDAT",
+  "scanRoot": ".",
+  "tables": [],
+  "migrations": [],
+  "accessBoundaries": [
+    {
+      "subsystemId": "subsystem-159-0-tests",
+      "paths": [
+        "tests/fixtures/node_ts_project/src/db/prisma.ts"
+      ],
+      "tableIds": [],
+      "summary": "tests owns or touches database-oriented code paths.",
+      "confidence": "high",
+      "evidence": [
+        "file:tests/fixtures/node_ts_project/src/db/prisma.ts"
+      ]
+    }
+  ],
+  "querySignals": [],
+  "summary": {
+    "tableCount": 0,
+    "migrationCount": 0,
+    "boundaryCount": 1
+  }
+}

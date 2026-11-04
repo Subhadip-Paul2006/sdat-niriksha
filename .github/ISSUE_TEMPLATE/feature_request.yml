@@ -1,0 +1,47 @@
+name: Feature / Rule Pack Request
+description: Propose a new system-design concept, domain rule pack, language scanner, or feature for SDAT
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve SDAT's system-design audit capabilities!
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Architectural Need
+      description: What architectural gap or system-design concept does this address?
+      placeholder: Describe the system-design challenge or capability...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution or Specification
+      description: Explain the proposed concept, rule structure, signals, or scanner implementation.
+      placeholder: Detail the concept taxonomy category, signals (presence/absence/weakness), or CLI flags...
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: What alternative approaches or workaround patterns were considered?
+  - type: dropdown
+    id: category
+    attributes:
+      label: Concept or Subsystem Area
+      options:
+        - Foundation Architecture
+        - Database & Data Management
+        - Resilience & Fault Tolerance
+        - Performance & Concurrency
+        - Observability & Telemetry
+        - Security & Compliance
+        - Cloud & DevOps Infrastructure
+        - ML / AI Architecture
+        - Web3 / Blockchain Architecture
+        - Scanner Engine or CLI Tooling
+    validations:
+      required: true

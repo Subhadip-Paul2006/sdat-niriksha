@@ -1,0 +1,9 @@
+# Rule: Backpressure and Queue Capacity Bounds
+concept_id: resilience.backpressure-shedding
+requires_any:
+  - resilience.backpressure-shedding.presence.bounded-queue
+  - resilience.backpressure-shedding.presence.load-shedding
+min_confidence: 0.5
+misconfiguration_signals:
+  - resilience.backpressure-shedding.misconfig.unbounded-queue
+recommendation: "Configure explicit queue maxsize/capacity limits and implement load shedding upon saturation."

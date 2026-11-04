@@ -47,6 +47,10 @@ class AuditTelemetry:
     ai_failures: int = 0
     research_failures: int = 0
     report_generation_duration_ms: float = 0.0
+<<<<<<< HEAD
+    agent_statuses: dict[str, Any] = field(default_factory=dict)
+=======
+>>>>>>> origin/main
 
     def __post_init__(self) -> None:
         self._lock = threading.RLock()
@@ -180,6 +184,10 @@ class AuditTelemetry:
                 "ai_failures": self.ai_failures,
                 "research_failures": self.research_failures,
                 "report_generation_duration_ms": round(self.report_generation_duration_ms, 2),
+<<<<<<< HEAD
+                "agent_statuses": dict(self.agent_statuses),
+=======
+>>>>>>> origin/main
             }
 
     def render_markdown_summary(self) -> str:

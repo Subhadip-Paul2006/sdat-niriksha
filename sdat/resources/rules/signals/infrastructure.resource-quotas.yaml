@@ -1,0 +1,9 @@
+# Rule: Kubernetes Container Resource Requests and Limits
+concept_id: infrastructure.resource-quotas
+requires_any:
+  - infrastructure.resource-quotas.presence.resource-limits
+  - infrastructure.resource-quotas.presence.resource-requests
+min_confidence: 0.5
+misconfiguration_signals:
+  - infrastructure.resource-quotas.misconfig.missing-limits
+recommendation: "Declare explicit resources.requests and resources.limits for both cpu and memory in container specs."

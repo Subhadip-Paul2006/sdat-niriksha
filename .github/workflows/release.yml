@@ -1,0 +1,100 @@
+name: Release to PyPI
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      target_index:
+        description: "Target repository index ('testpypi' or 'pypi')"
+        required: true
+        default: "testpypi"
+        type: choice
+        options:
+          - testpypi
+          - pypi
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build distribution packages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip build twine
+
+      - name: Build sdist and wheel
+        run: |
+          python -m build
+
+      - name: Check distribution metadata
+        run: |
+          twine check --strict dist/*
+
+      - name: Smoke test package installation
+        run: |
+          python -m venv test_env
+          test_env/bin/python -m pip install --upgrade pip
+          test_env/bin/python -m pip install dist/*.whl
+          test_env/bin/sdat --version
+          test_env/bin/niriksha --version
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dist-packages
+          path: dist/
+          retention-days: 7
+
+  publish-testpypi:
+    name: Publish to TestPyPI
+    if: github.event.inputs.target_index == 'testpypi'
+    needs: [build]
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/sdat-niriksha
+    permissions:
+      id-token: write  # Mandatory for PyPI Trusted Publishing / OIDC
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-dist-packages
+          path: dist/
+
+      - name: Publish package distributions to TestPyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
+
+  publish-pypi:
+    name: Publish to Production PyPI
+    if: github.event_name == 'release' || github.event.inputs.target_index == 'pypi'
+    needs: [build]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/sdat-niriksha
+    permissions:
+      id-token: write  # Mandatory for PyPI Trusted Publishing / OIDC
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-dist-packages
+          path: dist/
+
+      - name: Publish package distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1

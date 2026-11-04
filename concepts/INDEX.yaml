@@ -1,19 +1,39 @@
 version: 0.1.0
+<<<<<<< HEAD
+generated_at: '2026-10-18T04:47:10+00:00'
+total_concepts: 109
+domains:
+- backend
+=======
 generated_at: '2026-10-02T08:17:42+00:00'
 total_concepts: 78
 domains:
+>>>>>>> origin/main
 - core
 - cross_domain
 - database
 - devops
 - frontend
+<<<<<<< HEAD
+- ml
+=======
+>>>>>>> origin/main
 - networking
 - nlp
 - web3
 categories:
 - accessibility
+<<<<<<< HEAD
+- api
+- architecture
+- async
 - caching
 - compliance
+- concurrency
+=======
+- caching
+- compliance
+>>>>>>> origin/main
 - data
 - deployment
 - foundation
@@ -24,14 +44,293 @@ categories:
 - nlp
 - observability
 - performance
+<<<<<<< HEAD
+- reliability
+- rendering
+- request-lifecycle
+- resilience
+- runtime_performance
+- scalability
+=======
 - rendering
 - resilience
 - runtime_performance
+>>>>>>> origin/main
 - security
 - streaming
 - web3
 concepts:
+<<<<<<< HEAD
+- id: backend.api-architecture
+  domain: backend
+  category: api
+  name: Backend API Architecture
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  status: active
+  file: domains/backend/api-architecture.md
+- id: backend.async-processing
+  domain: backend
+  category: async
+  name: Asynchronous Task Processing
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  status: active
+  file: domains/backend/async-processing.md
+- id: backend.authentication
+  domain: backend
+  category: security
+  name: Backend Authentication Flow
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.security
+  status: active
+  file: domains/backend/authentication.md
+- id: backend.authorization
+  domain: backend
+  category: security
+  name: Backend Authorization & Access Control
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.security
+  status: active
+  file: domains/backend/authorization.md
+- id: backend.background-jobs
+  domain: backend
+  category: async
+  name: Background Jobs & Worker Queues
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  status: active
+  file: domains/backend/background-jobs.md
+- id: backend.caching
+  domain: backend
+  category: caching
+  name: Backend Caching & TTL Invalidation
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.caching
+  status: active
+  file: domains/backend/caching.md
+- id: backend.concurrency
+  domain: backend
+  category: concurrency
+  name: Concurrency & Non-Blocking Execution
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.concurrency
+  status: active
+  file: domains/backend/concurrency.md
+- id: backend.connection-pooling
+  domain: backend
+  category: performance
+  name: Database Connection Pooling
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.connection-pooling
+  status: active
+  file: domains/backend/connection-pooling.md
+- id: backend.database-interaction
+  domain: backend
+  category: data
+  name: Database Interaction & Parameterized Access
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  status: active
+  file: domains/backend/database-interaction.md
+- id: backend.error-handling
+  domain: backend
+  category: reliability
+  name: Structured Error Handling & Exception Containment
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  status: active
+  file: domains/backend/error-handling.md
+- id: backend.external-service-integration
+  domain: backend
+  category: resilience
+  name: External Service Client Isolation
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  status: active
+  file: domains/backend/external-service-integration.md
+- id: backend.idempotency
+  domain: backend
+  category: reliability
+  name: Idempotency & Deduplication
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.idempotency
+  status: active
+  file: domains/backend/idempotency.md
+- id: backend.input-validation
+  domain: backend
+  category: security
+  name: Input Validation & Schema Boundaries
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.security
+  status: active
+  file: domains/backend/input-validation.md
+- id: backend.observability
+  domain: backend
+  category: observability
+  name: Backend Observability & Telemetry
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.observability
+  status: active
+  file: domains/backend/observability.md
+- id: backend.performance
+  domain: backend
+  category: performance
+  name: Backend Execution Performance & Non-Blocking I/O
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.performance
+  status: active
+  file: domains/backend/performance.md
+- id: backend.rate-limiting
+  domain: backend
+  category: scalability
+  name: Rate Limiting & Abuse Prevention
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.rate-limiting
+  status: active
+  file: domains/backend/rate-limiting.md
+- id: backend.request-lifecycle
+  domain: backend
+  category: request-lifecycle
+  name: Request Lifecycle & Layer Separation
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  status: active
+  file: domains/backend/request-lifecycle.md
+- id: backend.resilience
+  domain: backend
+  category: resilience
+  name: Backend Resilience & Graceful Degradation
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.resilience
+  status: active
+  file: domains/backend/resilience.md
+- id: backend.resource-lifecycle
+  domain: backend
+  category: performance
+  name: Resource Lifecycle & Disposal
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  status: active
+  file: domains/backend/resource-lifecycle.md
+- id: backend.retry-architecture
+  domain: backend
+  category: resilience
+  name: Retry Architecture & Backoff Safety
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.retries
+  status: active
+  file: domains/backend/retry-architecture.md
+- id: backend.scalability
+  domain: backend
+  category: scalability
+  name: Statelessness & Horizontal Scalability
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.scalability
+  status: active
+  file: domains/backend/scalability.md
+- id: backend.security
+  domain: backend
+  category: security
+  name: Backend Security & Secret Hygiene
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.security
+  status: active
+  file: domains/backend/security.md
+- id: backend.service-boundaries
+  domain: backend
+  category: architecture
+  name: Service Boundaries & Modularity
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  status: active
+  file: domains/backend/service-boundaries.md
+- id: backend.timeout-management
+  domain: backend
+  category: resilience
+  name: Timeout Management & Bounded Execution
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  specializes: core.timeouts
+  status: active
+  file: domains/backend/timeout-management.md
+- id: backend.transaction-boundaries
+  domain: backend
+  category: data
+  name: Transaction Boundaries & Scope Containment
+  owning_agent: D-01
+  maturity: stable
+  languages:
+  - any
+  status: active
+  file: domains/backend/transaction-boundaries.md
 - id: foundation.caching
+  canonical_id: foundation.caching
+=======
+- id: foundation.caching
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-01
   maturity: stable
@@ -48,6 +347,10 @@ concepts:
   domain: core
   file: core/caching/caching.md
 - id: foundation.cap-consistency
+<<<<<<< HEAD
+  canonical_id: core.cap-pacelc
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-10
   maturity: stable
@@ -65,6 +368,10 @@ concepts:
   domain: core
   file: core/architecture/cap-consistency.md
 - id: foundation.client-server
+<<<<<<< HEAD
+  canonical_id: backend.api-architecture
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-17
   maturity: stable
@@ -82,6 +389,10 @@ concepts:
   domain: core
   file: core/architecture/client-server.md
 - id: foundation.connection-pooling
+<<<<<<< HEAD
+  canonical_id: performance.connection-pool
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-06
   maturity: stable
@@ -98,6 +409,10 @@ concepts:
   domain: core
   file: core/concurrency/connection-pooling.md
 - id: foundation.consistent-hashing
+<<<<<<< HEAD
+  canonical_id: distributed.consistent-hashing
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-12
   maturity: stable
@@ -115,6 +430,10 @@ concepts:
   domain: core
   file: core/scalability/consistent-hashing.md
 - id: foundation.db-scaling
+<<<<<<< HEAD
+  canonical_id: backend.scalability
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-11
   maturity: stable
@@ -132,6 +451,10 @@ concepts:
   domain: core
   file: core/scalability/db-scaling.md
 - id: foundation.fault-tolerance
+<<<<<<< HEAD
+  canonical_id: resilience.circuit-breaker
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-08
   maturity: stable
@@ -149,6 +472,10 @@ concepts:
   domain: core
   file: core/resilience/fault-tolerance.md
 - id: foundation.hld
+<<<<<<< HEAD
+  canonical_id: backend.service-boundaries
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-02
   maturity: stable
@@ -171,6 +498,10 @@ concepts:
   domain: core
   file: core/architecture/hld.md
 - id: foundation.idempotency
+<<<<<<< HEAD
+  canonical_id: foundation.idempotency
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-09
   maturity: stable
@@ -188,6 +519,10 @@ concepts:
   domain: core
   file: core/idempotency/idempotency.md
 - id: foundation.latency-bandwidth
+<<<<<<< HEAD
+  canonical_id: frontend.perceived-latency
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-18
   maturity: stable
@@ -206,6 +541,10 @@ concepts:
   domain: core
   file: core/performance/latency-bandwidth.md
 - id: foundation.lld
+<<<<<<< HEAD
+  canonical_id: core.algo-complexity
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-03
   maturity: stable
@@ -229,6 +568,10 @@ concepts:
   domain: core
   file: core/architecture/lld.md
 - id: foundation.load-balancers
+<<<<<<< HEAD
+  canonical_id: networking.load-balancing-algorithms
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-14
   maturity: stable
@@ -246,6 +589,10 @@ concepts:
   domain: core
   file: core/scalability/load-balancers.md
 - id: foundation.message-queues
+<<<<<<< HEAD
+  canonical_id: streaming.message-broker
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-07
   maturity: stable
@@ -263,6 +610,10 @@ concepts:
   domain: core
   file: core/architecture/message-queues.md
 - id: foundation.observability
+<<<<<<< HEAD
+  canonical_id: observability.metrics
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-19
   maturity: stable
@@ -286,6 +637,10 @@ concepts:
   domain: core
   file: core/observability/observability.md
 - id: foundation.protocols
+<<<<<<< HEAD
+  canonical_id: networking.transport-protocols
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-16
   maturity: stable
@@ -303,6 +658,10 @@ concepts:
   domain: core
   file: core/architecture/protocols.md
 - id: foundation.proxies
+<<<<<<< HEAD
+  canonical_id: networking.proxy
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-15
   maturity: stable
@@ -320,6 +679,10 @@ concepts:
   domain: core
   file: core/architecture/proxies.md
 - id: foundation.rate-limiting
+<<<<<<< HEAD
+  canonical_id: foundation.rate-limiting
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-13
   maturity: stable
@@ -337,6 +700,10 @@ concepts:
   domain: core
   file: core/concurrency/rate-limiting.md
 - id: foundation.security-fundamentals
+<<<<<<< HEAD
+  canonical_id: security.secrets-management
+=======
+>>>>>>> origin/main
   category: foundation
   owning_agent: F-20
   maturity: stable
@@ -1400,6 +1767,60 @@ concepts:
   - zustand
   status: active
   file: domains/frontend/state-management.md
+<<<<<<< HEAD
+- id: ml.mathematical-correctness
+  domain: ml
+  category: ml-ai
+  name: Mathematical & Numerical Correctness in ML
+  owning_agent: M-35
+  maturity: active
+  status: active
+  languages:
+  - any
+  tags:
+  - math
+  - numerical-stability
+  - loss-function
+  - logits
+  related:
+  - core.performance
+  file: domains/ml/mathematical-correctness.md
+- id: ml.optimization-hygiene
+  domain: ml
+  category: ml-ai
+  name: Training Loop & Optimization Hygiene
+  owning_agent: M-36
+  maturity: active
+  status: active
+  languages:
+  - any
+  tags:
+  - optimization
+  - scheduler
+  - training-loop
+  - optimizer
+  related:
+  - core.performance
+  file: domains/ml/optimization-hygiene.md
+- id: ml.serialization-safety
+  domain: ml
+  category: security
+  name: Model Artifact Serialization & Deserialization Safety
+  owning_agent: M-36
+  maturity: active
+  status: active
+  languages:
+  - any
+  tags:
+  - security
+  - serialization
+  - safetensors
+  - pickle
+  related:
+  - core.security
+  file: domains/ml/serialization-safety.md
+=======
+>>>>>>> origin/main
 - id: networking.load-balancer
   category: networking
   name: Load Balancer
@@ -1418,21 +1839,87 @@ concepts:
   - foundation.load-balancers
   domain: networking
   file: domains/networking/load-balancer.md
+<<<<<<< HEAD
+- id: nlp.attention-masking
+  domain: nlp
+  category: nlp
+  name: Attention Masking & Numerical Probability Soundness
+  owning_agent: M-35
+  maturity: active
+  status: active
+  languages:
+  - any
+  tags:
+  - attention
+  - masking
+  - softmax
+  - numerical-stability
+  related:
+  - core.performance
+  file: domains/nlp/attention-masking.md
+- id: nlp.sequence-budget
+  domain: nlp
+  category: nlp
+  name: Sequence Length Budget & Context Boundaries
+  owning_agent: M-35
+  maturity: active
+  status: active
+  languages:
+  - any
+  tags:
+  - sequence-length
+  - truncation
+  - max-length
+  - context-window
+  related:
+  - core.performance
+  file: domains/nlp/sequence-budget.md
+- id: nlp.tensor-contracts
+  domain: nlp
+  category: nlp
+  name: Transformer Tensor Contracts & Dimensional Integrity
+  owning_agent: M-35
+  maturity: active
+  status: active
+  languages:
+  - any
+  tags:
+  - transformer
+  - tensor
+  - dimensions
+  - attention
+  related:
+  - core.performance
+  file: domains/nlp/tensor-contracts.md
+=======
+>>>>>>> origin/main
 - id: nlp.tokenization-pipeline
   domain: nlp
   category: nlp
   name: NLP Tokenization & Input Normalization
+<<<<<<< HEAD
+  owning_agent: M-35
+  maturity: active
+  status: active
+=======
   owning_agent: D-36
   maturity: draft
   status: spec_only
+>>>>>>> origin/main
   languages:
   - any
   tags:
   - tokenization
   - vocab
   - huggingface
+<<<<<<< HEAD
+  - embeddings
+  related:
+  - core.performance
+=======
   related:
   - ml.pipeline
+>>>>>>> origin/main
   file: domains/nlp/tokenization-pipeline.md
 - id: web3.key-management
   domain: web3

@@ -1,0 +1,9 @@
+# Rule: Multi-Tenant Query Scoping and Isolation
+concept_id: compliance.multi-tenancy
+requires_any:
+  - compliance.multi-tenancy.presence.tenant-filter
+  - compliance.multi-tenancy.presence.isolated-namespace
+min_confidence: 0.5
+misconfiguration_signals:
+  - compliance.multi-tenancy.misconfig.unscoped-query
+recommendation: "Incorporate tenant_id in all database query WHERE clauses and prefix cache keys with tenant identifiers."

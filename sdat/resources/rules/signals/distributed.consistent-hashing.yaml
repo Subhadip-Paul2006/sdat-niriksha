@@ -1,0 +1,10 @@
+# Rule: Consistent Hashing and Virtual Node Partitioning
+concept_id: distributed.consistent-hashing
+requires_any:
+  - distributed.consistent-hashing.presence.hashring
+  - distributed.consistent-hashing.presence.virtual-nodes
+  - distributed.consistent-hashing.presence.ketama
+min_confidence: 0.5
+misconfiguration_signals:
+  - distributed.consistent-hashing.misconfig.modulo-hash
+recommendation: "Use consistent hashing with virtual nodes for distributed shard selection to bound rebalancing churn."

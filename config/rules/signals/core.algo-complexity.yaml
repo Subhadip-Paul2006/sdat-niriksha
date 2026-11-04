@@ -1,0 +1,11 @@
+# Rule: Algorithmic Complexity and Loop Safeguards
+concept_id: core.algo-complexity
+requires_any:
+  - core.algo-complexity.presence.hashmap
+  - core.algo-complexity.presence.indexed
+  - core.algo-complexity.presence.pagination
+  - core.algo-complexity.presence.bounded-loop
+min_confidence: 0.5
+misconfiguration_signals:
+  - core.algo-complexity.misconfig.nested-unbounded
+recommendation: "Replace nested O(n^2) loops with O(1) hash lookups or enforce pagination boundaries."

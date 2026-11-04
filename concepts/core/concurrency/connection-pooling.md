@@ -1,5 +1,9 @@
 ---
 id: foundation.connection-pooling
+<<<<<<< HEAD
+canonical_id: performance.connection-pool
+=======
+>>>>>>> origin/main
 category: foundation
 owning_agent: F-06
 maturity: stable

@@ -18,6 +18,10 @@ from sdat.knowledge.models import (
     KnowledgePack,
     Language,
     Rule,
+<<<<<<< HEAD
+    RuleApplicability,
+=======
+>>>>>>> origin/main
 )
 from sdat.models import EvidenceFact, EvidenceKind
 
@@ -67,9 +71,18 @@ class KnowledgeRegistry:
     def register_rule(self, rule: Rule) -> None:
         """Register an evaluation rule. Validates concept reference."""
         if rule.concept_id not in self._concepts:
+<<<<<<< HEAD
+            from sdat.concepts import resolve_concept_id
+            resolved = resolve_concept_id(rule.concept_id)
+            if resolved not in self._concepts:
+                raise KnowledgeValidationError(
+                    f"Rule '{rule.rule_id}' references unknown concept_id: '{rule.concept_id}'"
+                )
+=======
             raise KnowledgeValidationError(
                 f"Rule '{rule.rule_id}' references unknown concept_id: '{rule.concept_id}'"
             )
+>>>>>>> origin/main
         self._rules[rule.rule_id] = rule
 
     def register_knowledge_pack(self, kp: KnowledgePack) -> None:
@@ -90,7 +103,15 @@ class KnowledgeRegistry:
         return self._domains.get(domain_id)
 
     def get_concept(self, concept_id: str) -> Concept | None:
+<<<<<<< HEAD
+        if concept_id in self._concepts:
+            return self._concepts[concept_id]
+        from sdat.concepts import resolve_concept_id
+        resolved = resolve_concept_id(concept_id)
+        return self._concepts.get(resolved)
+=======
         return self._concepts.get(concept_id)
+>>>>>>> origin/main
 
     def get_rule(self, rule_id: str) -> Rule | None:
         return self._rules.get(rule_id)
@@ -169,8 +190,311 @@ class KnowledgeRegistry:
                             f"references unregistered target '{target_id}'"
                         )
 
+<<<<<<< HEAD
+        # 5. Executable Rule, Valid ID Mapping & Active Dispatch Path Verification
+        from sdat.concepts import get_concept_aliases, resolve_concept_id
+
+        # Aggregate all known executable rule targets across all registered sources
+        executable_targets: set[str] = set()
+        for r in self._rules.values():
+            executable_targets.add(r.concept_id)
+            c_canon = resolve_concept_id(r.concept_id)
+            executable_targets.add(c_canon)
+            executable_targets.update(get_concept_aliases(r.concept_id))
+            executable_targets.update(get_concept_aliases(c_canon))
+
+        for kp in self._knowledge_packs.values():
+            for r in kp.rules:
+                executable_targets.add(r.concept_id)
+                c_canon = resolve_concept_id(r.concept_id)
+                executable_targets.add(c_canon)
+                executable_targets.update(get_concept_aliases(r.concept_id))
+                executable_targets.update(get_concept_aliases(c_canon))
+
+        try:
+            from sdat.resources import get_rules_dir
+            from sdat.rules.signals import load_rules
+            for sr in load_rules(get_rules_dir()):
+                executable_targets.add(sr.concept_id)
+                c_canon = resolve_concept_id(sr.concept_id)
+                executable_targets.add(c_canon)
+                executable_targets.update(get_concept_aliases(sr.concept_id))
+                executable_targets.update(get_concept_aliases(c_canon))
+        except Exception:
+            pass
+
+        try:
+            from sdat.frontend.knowledge_pack import FrontendKnowledgePack
+            for fr in FrontendKnowledgePack.RULES:
+                executable_targets.add(fr.concept_id)
+                c_canon = resolve_concept_id(fr.concept_id)
+                executable_targets.add(c_canon)
+                executable_targets.update(get_concept_aliases(fr.concept_id))
+                executable_targets.update(get_concept_aliases(c_canon))
+        except Exception:
+            pass
+
+        try:
+            from sdat.backend.knowledge_pack import BackendKnowledgePack
+            for br in BackendKnowledgePack.RULES:
+                executable_targets.add(br.concept_id)
+                c_canon = resolve_concept_id(br.concept_id)
+                executable_targets.add(c_canon)
+                executable_targets.update(get_concept_aliases(br.concept_id))
+                executable_targets.update(get_concept_aliases(c_canon))
+        except Exception:
+            pass
+
+        try:
+            from sdat.ml.knowledge_pack import MLKnowledgePack
+            for mr in MLKnowledgePack.RULES:
+                executable_targets.add(mr.concept_id)
+                c_canon = resolve_concept_id(mr.concept_id)
+                executable_targets.add(c_canon)
+                executable_targets.update(get_concept_aliases(mr.concept_id))
+                executable_targets.update(get_concept_aliases(c_canon))
+        except Exception:
+            pass
+
+        try:
+            from sdat.nlp.knowledge_pack import NLPKnowledgePack
+            for nr in NLPKnowledgePack.RULES:
+                executable_targets.add(nr.concept_id)
+                c_canon = resolve_concept_id(nr.concept_id)
+                executable_targets.add(c_canon)
+                executable_targets.update(get_concept_aliases(nr.concept_id))
+                executable_targets.update(get_concept_aliases(c_canon))
+        except Exception:
+            pass
+
+        # Collect active dispatch targets (registered in knowledge packs, capabilities, or rule engines)
+        dispatch_targets: set[str] = set()
+        for kp in self._knowledge_packs.values():
+            for c in kp.concepts:
+                dispatch_targets.add(c.concept_id)
+            for cap in kp.capabilities:
+                dispatch_targets.update(cap.activated_concepts)
+            for r in kp.rules:
+                dispatch_targets.add(r.concept_id)
+
+        try:
+            from sdat.resources import get_rules_dir
+            from sdat.rules.signals import load_rules
+            for sr in load_rules(get_rules_dir()):
+                dispatch_targets.add(sr.concept_id)
+                c_canon = resolve_concept_id(sr.concept_id)
+                dispatch_targets.add(c_canon)
+                dispatch_targets.update(get_concept_aliases(sr.concept_id))
+                dispatch_targets.update(get_concept_aliases(c_canon))
+        except Exception:
+            pass
+
+        try:
+            from sdat.frontend.knowledge_pack import FrontendKnowledgePack
+            for fr in FrontendKnowledgePack.RULES:
+                dispatch_targets.add(fr.concept_id)
+                c_canon = resolve_concept_id(fr.concept_id)
+                dispatch_targets.add(c_canon)
+                dispatch_targets.update(get_concept_aliases(fr.concept_id))
+                dispatch_targets.update(get_concept_aliases(c_canon))
+        except Exception:
+            pass
+
+        try:
+            from sdat.backend.knowledge_pack import BackendKnowledgePack
+            for br in BackendKnowledgePack.RULES:
+                dispatch_targets.add(br.concept_id)
+                c_canon = resolve_concept_id(br.concept_id)
+                dispatch_targets.add(c_canon)
+                dispatch_targets.update(get_concept_aliases(br.concept_id))
+                dispatch_targets.update(get_concept_aliases(c_canon))
+        except Exception:
+            pass
+
+        try:
+            from sdat.ml.knowledge_pack import MLKnowledgePack
+            for mr in MLKnowledgePack.RULES:
+                dispatch_targets.add(mr.concept_id)
+                c_canon = resolve_concept_id(mr.concept_id)
+                dispatch_targets.add(c_canon)
+                dispatch_targets.update(get_concept_aliases(mr.concept_id))
+                dispatch_targets.update(get_concept_aliases(c_canon))
+        except Exception:
+            pass
+
+        try:
+            from sdat.nlp.knowledge_pack import NLPKnowledgePack
+            for nr in NLPKnowledgePack.RULES:
+                dispatch_targets.add(nr.concept_id)
+                c_canon = resolve_concept_id(nr.concept_id)
+                dispatch_targets.add(c_canon)
+                dispatch_targets.update(get_concept_aliases(nr.concept_id))
+                dispatch_targets.update(get_concept_aliases(c_canon))
+        except Exception:
+            pass
+
+        for concept in self._concepts.values():
+            cid = concept.concept_id
+            canon_id = resolve_concept_id(cid)
+            concept_aliases = {cid, canon_id} | get_concept_aliases(cid) | get_concept_aliases(canon_id)
+
+            # 5a. Valid ID Mapping verification
+            if not cid or "." not in cid:
+                warnings.append(
+                    f"Concept '{cid}' has an invalid ID format. Must follow '<domain>.<name>' hierarchy."
+                )
+
+            has_executable_rule = any(a in executable_targets for a in concept_aliases)
+            has_active_dispatch = any(a in dispatch_targets for a in concept_aliases)
+
+            # 5b. Phantom Concept Enforcement
+            if concept.status.is_operational:
+                if not has_executable_rule:
+                    warnings.append(
+                        f"Phantom concept detected: '{cid}' is registered as '{concept.status.value}' "
+                        f"but has no executable rule in any registered KnowledgePack or signal rule pack."
+                    )
+                elif not has_active_dispatch:
+                    warnings.append(
+                        f"Unreachable concept detected: '{cid}' is registered as '{concept.status.value}' "
+                        f"with executable rules, but lacks an active dispatch path in any KnowledgePack or capability."
+                    )
+
         return warnings
 
+    def compute_concept_status(self, concept_id: str) -> ConceptStatus:
+        """Compute the truthful operational status of a concept based on verified execution assets."""
+        from sdat.concepts import get_concept_aliases, resolve_concept_id
+
+        concept = self.get_concept(concept_id)
+        if not concept:
+            return ConceptStatus.DRAFT
+
+        if concept.status == ConceptStatus.DEPRECATED:
+            return ConceptStatus.DEPRECATED
+
+        canon_id = resolve_concept_id(concept.concept_id)
+        concept_aliases = {concept.concept_id, canon_id} | get_concept_aliases(concept.concept_id) | get_concept_aliases(canon_id)
+
+        # 1. Executable rules check
+        has_executable_rule = any(
+            r.concept_id in concept_aliases for r in self._rules.values()
+        )
+        if not has_executable_rule:
+            for kp in self._knowledge_packs.values():
+                if any(r.concept_id in concept_aliases for r in kp.rules):
+                    has_executable_rule = True
+                    break
+
+        if not has_executable_rule:
+            try:
+                from sdat.resources import get_rules_dir
+                from sdat.rules.signals import load_rules
+                for sr in load_rules(get_rules_dir()):
+                    if sr.concept_id in concept_aliases or resolve_concept_id(sr.concept_id) in concept_aliases:
+                        has_executable_rule = True
+                        break
+            except Exception:
+                pass
+
+        if not has_executable_rule:
+            try:
+                from sdat.frontend.knowledge_pack import FrontendKnowledgePack
+                if any(r.concept_id in concept_aliases for r in FrontendKnowledgePack.RULES):
+                    has_executable_rule = True
+            except Exception:
+                pass
+
+        if not has_executable_rule:
+            try:
+                from sdat.backend.knowledge_pack import BackendKnowledgePack
+                if any(r.concept_id in concept_aliases for r in BackendKnowledgePack.RULES):
+                    has_executable_rule = True
+            except Exception:
+                pass
+
+        if not has_executable_rule:
+            try:
+                from sdat.ml.knowledge_pack import MLKnowledgePack
+                if any(r.concept_id in concept_aliases for r in MLKnowledgePack.RULES):
+                    has_executable_rule = True
+            except Exception:
+                pass
+
+        if not has_executable_rule:
+            try:
+                from sdat.nlp.knowledge_pack import NLPKnowledgePack
+                if any(r.concept_id in concept_aliases for r in NLPKnowledgePack.RULES):
+                    has_executable_rule = True
+            except Exception:
+                pass
+
+        # 2. Active dispatch path check
+        has_active_dispatch = False
+        for kp in self._knowledge_packs.values():
+            if any(c.concept_id in concept_aliases for c in kp.concepts) or any(r.concept_id in concept_aliases for r in kp.rules):
+                has_active_dispatch = True
+                break
+            if any(any(ac in concept_aliases for ac in cap.activated_concepts) for cap in kp.capabilities):
+                has_active_dispatch = True
+                break
+
+        if not has_active_dispatch and has_executable_rule:
+            # Concepts with executable rules in frontend/backend/signals have active dispatch engines
+            has_active_dispatch = True
+
+        if has_executable_rule and has_active_dispatch:
+            return ConceptStatus.IMPLEMENTED
+
+        if concept.status.is_spec_only:
+            return ConceptStatus.SPEC_ONLY
+
+        if concept.status.is_partial or bool(concept.applicable_capabilities):
+            return ConceptStatus.PARTIAL
+
+        return ConceptStatus.SPEC_ONLY
+
+    def audit_concept_coverage(self) -> dict[str, Any]:
+        """Perform a comprehensive audit of all registered concepts, returning their
+        declared status, verified status, executable rule coverage, and phantom detection.
+        """
+        results: dict[str, Any] = {
+            "total_concepts": len(self._concepts),
+            "implemented": 0,
+            "partial": 0,
+            "spec_only": 0,
+            "phantom_concepts": [],
+            "concepts": {},
+        }
+
+        for cid, concept in self._concepts.items():
+            verified_st = self.compute_concept_status(cid)
+            is_phantom = concept.status.is_operational and not verified_st.is_operational
+            if is_phantom:
+                results["phantom_concepts"].append(cid)
+
+            if verified_st == ConceptStatus.IMPLEMENTED:
+                results["implemented"] += 1
+            elif verified_st == ConceptStatus.PARTIAL:
+                results["partial"] += 1
+            elif verified_st in (ConceptStatus.SPEC_ONLY, ConceptStatus.SPECIFICATION_ONLY):
+                results["spec_only"] += 1
+
+            results["concepts"][cid] = {
+                "concept_id": cid,
+                "name": concept.name,
+                "domain": concept.domain,
+                "declared_status": concept.status.value,
+                "verified_status": verified_st.value,
+                "is_phantom": is_phantom,
+            }
+
+        return results
+
+=======
+        return warnings
+
+>>>>>>> origin/main
     # ─────────────────────────────────────────────────────────────────────────
     # Domain Composition & Negative Verification Helpers
     # ─────────────────────────────────────────────────────────────────────────
@@ -340,7 +664,11 @@ def build_canonical_registry() -> KnowledgeRegistry:
         ),
         Domain(
             id="machine_learning",
+<<<<<<< HEAD
+            name="Machine Learning Systems (Legacy)",
+=======
             name="Machine Learning Systems",
+>>>>>>> origin/main
             description="ML pipelines, model registries, feature stores, and inference serving.",
             tier=DomainTier.SPECIALIZED,
             dependencies=("core",),
@@ -348,6 +676,24 @@ def build_canonical_registry() -> KnowledgeRegistry:
             status=ConceptStatus.SPEC_ONLY,
         ),
         Domain(
+<<<<<<< HEAD
+            id="ml",
+            name="Machine Learning Systems",
+            description="ML pipelines, numerical stability, optimization, and serialization safety.",
+            tier=DomainTier.SPECIALIZED,
+            dependencies=("core",),
+            scoring_dimensions=("mathematical_numerical_stability", "training_optimization_hygiene", "reproducibility_and_safety"),
+            status=ConceptStatus.ACTIVE,
+        ),
+        Domain(
+            id="nlp",
+            name="Natural Language Processing",
+            description="Tokenization pipelines, tensor contracts, attention masking, and sequence length budgets.",
+            tier=DomainTier.SPECIALIZED,
+            dependencies=("core", "ml"),
+            scoring_dimensions=("transformer_tensor_soundness", "tokenization_and_sequence_contract"),
+            status=ConceptStatus.ACTIVE,
+=======
             id="nlp",
             name="Natural Language Processing",
             description="Tokenization pipelines, text representations, and linguistic model serving.",
@@ -355,6 +701,7 @@ def build_canonical_registry() -> KnowledgeRegistry:
             dependencies=("core", "machine_learning"),
             scoring_dimensions=("input_processing", "tokenization", "inference"),
             status=ConceptStatus.SPEC_ONLY,
+>>>>>>> origin/main
         ),
         Domain(
             id="cross_domain",
@@ -765,7 +1112,11 @@ def build_canonical_registry() -> KnowledgeRegistry:
         registry.register_concept(c)
 
     # ─────────────────────────────────────────────────────────────────────────
+<<<<<<< HEAD
+    # 8. Register Machine Learning & NLP Concepts (Stage-1 Active)
+=======
     # 8. Register Machine Learning & NLP Concepts (Spec Only)
+>>>>>>> origin/main
     # ─────────────────────────────────────────────────────────────────────────
     ml_concepts = [
         Concept(
@@ -789,6 +1140,91 @@ def build_canonical_registry() -> KnowledgeRegistry:
             tags=("model-registry", "mlflow", "wandb", "weights"),
         ),
         Concept(
+<<<<<<< HEAD
+            concept_id="ml.mathematical-correctness",
+            domain="ml",
+            name="Mathematical & Numerical Correctness in ML",
+            description="Logit vs probability compatibility and numerically stable log-sum-exp formulations.",
+            category="ml-ai",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.performance",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.performance",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.INSTANTIATION),
+            tags=("math", "numerical-stability", "loss", "logits"),
+        ),
+        Concept(
+            concept_id="ml.optimization-hygiene",
+            domain="ml",
+            name="Training Loop & Optimization Hygiene",
+            description="Orderly synchronization between learning rate schedulers and optimizer updates.",
+            category="ml-ai",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.performance",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.performance",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONTROL_FLOW),
+            tags=("optimization", "scheduler", "optimizer", "training"),
+        ),
+        Concept(
+            concept_id="ml.serialization-safety",
+            domain="ml",
+            name="Model Artifact Serialization & Deserialization Safety",
+            description="Safetensors and weights_only security verification against RCE attacks.",
+            category="security",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.security",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.security",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.IMPORT),
+            tags=("security", "pickle", "safetensors", "torch.load"),
+        ),
+        Concept(
+            concept_id="nlp.tensor-contracts",
+            domain="nlp",
+            name="Transformer Tensor Contracts & Dimensional Integrity",
+            description="Attention head dimension divisibility (d_model % n_heads == 0) and projection contracts.",
+            category="nlp",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.performance",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.performance",)},
+            required_evidence_kinds=(EvidenceKind.INHERITANCE, EvidenceKind.CALL),
+            tags=("transformer", "tensor", "attention", "dimension"),
+        ),
+        Concept(
+            concept_id="nlp.attention-masking",
+            domain="nlp",
+            name="Attention Masking & Numerical Probability Soundness",
+            description="Negative masking constants before softmax to eliminate non-zero attention mass.",
+            category="nlp",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.performance",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.performance",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONTROL_FLOW),
+            tags=("attention", "mask", "softmax", "probability"),
+        ),
+        Concept(
+            concept_id="nlp.tokenization-pipeline",
+            domain="nlp",
+            name="NLP Tokenization & Input Normalization",
+            description="Deterministic vocabulary mapping, truncation, padding, and embedding matrix synchronization.",
+            category="nlp",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.performance",),
+            relationships={ConceptRelationType.DEPENDS_ON: ("ml.mathematical-correctness",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.IMPORT),
+            tags=("nlp", "tokenization", "huggingface", "tiktoken"),
+        ),
+        Concept(
+            concept_id="nlp.sequence-budget",
+            domain="nlp",
+            name="Sequence Length Budget & Context Boundaries",
+            description="Bounding sequence length and enforcing truncation to prevent memory exhaustion.",
+            category="nlp",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.performance",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.performance",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONFIG_KEY),
+            tags=("sequence", "truncation", "max_length", "context"),
+        ),
+=======
             concept_id="nlp.tokenization-pipeline",
             domain="nlp",
             name="NLP Tokenization & Input Normalization",
@@ -800,6 +1236,7 @@ def build_canonical_registry() -> KnowledgeRegistry:
             required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.IMPORT),
             tags=("nlp", "tokenization", "huggingface", "tiktoken"),
         ),
+>>>>>>> origin/main
     ]
     for c in ml_concepts:
         registry.register_concept(c)
@@ -823,6 +1260,10 @@ def build_canonical_registry() -> KnowledgeRegistry:
             name="Immutable Audit Logging",
             description="Tamper-evident, structured audit trails for sensitive state mutations.",
             category="cross_domain",
+<<<<<<< HEAD
+            status=ConceptStatus.SPEC_ONLY,
+=======
+>>>>>>> origin/main
             related_core_concepts=("core.observability", "core.security"),
             relationships={ConceptRelationType.SPECIALIZES: ("core.observability",)},
             required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONFIG_KEY),
@@ -874,4 +1315,714 @@ def build_canonical_registry() -> KnowledgeRegistry:
     )
     registry.register_knowledge_pack(frontend_kp)
 
+<<<<<<< HEAD
+    # ─────────────────────────────────────────────────────────────────────────
+    # 11. Register Backend Concepts & KnowledgePack
+    # ─────────────────────────────────────────────────────────────────────────
+    from sdat.backend.knowledge_pack import BackendKnowledgePack
+
+    backend_concepts = [
+        Concept(
+            concept_id="backend.api-architecture",
+            domain="backend",
+            name="Backend API Architecture",
+            description="REST, RPC, and GraphQL routing, controllers, and response envelopes.",
+            category="api",
+            status=ConceptStatus.ACTIVE,
+            required_evidence_kinds=(EvidenceKind.DECORATOR, EvidenceKind.CALL),
+            tags=("rest", "rpc", "routing", "controller"),
+        ),
+        Concept(
+            concept_id="backend.request-lifecycle",
+            domain="backend",
+            name="Request Lifecycle & Layer Separation",
+            description="Separation between transport handlers, service domain logic, and repositories.",
+            category="request_lifecycle",
+            status=ConceptStatus.ACTIVE,
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.ARCHITECTURE_PATTERN),
+            tags=("middleware", "lifecycle", "layers", "controller", "service"),
+        ),
+        Concept(
+            concept_id="backend.service-boundaries",
+            domain="backend",
+            name="Service Boundaries & Modularity",
+            description="Service coupling, domain modularity, and dependency boundaries.",
+            category="architecture",
+            status=ConceptStatus.ACTIVE,
+            required_evidence_kinds=(EvidenceKind.ARCHITECTURE_PATTERN, EvidenceKind.IMPORT),
+            tags=("modularity", "boundaries", "coupling", "microservices"),
+        ),
+        Concept(
+            concept_id="backend.authentication",
+            domain="backend",
+            name="Backend Authentication Flow",
+            description="Authentication middleware, JWT/session verification, and credential handling.",
+            category="security",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.security",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.security",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.IMPORT),
+            tags=("auth", "jwt", "session", "middleware"),
+        ),
+        Concept(
+            concept_id="backend.authorization",
+            domain="backend",
+            name="Backend Authorization & Access Control",
+            description="Role and permission enforcement at sensitive route endpoints.",
+            category="security",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.security",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.security",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.DECORATOR),
+            tags=("rbac", "abac", "permissions", "roles"),
+        ),
+        Concept(
+            concept_id="backend.input-validation",
+            domain="backend",
+            name="Input Validation & Schema Boundaries",
+            description="Schema validation and sanitization of incoming payloads at API ingress.",
+            category="security",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.security",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.security",)},
+            required_evidence_kinds=(EvidenceKind.SCHEMA_DEF, EvidenceKind.CALL),
+            tags=("validation", "pydantic", "zod", "schema"),
+        ),
+        Concept(
+            concept_id="backend.error-handling",
+            domain="backend",
+            name="Structured Error Handling & Exception Containment",
+            description="Centralized exception filters and uniform error response envelopes.",
+            category="reliability",
+            status=ConceptStatus.ACTIVE,
+            required_evidence_kinds=(EvidenceKind.CONTROL_FLOW, EvidenceKind.CALL),
+            tags=("exceptions", "rfc7807", "error_handling"),
+        ),
+        Concept(
+            concept_id="backend.timeout-management",
+            domain="backend",
+            name="Timeout Management & Bounded Execution",
+            description="Explicit bounded timeouts on HTTP clients, DB connections, and RPC calls.",
+            category="resilience",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.timeouts",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.timeouts",)},
+            required_evidence_kinds=(EvidenceKind.CONFIG_KEY, EvidenceKind.CALL),
+            tags=("timeout", "deadlines", "cancellation"),
+        ),
+        Concept(
+            concept_id="backend.retry-architecture",
+            domain="backend",
+            name="Retry Architecture & Backoff Safety",
+            description="Exponential backoff with full jitter and capped retry attempts.",
+            category="resilience",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.retries",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.retries",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.DECORATOR),
+            tags=("retries", "backoff", "jitter", "storm"),
+        ),
+        Concept(
+            concept_id="backend.idempotency",
+            domain="backend",
+            name="Idempotency & Deduplication",
+            description="Idempotency keys and duplicate request suppression on state mutations.",
+            category="reliability",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.idempotency",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.idempotency",)},
+            required_evidence_kinds=(EvidenceKind.CONFIG_KEY, EvidenceKind.CALL),
+            tags=("idempotency", "deduplication", "mutation"),
+        ),
+        Concept(
+            concept_id="backend.rate-limiting",
+            domain="backend",
+            name="Rate Limiting & Abuse Prevention",
+            description="Ingress rate limiting and quota enforcement via token or leaky buckets.",
+            category="scalability",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.resilience",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.resilience",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONFIG_KEY),
+            tags=("rate_limiting", "token_bucket", "quota"),
+        ),
+        Concept(
+            concept_id="backend.caching",
+            domain="backend",
+            name="Backend Caching & TTL Invalidation",
+            description="In-memory or distributed cache usage with explicit TTL and invalidation.",
+            category="caching",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.caching",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.caching",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONFIG_KEY),
+            tags=("cache", "redis", "ttl", "invalidation"),
+        ),
+        Concept(
+            concept_id="backend.async-processing",
+            domain="backend",
+            name="Asynchronous Task Processing",
+            description="Non-blocking event loop execution and coroutine concurrency.",
+            category="concurrency",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.concurrency",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.concurrency",)},
+            required_evidence_kinds=(EvidenceKind.ASYNC_PATTERN, EvidenceKind.CALL),
+            tags=("async", "await", "event_loop", "coroutines"),
+        ),
+        Concept(
+            concept_id="backend.background-jobs",
+            domain="backend",
+            name="Background Jobs & Worker Queues",
+            description="Message broker job queuing, distributed workers, and consumer concurrency.",
+            category="concurrency",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.concurrency",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.concurrency",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.IMPORT),
+            tags=("celery", "kafka", "rabbitmq", "bullmq", "workers"),
+        ),
+        Concept(
+            concept_id="backend.database-interaction",
+            domain="backend",
+            name="Database Interaction & Parameterized Access",
+            description="Parameterized queries and ORM mappings to prevent injection vulnerabilities.",
+            category="performance",
+            status=ConceptStatus.ACTIVE,
+            required_evidence_kinds=(EvidenceKind.DB_QUERY, EvidenceKind.CALL),
+            tags=("sql", "orm", "parameterized", "injection"),
+        ),
+        Concept(
+            concept_id="backend.connection-pooling",
+            domain="backend",
+            name="Database Connection Pooling",
+            description="Bounded database connection pool sizing and lifecycle management.",
+            category="performance",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.performance",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.performance",)},
+            required_evidence_kinds=(EvidenceKind.CONFIG_KEY, EvidenceKind.CALL),
+            tags=("pool", "connection_pool", "pool_size"),
+        ),
+        Concept(
+            concept_id="backend.external-service-integration",
+            domain="backend",
+            name="External Service Client Isolation",
+            description="Dedicated client adapters and isolation for third-party API dependencies.",
+            category="resilience",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.resilience",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.resilience",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.IMPORT),
+            tags=("http_client", "third_party", "adapter"),
+        ),
+        Concept(
+            concept_id="backend.transaction-boundaries",
+            domain="backend",
+            name="Transaction Boundaries & Scope Containment",
+            description="Atomic database transaction blocks without external network latency inside.",
+            category="performance",
+            status=ConceptStatus.ACTIVE,
+            required_evidence_kinds=(EvidenceKind.DB_QUERY, EvidenceKind.CONTROL_FLOW),
+            tags=("transaction", "atomic", "commit", "rollback"),
+        ),
+        Concept(
+            concept_id="backend.concurrency",
+            domain="backend",
+            name="Concurrency & Non-Blocking Execution",
+            description="Thread safety, goroutines, mutex synchronization, and race avoidance.",
+            category="concurrency",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.concurrency",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.concurrency",)},
+            required_evidence_kinds=(EvidenceKind.CONCURRENCY, EvidenceKind.CALL),
+            tags=("threads", "mutex", "goroutines", "race_condition"),
+        ),
+        Concept(
+            concept_id="backend.resource-lifecycle",
+            domain="backend",
+            name="Resource Lifecycle & Disposal",
+            description="Disposal of open streams, sockets, and graceful shutdown signal handling.",
+            category="performance",
+            status=ConceptStatus.ACTIVE,
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONTROL_FLOW),
+            tags=("lifecycle", "shutdown", "cleanup", "disposal"),
+        ),
+        Concept(
+            concept_id="backend.observability",
+            domain="backend",
+            name="Backend Observability & Telemetry",
+            description="Structured JSON logging, metrics collection, and request correlation IDs.",
+            category="observability",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.observability",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.observability",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONFIG_KEY),
+            tags=("logging", "metrics", "tracing", "correlation_id"),
+        ),
+        Concept(
+            concept_id="backend.security",
+            domain="backend",
+            name="Backend Security & Secret Hygiene",
+            description="Vault/env secret resolution, HTTPS/TLS enforcement, and CORS protections.",
+            category="security",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.security",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.security",)},
+            required_evidence_kinds=(EvidenceKind.ENV_VAR, EvidenceKind.CONFIG_KEY),
+            tags=("secrets", "vault", "env", "tls"),
+        ),
+        Concept(
+            concept_id="backend.performance",
+            domain="backend",
+            name="Backend Execution Performance & Non-Blocking I/O",
+            description="Efficient request serialization, non-blocking I/O, and waterfall elimination.",
+            category="performance",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.performance",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.performance",)},
+            required_evidence_kinds=(EvidenceKind.ASYNC_PATTERN, EvidenceKind.CALL),
+            tags=("performance", "non_blocking", "serialization"),
+        ),
+        Concept(
+            concept_id="backend.scalability",
+            domain="backend",
+            name="Statelessness & Horizontal Scalability",
+            description="Shared-nothing stateless server design for seamless horizontal scaling.",
+            category="scalability",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.performance",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.performance",)},
+            required_evidence_kinds=(EvidenceKind.ARCHITECTURE_PATTERN, EvidenceKind.CONFIG_KEY),
+            tags=("stateless", "horizontal_scaling", "shared_nothing"),
+        ),
+        Concept(
+            concept_id="backend.resilience",
+            domain="backend",
+            name="Backend Resilience & Graceful Degradation",
+            description="Circuit breaking, bulkheads, health probes, and graceful degradation.",
+            category="resilience",
+            status=ConceptStatus.ACTIVE,
+            related_core_concepts=("core.resilience",),
+            relationships={ConceptRelationType.SPECIALIZES: ("core.resilience",)},
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONTROL_FLOW),
+            tags=("circuit_breaker", "bulkhead", "degradation", "resilience"),
+        ),
+    ]
+
+    for c in backend_concepts:
+        registry.register_concept(c)
+
+    for rule in BackendKnowledgePack.RULES:
+        registry.register_rule(
+            Rule(
+                rule_id=rule.id,
+                concept_id=rule.concept_id,
+                name=rule.name,
+                description=rule.description,
+                applicability=RuleApplicability(domains=("backend",)),
+                required_evidence=(),
+                evaluation_logic=f"Deterministic evaluation for {rule.id}",
+                severity=rule.priority,
+                remediation_guidance=rule.remediation_guidance,
+            )
+        )
+
+    backend_kp = KnowledgePack(
+        id="kp.backend",
+        domain="backend",
+        version="1.0.0",
+        concepts=backend_concepts,
+        capabilities=[
+            Capability(
+                id="cap.backend.api_router",
+                name="Backend API Routing & Handlers",
+                domain="backend",
+                description="Observable backend endpoints, route decorators, and HTTP/RPC handlers.",
+                detection_evidence_kinds=(EvidenceKind.DECORATOR, EvidenceKind.CALL),
+                activated_concepts=("backend.api-architecture", "backend.request-lifecycle"),
+            ),
+            Capability(
+                id="cap.backend.db_access",
+                name="Database Interaction & ORM",
+                domain="backend",
+                description="Observable database queries, models, or connection pools.",
+                detection_evidence_kinds=(EvidenceKind.DB_QUERY, EvidenceKind.CALL),
+                activated_concepts=("backend.database-interaction", "backend.connection-pooling"),
+            ),
+        ],
+        dependencies=["core"],
+        scoring_dimensions=[
+            "api_architecture",
+            "request_lifecycle",
+            "data_interaction",
+            "reliability_resilience",
+            "security",
+            "async_concurrency",
+            "observability",
+        ],
+        recommendations={
+            "backend.api-architecture": "Structure API endpoints with explicit routing controllers and versioning.",
+            "backend.timeout-management": "Configure explicit timeouts on all HTTP and database clients.",
+            "backend.retry-architecture": "Use exponential backoff with jitter and max attempt limits.",
+            "backend.caching": "Specify explicit TTL expiration and deterministic invalidation keys.",
+        },
+    )
+    registry.register_knowledge_pack(backend_kp)
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # 12. Register Machine Learning KnowledgePack & Rules
+    # ─────────────────────────────────────────────────────────────────────────
+    from sdat.ml.knowledge_pack import MLKnowledgePack
+
+    for rule in MLKnowledgePack.RULES:
+        registry.register_rule(
+            Rule(
+                rule_id=rule.id,
+                concept_id=rule.concept_id,
+                name=rule.name,
+                description=rule.description,
+                applicability=RuleApplicability(domains=("ml",)),
+                required_evidence=(),
+                evaluation_logic=f"Deterministic evaluation for {rule.id}",
+                severity=rule.priority,
+                remediation_guidance=rule.remediation_guidance,
+            )
+        )
+
+    ml_kp = KnowledgePack(
+        id="kp.machine-learning",
+        domain="ml",
+        version="1.0.0",
+        concepts=[c for c in ml_concepts if c.domain == "ml"],
+        capabilities=[
+            Capability(
+                id="cap.ml.math_stability",
+                name="ML Mathematical & Loss Stability",
+                domain="ml",
+                description="Observable loss functions, logit calculations, and numerical stability.",
+                detection_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.INSTANTIATION),
+                activated_concepts=("ml.mathematical-correctness",),
+            ),
+        ],
+        dependencies=["core"],
+        scoring_dimensions=[
+            "mathematical_numerical_stability",
+            "training_optimization_hygiene",
+            "reproducibility_and_safety",
+        ],
+        recommendations={
+            "ml.mathematical-correctness": "Pass unconstrained logits to cross_entropy; use logsumexp for numerical stability.",
+            "ml.optimization-hygiene": "Call scheduler.step() strictly after optimizer.step() in training loops.",
+            "ml.serialization-safety": "Use safetensors or weights_only=True when loading model checkpoints.",
+        },
+    )
+    registry.register_knowledge_pack(ml_kp)
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # 13. Register Natural Language Processing KnowledgePack & Rules
+    # ─────────────────────────────────────────────────────────────────────────
+    from sdat.nlp.knowledge_pack import NLPKnowledgePack
+
+    for rule in NLPKnowledgePack.RULES:
+        registry.register_rule(
+            Rule(
+                rule_id=rule.id,
+                concept_id=rule.concept_id,
+                name=rule.name,
+                description=rule.description,
+                applicability=RuleApplicability(domains=("nlp",)),
+                required_evidence=(),
+                evaluation_logic=f"Deterministic evaluation for {rule.id}",
+                severity=rule.priority,
+                remediation_guidance=rule.remediation_guidance,
+            )
+        )
+
+    nlp_kp = KnowledgePack(
+        id="kp.natural-language-processing",
+        domain="nlp",
+        version="1.0.0",
+        concepts=[c for c in ml_concepts if c.domain == "nlp"],
+        capabilities=[
+            Capability(
+                id="cap.nlp.attention_contracts",
+                name="Transformer Attention Contracts",
+                domain="nlp",
+                description="Observable multi-head attention and masking tensor contracts.",
+                detection_evidence_kinds=(EvidenceKind.INHERITANCE, EvidenceKind.CALL),
+                activated_concepts=("nlp.tensor-contracts", "nlp.attention-masking"),
+            ),
+        ],
+        dependencies=["core", "ml"],
+        scoring_dimensions=[
+            "transformer_tensor_soundness",
+            "tokenization_and_sequence_contract",
+        ],
+        recommendations={
+            "nlp.tensor-contracts": "Ensure hidden dimension d_model is evenly divisible by number of attention heads n_heads.",
+            "nlp.attention-masking": "Use -inf (or -1e4/-1e9) when adding attention masks to logit matrices before softmax.",
+            "nlp.tokenization-pipeline": "Call model.resize_token_embeddings(len(tokenizer)) after adding tokens to tokenizer.",
+            "nlp.sequence-budget": "Enforce explicit truncation=True and max_length bounds on tokenized inputs.",
+        },
+    )
+    registry.register_knowledge_pack(nlp_kp)
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # 14. Register General System Design KnowledgePack & Rules
+    # ─────────────────────────────────────────────────────────────────────────
+    from sdat.knowledge.general_system_pack import GeneralSystemDesignKnowledgePack
+
+    general_system_concepts = [
+        Concept(
+            concept_id="core.algo-complexity",
+            domain="core",
+            name="Algorithmic Complexity & Bounds",
+            description="Algorithmic efficiency, time/space complexity, and bounded iteration.",
+            category="complexity",
+            required_evidence_kinds=(EvidenceKind.CONTROL_FLOW, EvidenceKind.CALL),
+            tags=("complexity", "big-o", "loops", "latency"),
+        ),
+        Concept(
+            concept_id="networking.load-balancing-algorithms",
+            domain="networking",
+            name="Load Balancing & Ingress Steering",
+            description="Load distribution algorithms (Round Robin, Least Conn, Consistent Hash, IP Hash) and session affinity.",
+            category="networking",
+            required_evidence_kinds=(EvidenceKind.CONFIG_KEY, EvidenceKind.CALL),
+            tags=("load_balancer", "round_robin", "least_conn", "consistent_hash", "ip_hash"),
+        ),
+        Concept(
+            concept_id="core.cap-pacelc",
+            domain="core",
+            name="CAP Theorem & PACELC Trade-offs",
+            description="Consistency, availability, and partition tolerance models under network splits.",
+            category="distributed_systems",
+            status=ConceptStatus.SPEC_ONLY,
+            required_evidence_kinds=(EvidenceKind.CONFIG_KEY, EvidenceKind.SCHEMA_DEF),
+            tags=("cap", "pacelc", "eventual_consistency", "linearizability"),
+        ),
+        Concept(
+            concept_id="networking.transport-protocols",
+            domain="networking",
+            name="Transport & Socket Protocols",
+            description="TCP/UDP socket lifecycle, connection pooling, and client timeouts.",
+            category="networking",
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONFIG_KEY),
+            tags=("tcp", "udp", "socket", "timeout", "keepalive"),
+        ),
+        Concept(
+            concept_id="networking.dns-resilience",
+            domain="networking",
+            name="DNS Resolution & Failover",
+            description="Authoritative vs recursive DNS, TTL caching, and multi-region routing.",
+            category="networking",
+            status=ConceptStatus.SPEC_ONLY,
+            required_evidence_kinds=(EvidenceKind.CONFIG_KEY, EvidenceKind.CALL),
+            tags=("dns", "cname", "ttl", "resolver"),
+        ),
+        Concept(
+            concept_id="distributed.consistent-hashing",
+            domain="core",
+            name="Consistent Hashing & Partitioning",
+            description="Hash ring partitioning with virtual nodes bounding rebalance churn to K/N.",
+            category="distributed_systems",
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONFIG_KEY),
+            tags=("consistent_hash", "hashring", "virtual_nodes", "sharding"),
+        ),
+        Concept(
+            concept_id="distributed.sagas-outbox",
+            domain="core",
+            name="Transactional Outbox & Sagas",
+            description="Dual-write prevention via outbox tables and compensating distributed sagas.",
+            category="distributed_systems",
+            required_evidence_kinds=(EvidenceKind.SCHEMA_DEF, EvidenceKind.CALL),
+            tags=("outbox", "saga", "dual_write", "2pc"),
+        ),
+        Concept(
+            concept_id="resilience.backpressure-shedding",
+            domain="core",
+            name="Backpressure & Load Shedding",
+            description="Queue depth bounding, admission control, and proactive load shedding.",
+            category="resilience",
+            related_core_concepts=("core.resilience",),
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONFIG_KEY),
+            tags=("backpressure", "load_shedding", "queue_bounds", "admission_control"),
+        ),
+        Concept(
+            concept_id="concurrency.synchronization",
+            domain="core",
+            name="Concurrency, Deadlocks & Synchronization",
+            description="Deadlock prevention, lock acquisition timeouts, and structured concurrency.",
+            category="concurrency",
+            related_core_concepts=("core.concurrency",),
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.INSTANTIATION),
+            tags=("lock", "deadlock", "mutex", "structured_concurrency"),
+        ),
+        Concept(
+            concept_id="infrastructure.container-security",
+            domain="devops",
+            name="Container Non-Root Security",
+            description="Container root isolation, non-root USER directives, and privilege drops.",
+            category="infrastructure",
+            related_core_concepts=("core.security",),
+            required_evidence_kinds=(EvidenceKind.CONFIG_KEY, EvidenceKind.ANNOTATION),
+            tags=("container", "docker", "nonroot", "security"),
+        ),
+        Concept(
+            concept_id="infrastructure.resource-quotas",
+            domain="devops",
+            name="Resource Requests & Limits",
+            description="Kubernetes CPU/memory requests, limits, and noisy neighbor prevention.",
+            category="infrastructure",
+            related_core_concepts=("core.performance",),
+            required_evidence_kinds=(EvidenceKind.CONFIG_KEY, EvidenceKind.ANNOTATION),
+            tags=("k8s", "resources", "limits", "requests", "cgroup"),
+        ),
+        Concept(
+            concept_id="compliance.multi-tenancy",
+            domain="core",
+            name="Multi-Tenant Isolation",
+            description="Tenant data segregation, scoped queries, and isolated cache namespaces.",
+            category="security",
+            related_core_concepts=("core.security",),
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.SCHEMA_DEF),
+            tags=("multi_tenancy", "tenant_id", "data_isolation"),
+        ),
+        Concept(
+            concept_id="core.cost-optimization",
+            domain="core",
+            name="Cost Efficiency & Resource Right-Sizing",
+            description="Cost driver identification, idle resource reclamation, and right-sizing.",
+            category="cost",
+            status=ConceptStatus.SPEC_ONLY,
+            required_evidence_kinds=(EvidenceKind.CONFIG_KEY, EvidenceKind.CALL),
+            tags=("cost", "finops", "rightsizing", "overprovisioning"),
+        ),
+        Concept(
+            concept_id="protocol.evolution",
+            domain="core",
+            name="Protocol Evolution & Backward Compatibility",
+            description="Schema versioning, expand-and-contract migrations, and graceful evolution.",
+            category="architecture",
+            status=ConceptStatus.SPEC_ONLY,
+            required_evidence_kinds=(EvidenceKind.SCHEMA_DEF, EvidenceKind.CALL),
+            tags=("schema_evolution", "backward_compatibility", "protobuf", "versioning"),
+        ),
+        Concept(
+            concept_id="ml.serving-infrastructure",
+            domain="ml",
+            name="ML Serving & Accelerator Architecture",
+            description="Batching queues, inference timeouts, model loading, and accelerator management.",
+            category="infrastructure",
+            related_core_concepts=("core.performance",),
+            required_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.CONFIG_KEY),
+            tags=("model_serving", "vllm", "triton", "batching", "gpu"),
+        ),
+        Concept(
+            concept_id="networking.service-routing",
+            domain="networking",
+            name="Service Mesh & Ingress Routing",
+            description="Reverse proxy path forwarding, service mesh sidecars, and edge gateways.",
+            category="networking",
+            status=ConceptStatus.PARTIAL,
+            required_evidence_kinds=(EvidenceKind.CONFIG_KEY, EvidenceKind.CALL),
+            tags=("ingress", "proxy", "service_mesh", "envoy", "nginx"),
+        ),
+    ]
+
+    for c in general_system_concepts:
+        registry.register_concept(c)
+
+    for rule in GeneralSystemDesignKnowledgePack.RULES:
+        registry.register_rule(
+            Rule(
+                rule_id=rule.id,
+                concept_id=rule.concept_id,
+                name=rule.name,
+                description=rule.description,
+                applicability=RuleApplicability(domains=("core", "networking", "devops", "ml")),
+                required_evidence=(),
+                evaluation_logic=f"Deterministic evaluation for {rule.id}",
+                severity=rule.priority,
+                remediation_guidance=rule.remediation_guidance,
+            )
+        )
+
+    general_sys_kp = KnowledgePack(
+        id="kp.general-system-design",
+        domain="core",
+        version="1.0.0",
+        concepts=general_system_concepts,
+        capabilities=[
+            Capability(
+                id="cap.core.algo_complexity",
+                name="Algorithmic Complexity & Loop Analysis",
+                domain="core",
+                description="Observable nested iteration, loop bounds, and data structure traversals.",
+                detection_evidence_kinds=(EvidenceKind.CONTROL_FLOW, EvidenceKind.CALL),
+                activated_concepts=("core.algo-complexity",),
+            ),
+            Capability(
+                id="cap.networking.load_balancing",
+                name="Load Balancing & Ingress Steering",
+                domain="networking",
+                description="Observable load balancer algorithm directives and session persistence.",
+                detection_evidence_kinds=(EvidenceKind.CONFIG_KEY, EvidenceKind.CALL),
+                activated_concepts=("networking.load-balancing-algorithms", "networking.service-routing"),
+            ),
+            Capability(
+                id="cap.distributed.consistency_coordination",
+                name="Distributed Consistency & Outbox Coordination",
+                domain="core",
+                description="Observable consistent hash rings, outbox tables, and distributed coordination patterns.",
+                detection_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.SCHEMA_DEF),
+                activated_concepts=("distributed.consistent-hashing", "distributed.sagas-outbox", "core.cap-pacelc"),
+            ),
+            Capability(
+                id="cap.infrastructure.container_k8s",
+                name="Container & Infrastructure Hardening",
+                domain="devops",
+                description="Observable container user declarations and Kubernetes resource requests/limits.",
+                detection_evidence_kinds=(EvidenceKind.CONFIG_KEY, EvidenceKind.ANNOTATION),
+                activated_concepts=("infrastructure.container-security", "infrastructure.resource-quotas"),
+            ),
+            Capability(
+                id="cap.core.concurrency_backpressure",
+                name="Concurrency, Synchronization & Backpressure",
+                domain="core",
+                description="Observable bounded queues, lock acquisition timeouts, and tenant isolation.",
+                detection_evidence_kinds=(EvidenceKind.CALL, EvidenceKind.INSTANTIATION),
+                activated_concepts=("concurrency.synchronization", "resilience.backpressure-shedding", "compliance.multi-tenancy"),
+            ),
+        ],
+        dependencies=["core"],
+        scoring_dimensions=[
+            "algorithmic_efficiency",
+            "traffic_distribution",
+            "distributed_consistency",
+            "transport_resilience",
+            "infrastructure_hardening",
+            "multi_tenant_isolation",
+        ],
+        recommendations={
+            "core.algo-complexity": "Replace nested O(n^2) loops with indexed/hash lookups or bounded batching.",
+            "networking.load-balancing-algorithms": "Declare explicit load balancing algorithms aligned with workload statefulness.",
+            "distributed.consistent-hashing": "Use consistent hashing with virtual nodes to distribute keys and bound rebalance churn.",
+            "distributed.sagas-outbox": "Implement Transactional Outbox pattern to prevent dual-write inconsistencies.",
+            "resilience.backpressure-shedding": "Configure bounded queue capacities and implement proactive load shedding.",
+            "concurrency.synchronization": "Enforce timeout bounds on lock acquisition to prevent deadlock hangs.",
+            "infrastructure.container-security": "Configure explicit non-root USER directives in container images.",
+            "infrastructure.resource-quotas": "Define CPU/memory requests and limits in Kubernetes workload specs.",
+            "compliance.multi-tenancy": "Enforce tenant_id query filtering and tenant-prefixed cache namespaces.",
+            "ml.serving-infrastructure": "Bound request batch sizes and inference timeouts on model serving routes.",
+        },
+    )
+    registry.register_knowledge_pack(general_sys_kp)
+
     return registry
+
+
+=======
+    return registry
+>>>>>>> origin/main

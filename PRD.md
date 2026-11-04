@@ -285,6 +285,36 @@ The Research Agent only makes outbound requests to a configured allowlist of tru
 
 SDAT features a generic **AI Gateway** abstraction layer (`sdat/ai/gateway.py`) that decouples the audit engine from individual model vendors. SDAT agents and reporting tools interact with a standardized interface rather than binding directly to a single provider.
 
+<<<<<<< HEAD
+```mermaid
+flowchart TD
+    subgraph AUDIT_CORE["SDAT Deterministic Audit Core"]
+        FACTS["Verified EvidenceFacts"] --> SWARM["Two-Tier Swarm"]
+        SWARM --> MERGER["Deterministic Merger Engine"]
+        MERGER --> DECISIONS["Canonical Findings & Severity"]
+    end
+
+    subgraph SAFETY_WALL["Grounding & Invariant Safety Boundary"]
+        DECISIONS --> GROUNDING{"Grounding Validator\n(sdat/ai/grounding.py)"}
+        GROUNDING -- "Citations match AST" --> INJECT["Context-Bounded Payload (<=4k tokens)"]
+        GROUNDING -- "Hallucinated paths" --> REJECT["Prune / Reject Output"]
+    end
+
+    subgraph GATEWAY["AI Gateway (sdat/ai/gateway.py)"]
+        INJECT --> ADAPTER["Provider Interface"]
+        ADAPTER --> P_LOCAL["Local Models (Ollama, llama.cpp: Qwen, DeepSeek, Gemma, Phi)"]
+        ADAPTER --> P_FREE["Hosted / Free Endpoints (Groq, NVIDIA)"]
+        ADAPTER --> P_BYOK["BYOK Cloud APIs (Gemini, OpenAI, Anthropic, Kimi)"]
+    end
+
+    subgraph OUTPUT_ENHANCE["Enhanced Audit Presentation"]
+        ADAPTER --> NARRATIVE["Plain-Language Executive Summaries"]
+        ADAPTER --> CHAT_AI["Interactive SDAT Architecture Chat"]
+    end
+```
+
+=======
+>>>>>>> origin/main
 Supported Provider Classes:
 1. **Local / Open-Source Models:** Local model runtimes (Ollama, llama.cpp, OpenAI-compatible local servers) supporting model families such as Qwen Coder, DeepSeek, GPT-OSS, Devstral, Gemma (e.g. Gemma 4), Phi, GLM, and compatible models.
 2. **Hosted / Free-Access Providers:** Cloud-hosted or developer-tier endpoints offering free or community access (e.g., Groq, NVIDIA inference endpoints).
@@ -297,11 +327,66 @@ Unsupported capabilities gracefully disable corresponding features (e.g. vision 
 
 ### FR-8 — Report Generation & Archify Integration
 
+<<<<<<< HEAD
+SDAT integrates with **[Archify](https://github.com/tt-a1i/archify)** as the primary reporting, visualization, and architecture diagramming foundation:
+- Produces clean, readable, structured markdown reports and interactive architecture diagrams via **[Mermaid.io](https://mermaid.live)**.
+- Reports are 100% deterministic and complete when running with zero AI.
+- All findings remain traceable to verified `EvidenceFact` citations (file path + line range + snippet).
+
+```mermaid
+flowchart LR
+    subgraph INTAKE["1. Swarm Output"]
+        D_JSON["decisions.json"]
+        E_FACTS["EvidenceFacts"]
+    end
+
+    subgraph ARCHIFY_PIPELINE["2. Archify Visual Engine (tt-a1i/archify)"]
+        ARCHIFY_CORE["Archify Transformer"]
+        IR_SCHEMA["Archify JSON IR Schema\n(Validated & Sanitized)"]
+        D_JSON --> ARCHIFY_CORE
+        E_FACTS --> ARCHIFY_CORE
+        ARCHIFY_CORE --> IR_SCHEMA
+    end
+
+    subgraph VIZ_RENDER["3. Diagram & Report Rendering"]
+        IR_SCHEMA --> MMD_OUT["Native Mermaid.io Diagrams\n(Architecture, Sequences, Lifecycles)"]
+        IR_SCHEMA --> HTML_OUT["Self-Contained Interactive HTML\n(Zero external CDN dependencies)"]
+        IR_SCHEMA --> MD_OUT["Markdown Reports\n(01-inventory, 02-gaps, 03-misconf)"]
+    end
+```
+
+#### FR-8.1 — Archify Visual Architecture & Diagramming Specification
+Archify translates the audit findings into four visual representation types using standard Mermaid.io syntax:
+1. **System Architecture Topology:** Visualizes service boundaries, communication protocols, and missing components (e.g. red dashed nodes for missing circuit breakers or rate limiters).
+2. **Component Sequence Workflows:** Illustrates inter-service calls, timeouts, retry backoff delays, and fallback paths.
+3. **Data-Flow & State Lifecycle:** Tracks data mutation, caching TTL expirations, database transaction boundaries, and state consistency.
+4. **Decision Priority Matrix:** Structural visual breakdown mapping decisions across severity tiers (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `INFO`).
+
+```mermaid
+stateDiagram-v2
+    [*] --> FactExtraction : Language Scanners (AST)
+    FactExtraction --> SwarmEvaluation : EvidenceFact Emitted
+    
+    state SwarmEvaluation {
+        [*] --> CheckingRules
+        CheckingRules --> Implemented : Structural AST Proof Verified
+        CheckingRules --> Misconfigured : Smells / Anti-Patterns Observed
+        CheckingRules --> Missing : Expected Safeguard Absent
+        CheckingRules --> Unknown : Insufficient Evidence
+    }
+    
+    SwarmEvaluation --> ArchifyIR : Emit Decision Object
+    ArchifyIR --> MermaidDiagrams : Render Architecture & Sequence Graphs
+    MermaidDiagrams --> [*] : Persist to docs/audit/
+```
+
+=======
 SDAT uses **Archify** as the reporting and visualization foundation:
 - Produces clean, readable, structured markdown reports and interactive architecture diagrams.
 - Reports are 100% deterministic and complete when running with zero AI.
 - All findings remain traceable to verified `EvidenceFact` citations (file path + line range + snippet).
 
+>>>>>>> origin/main
 ### FR-9 — AI-Enhanced Reporting Experience (Optional)
 
 When an AI model is configured, Archify reports are enriched with an interpretive presentation layer:

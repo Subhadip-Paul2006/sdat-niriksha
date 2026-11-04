@@ -8,7 +8,11 @@ from __future__ import annotations
 
 from typing import Any, List, Optional
 
+<<<<<<< HEAD
+from sdat.models import EvidenceKind, FileSignals, Signal, SignalKind
+=======
 from sdat.models import FileSignals, Signal
+>>>>>>> origin/main
 from sdat.rules.engine import build_decisions
 
 
@@ -35,6 +39,31 @@ class FoundationAgent:
             if isinstance(s, Signal):
                 file_map.setdefault(str(s.file_path), []).append(s)
 
+<<<<<<< HEAD
+        absence_concepts = {
+            "ttl": "foundation.caching",
+            "retries": "resilience.retries",
+            "timeout": "resilience.timeouts",
+        }
+        for bundle in project_context.get("bundles", []):
+            for fact in getattr(bundle, "facts", ()):
+                concept_id = absence_concepts.get(fact.subject)
+                if fact.kind != EvidenceKind.ABSENT_PATTERN or not concept_id:
+                    continue
+                if bundle.concept_id != concept_id:
+                    continue
+                absence = Signal(
+                    concept_id=concept_id,
+                    kind=SignalKind.ABSENCE,
+                    file_path=fact.file_path,
+                    line_range=fact.line_range,
+                    evidence=fact.snippet,
+                    confidence=fact.extraction_confidence,
+                )
+                file_map.setdefault(str(fact.file_path), []).append(absence)
+
+=======
+>>>>>>> origin/main
         file_signals = [FileSignals(file=f, signals=sigs) for f, sigs in file_map.items()]
         project_type = project_context.get("project_type", "backend")
 
@@ -43,7 +72,20 @@ class FoundationAgent:
 
         # Filter by owned concepts if specified
         if self.owned_concepts:
+<<<<<<< HEAD
+            from sdat.concepts import get_concept_aliases, resolve_concept_id
+            owned_expanded: set[str] = set()
+            for oc in self.owned_concepts:
+                owned_expanded.update(get_concept_aliases(oc))
+            filtered_decisions = [
+                d for d in all_decisions
+                if d.concept_id in self.owned_concepts
+                or resolve_concept_id(d.concept_id) in owned_expanded
+                or d.concept_id in owned_expanded
+            ]
+=======
             filtered_decisions = [d for d in all_decisions if d.concept_id in self.owned_concepts]
+>>>>>>> origin/main
         else:
             filtered_decisions = all_decisions
 

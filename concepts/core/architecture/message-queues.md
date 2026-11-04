@@ -1,5 +1,9 @@
 ---
 id: foundation.message-queues
+<<<<<<< HEAD
+canonical_id: streaming.message-broker
+=======
+>>>>>>> origin/main
 category: foundation
 owning_agent: F-07
 maturity: stable

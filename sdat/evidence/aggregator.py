@@ -33,7 +33,11 @@ CONCEPT_KEYWORDS: dict[str, list[str]] = {
         "circuit_breaker", "pybreaker", "opossum", "resilience4j", "bpr",
         "circuitbreaker", "fallback",
     ],
+<<<<<<< HEAD
+    "resilience.retries": [
+=======
     "foundation.retries": [
+>>>>>>> origin/main
         "retry", "tenacity", "backoff", "retrying", "p-retry", "async-retry",
         "exponential_backoff", "jitter",
     ],
@@ -99,7 +103,11 @@ CONCEPT_KEYWORDS: dict[str, list[str]] = {
     "streaming.kafka": [
         "kafka", "confluent_kafka", "kafkajs", "kafka-python", "aiokafka",
     ],
+<<<<<<< HEAD
+    "resilience.timeouts": [
+=======
     "resilience.timeout": [
+>>>>>>> origin/main
         "timeout", "connect_timeout", "read_timeout", "request_timeout",
     ],
     "frontend.rendering": [
@@ -153,6 +161,57 @@ CONCEPT_KEYWORDS: dict[str, list[str]] = {
     "frontend.web3": [
         "wagmi", "rainbowkit", "web3modal", "useaccount", "useconnect", "sendtransaction",
     ],
+<<<<<<< HEAD
+    "core.algo-complexity": [
+        "nested", "quadratic", "on2", "complexity", "loop", "exponential",
+    ],
+    "networking.load-balancing-algorithms": [
+        "upstream", "load_balancing", "round_robin", "least_conn", "ip_hash", "session_affinity",
+    ],
+    "core.cap-pacelc": [
+        "cap", "pacelc", "linearizability", "eventual_consistency", "strong_consistency",
+    ],
+    "networking.transport-protocols": [
+        "socket", "tcp", "udp", "http2", "http3", "quic", "keepalive", "connect_timeout", "read_timeout",
+    ],
+    "networking.dns-resilience": [
+        "dns", "resolver", "cname", "dnssec", "doh", "split_horizon",
+    ],
+    "distributed.consistent-hashing": [
+        "consistent_hash", "hashring", "ketama", "vnode", "virtual_nodes", "rendezvous",
+    ],
+    "distributed.sagas-outbox": [
+        "outbox", "saga", "compensating_transaction", "dual_write", "two_phase_commit",
+    ],
+    "resilience.backpressure-shedding": [
+        "backpressure", "load_shedding", "admission_control", "queue_size", "maxsize", "concurrency_limit",
+    ],
+    "concurrency.synchronization": [
+        "mutex", "semaphore", "rwlock", "deadlock", "atomic", "threading.lock", "asyncio.lock",
+    ],
+    "infrastructure.container-security": [
+        "dockerfile", "nonroot", "user 1000", "gosu", "cap_drop",
+    ],
+    "infrastructure.resource-quotas": [
+        "resources.requests", "resources.limits", "cpu", "memory", "resourcequota",
+    ],
+    "compliance.multi-tenancy": [
+        "tenant_id", "multi_tenant", "organization_id", "tenant", "isolation",
+    ],
+    "core.cost-optimization": [
+        "cost", "spot_instances", "idle_timeout", "overprovisioning", "finops",
+    ],
+    "protocol.evolution": [
+        "protobuf", "avro", "schema_registry", "backward_compatible", "deprecated", "versioning",
+    ],
+    "ml.serving-infrastructure": [
+        "triton", "torchserve", "vllm", "tgi", "model_serving", "max_batch_size", "inference_timeout",
+    ],
+    "networking.service-routing": [
+        "ingress", "envoy", "nginx", "traefik", "virtualservice", "reverse_proxy", "gateway",
+    ],
+=======
+>>>>>>> origin/main
 }
 
 
