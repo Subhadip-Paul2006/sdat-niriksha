@@ -100,7 +100,7 @@ class OpenRouterAdapter(BaseAIAdapter):
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {self._api_key.strip()}",
-            "HTTP-Referer": "https://github.com/shubh06/sdat",
+            "HTTP-Referer": "https://github.com/Subhadip-Paul2006/DEV-Week3",
             "X-Title": "SDAT System Design Audit Tool",
         }
 
