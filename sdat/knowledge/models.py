@@ -48,10 +48,26 @@ class ConceptRelationType(str, Enum):
 
 class ConceptStatus(str, Enum):
     """Maturity and implementation lifecycle status of a concept."""
-    ACTIVE = "active"                 # Fully operational and evaluated by active rules
+    ACTIVE = "active"
+    IMPLEMENTED = "implemented"
+    PARTIAL = "partial"                 # Fully operational and evaluated by active rules
     DRAFT = "draft"                   # Concept drafted, rules under development
     DEPRECATED = "deprecated"         # Replaced or sunset
     SPEC_ONLY = "spec_only"           # Architectural contract defined, implementation reserved
+    SPECIFICATION_ONLY = "spec_only"
+
+    @property
+    def is_operational(self) -> bool:
+        return self in (ConceptStatus.ACTIVE, ConceptStatus.IMPLEMENTED)
+
+    @property
+    def is_partial(self) -> bool:
+        return self == ConceptStatus.PARTIAL
+
+    @property
+    def is_spec_only(self) -> bool:
+        return self in (ConceptStatus.SPEC_ONLY, ConceptStatus.SPECIFICATION_ONLY, ConceptStatus.DRAFT)
+
 
 
 class EvidenceRequirementScope(str, Enum):
