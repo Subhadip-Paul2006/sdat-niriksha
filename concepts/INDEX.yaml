@@ -1,39 +1,25 @@
-version: 0.1.0
-<<<<<<< HEAD
+version: 1.0.0
 generated_at: '2026-10-18T04:47:10+00:00'
 total_concepts: 109
 domains:
 - backend
-=======
-generated_at: '2026-10-02T08:17:42+00:00'
-total_concepts: 78
-domains:
->>>>>>> origin/main
 - core
 - cross_domain
 - database
 - devops
 - frontend
-<<<<<<< HEAD
 - ml
-=======
->>>>>>> origin/main
 - networking
 - nlp
 - web3
 categories:
 - accessibility
-<<<<<<< HEAD
 - api
 - architecture
 - async
 - caching
 - compliance
 - concurrency
-=======
-- caching
-- compliance
->>>>>>> origin/main
 - data
 - deployment
 - foundation
@@ -44,23 +30,16 @@ categories:
 - nlp
 - observability
 - performance
-<<<<<<< HEAD
 - reliability
 - rendering
 - request-lifecycle
 - resilience
 - runtime_performance
 - scalability
-=======
-- rendering
-- resilience
-- runtime_performance
->>>>>>> origin/main
 - security
 - streaming
 - web3
 concepts:
-<<<<<<< HEAD
 - id: backend.api-architecture
   domain: backend
   category: api
@@ -328,9 +307,6 @@ concepts:
   file: domains/backend/transaction-boundaries.md
 - id: foundation.caching
   canonical_id: foundation.caching
-=======
-- id: foundation.caching
->>>>>>> origin/main
   category: foundation
   owning_agent: F-01
   maturity: stable
@@ -347,10 +323,7 @@ concepts:
   domain: core
   file: core/caching/caching.md
 - id: foundation.cap-consistency
-<<<<<<< HEAD
   canonical_id: core.cap-pacelc
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-10
   maturity: stable
@@ -368,10 +341,7 @@ concepts:
   domain: core
   file: core/architecture/cap-consistency.md
 - id: foundation.client-server
-<<<<<<< HEAD
   canonical_id: backend.api-architecture
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-17
   maturity: stable
@@ -389,10 +359,7 @@ concepts:
   domain: core
   file: core/architecture/client-server.md
 - id: foundation.connection-pooling
-<<<<<<< HEAD
   canonical_id: performance.connection-pool
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-06
   maturity: stable
@@ -409,10 +376,7 @@ concepts:
   domain: core
   file: core/concurrency/connection-pooling.md
 - id: foundation.consistent-hashing
-<<<<<<< HEAD
   canonical_id: distributed.consistent-hashing
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-12
   maturity: stable
@@ -430,10 +394,7 @@ concepts:
   domain: core
   file: core/scalability/consistent-hashing.md
 - id: foundation.db-scaling
-<<<<<<< HEAD
   canonical_id: backend.scalability
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-11
   maturity: stable
@@ -451,10 +412,7 @@ concepts:
   domain: core
   file: core/scalability/db-scaling.md
 - id: foundation.fault-tolerance
-<<<<<<< HEAD
   canonical_id: resilience.circuit-breaker
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-08
   maturity: stable
@@ -472,10 +430,7 @@ concepts:
   domain: core
   file: core/resilience/fault-tolerance.md
 - id: foundation.hld
-<<<<<<< HEAD
   canonical_id: backend.service-boundaries
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-02
   maturity: stable
@@ -498,10 +453,7 @@ concepts:
   domain: core
   file: core/architecture/hld.md
 - id: foundation.idempotency
-<<<<<<< HEAD
   canonical_id: foundation.idempotency
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-09
   maturity: stable
@@ -519,10 +471,7 @@ concepts:
   domain: core
   file: core/idempotency/idempotency.md
 - id: foundation.latency-bandwidth
-<<<<<<< HEAD
   canonical_id: frontend.perceived-latency
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-18
   maturity: stable
@@ -541,10 +490,7 @@ concepts:
   domain: core
   file: core/performance/latency-bandwidth.md
 - id: foundation.lld
-<<<<<<< HEAD
   canonical_id: core.algo-complexity
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-03
   maturity: stable
@@ -568,10 +514,7 @@ concepts:
   domain: core
   file: core/architecture/lld.md
 - id: foundation.load-balancers
-<<<<<<< HEAD
   canonical_id: networking.load-balancing-algorithms
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-14
   maturity: stable
@@ -589,10 +532,7 @@ concepts:
   domain: core
   file: core/scalability/load-balancers.md
 - id: foundation.message-queues
-<<<<<<< HEAD
   canonical_id: streaming.message-broker
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-07
   maturity: stable
@@ -610,10 +550,7 @@ concepts:
   domain: core
   file: core/architecture/message-queues.md
 - id: foundation.observability
-<<<<<<< HEAD
   canonical_id: observability.metrics
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-19
   maturity: stable
@@ -637,10 +574,7 @@ concepts:
   domain: core
   file: core/observability/observability.md
 - id: foundation.protocols
-<<<<<<< HEAD
   canonical_id: networking.transport-protocols
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-16
   maturity: stable
@@ -658,10 +592,7 @@ concepts:
   domain: core
   file: core/architecture/protocols.md
 - id: foundation.proxies
-<<<<<<< HEAD
   canonical_id: networking.proxy
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-15
   maturity: stable
@@ -679,10 +610,7 @@ concepts:
   domain: core
   file: core/architecture/proxies.md
 - id: foundation.rate-limiting
-<<<<<<< HEAD
   canonical_id: foundation.rate-limiting
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-13
   maturity: stable
@@ -700,10 +628,7 @@ concepts:
   domain: core
   file: core/concurrency/rate-limiting.md
 - id: foundation.security-fundamentals
-<<<<<<< HEAD
   canonical_id: security.secrets-management
-=======
->>>>>>> origin/main
   category: foundation
   owning_agent: F-20
   maturity: stable
@@ -1767,7 +1692,6 @@ concepts:
   - zustand
   status: active
   file: domains/frontend/state-management.md
-<<<<<<< HEAD
 - id: ml.mathematical-correctness
   domain: ml
   category: ml-ai
@@ -1819,8 +1743,6 @@ concepts:
   related:
   - core.security
   file: domains/ml/serialization-safety.md
-=======
->>>>>>> origin/main
 - id: networking.load-balancer
   category: networking
   name: Load Balancer
@@ -1839,7 +1761,6 @@ concepts:
   - foundation.load-balancers
   domain: networking
   file: domains/networking/load-balancer.md
-<<<<<<< HEAD
 - id: nlp.attention-masking
   domain: nlp
   category: nlp
@@ -1891,35 +1812,22 @@ concepts:
   related:
   - core.performance
   file: domains/nlp/tensor-contracts.md
-=======
->>>>>>> origin/main
 - id: nlp.tokenization-pipeline
   domain: nlp
   category: nlp
   name: NLP Tokenization & Input Normalization
-<<<<<<< HEAD
   owning_agent: M-35
   maturity: active
   status: active
-=======
-  owning_agent: D-36
-  maturity: draft
-  status: spec_only
->>>>>>> origin/main
   languages:
   - any
   tags:
   - tokenization
   - vocab
   - huggingface
-<<<<<<< HEAD
   - embeddings
   related:
   - core.performance
-=======
-  related:
-  - ml.pipeline
->>>>>>> origin/main
   file: domains/nlp/tokenization-pipeline.md
 - id: web3.key-management
   domain: web3
