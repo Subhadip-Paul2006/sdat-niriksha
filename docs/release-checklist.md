@@ -44,12 +44,12 @@ Use this checklist to verify that all release gates pass before tagging or publi
 
 ## 4. GitHub & PyPI Trusted Publishing Gate
 
-- [ ] **PyPI Trusted Publisher Configured:** `sdat-niriksha` mapped to `Subhadip-Paul2006/DEV-Week3` with workflow `release.yml`.
+- [ ] **PyPI Trusted Publisher Configured:** `sdat-niriksha` mapped to `Subhadip-Paul2006/SD-tool` with workflow `release.yml`.
 - [ ] **GitHub Environment Configured:** `pypi` environment created in GitHub with required reviewers.
 - [ ] **Git Tag Created & Pushed:**
   ```bash
-  git tag -a v0.1.0 -m "Release v0.1.0 (First PyPI Release)"
-  git push origin v0.1.0
+  git tag -a v1.0.0 -m "Release v1.0.0 (Production Release)"
+  git push origin v1.0.0
   ```
 - [ ] **GitHub Actions Monitored:** Verify `.github/workflows/release.yml` completes build, passes TestPyPI, and awaits approval for production PyPI.
 
