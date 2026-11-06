@@ -48,6 +48,15 @@ def test_cli_version_flag(capsys):
     assert __version__ in captured.out
 
 
+def test_cli_version_subcommand(capsys):
+    """sdat version should display authoritative version and exit 0."""
+    code = main(["version"])
+    assert code == 0
+    captured = capsys.readouterr()
+    assert __version__ in captured.out
+
+
+
 def test_cli_no_args_non_interactive(capsys):
     """sdat without args in a non-interactive shell should display help and exit 0."""
     with patch("sys.stdin.isatty", return_value=False):
