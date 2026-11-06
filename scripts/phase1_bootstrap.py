@@ -7,7 +7,6 @@ Run: python scripts/phase1_bootstrap.py
 
 from __future__ import annotations
 
-import os
 import textwrap
 from pathlib import Path
 from typing import Any
@@ -860,10 +859,10 @@ def generate_overview(concept: dict) -> str:
 def generate_principles(concept: dict) -> str:
     return "\n".join([
         f"- {concept['name']} must be implemented with clear ownership and documented operational procedures.",
-        f"- The implementation must be testable, observable, and recoverable in failure scenarios.",
-        f"- Configuration must be externalised and never hardcoded in source control.",
-        f"- Failure modes must be explicitly handled with appropriate fallbacks and timeouts.",
-        f"- The concept's effectiveness must be measurable through metrics, logs, or traces.",
+        "- The implementation must be testable, observable, and recoverable in failure scenarios.",
+        "- Configuration must be externalised and never hardcoded in source control.",
+        "- Failure modes must be explicitly handled with appropriate fallbacks and timeouts.",
+        "- The concept's effectiveness must be measurable through metrics, logs, or traces.",
     ])
 
 
@@ -1237,7 +1236,7 @@ def main() -> None:
             yaml.dump(classifications, default_flow_style=False, sort_keys=False, allow_unicode=True),
             encoding="utf-8",
         )
-        print(f"  Created: project-classifications.yaml")
+        print("  Created: project-classifications.yaml")
 
     # 4. Ensure CONTRIBUTING.md exists
     print("\n[4/5] Checking CONTRIBUTING.md...")
