@@ -44,13 +44,13 @@ DIST_DIR = REPO_ROOT / "dist"
 
 
 def _get_built_wheel() -> Path:
-    wheels = sorted(DIST_DIR.glob("sdat-*.whl"))
+    wheels = sorted(DIST_DIR.glob("sdat*.whl"))
     assert wheels, f"No wheel found in {DIST_DIR}. Run python -m build first."
     return wheels[-1]
 
 
 def _get_built_sdist() -> Path:
-    sdists = sorted(DIST_DIR.glob("sdat-*.tar.gz"))
+    sdists = sorted(DIST_DIR.glob("sdat*.tar.gz"))
     assert sdists, f"No sdist found in {DIST_DIR}. Run python -m build first."
     return sdists[-1]
 
@@ -295,6 +295,29 @@ def test_simulated_installed_environment_falls_back_to_bundled_resources(monkeyp
     cfg = load_config()
     assert cfg.scanners == ("python", "typescript", "go", "rust", "c_cpp", "php", "java")
     assert cfg.agent_map["foundation"]["agents"]
+
+
+def test_simulated_installed_audit_execution(monkeypatch, tmp_path: Path):
+    """Verify that run_audit_pipeline succeeds in an installed environment without repo root."""
+    import sdat.resources.resolver as resolver
+    from sdat.orchestrator import run_audit_pipeline
+
+    monkeypatch.setattr(resolver, "find_source_repo_root", lambda: None)
+    out_dir = tmp_path / "installed_audit"
+    target = REPO_ROOT / "tests" / "fixtures" / "go_project"
+
+    result = run_audit_pipeline(
+        target_root=target,
+        output_dir=out_dir,
+        enable_ai=False,
+    )
+    assert result.total_decisions > 0
+    assert (out_dir / "01-inventory.md").is_file()
+    assert (out_dir / "02-gaps.md").is_file()
+    assert (out_dir / "03-misconfigurations.md").is_file()
+    assert (out_dir / "04-remediation.md").is_file()
+    assert (out_dir / "telemetry.json").is_file()
+
 
 
 # ─────────────────────────────────────────────────────────────────────────────
