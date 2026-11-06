@@ -616,7 +616,7 @@ class BackendKnowledgePack:
                     confidence=res.confidence,
                     evidence=list(res.evidence),
                     misconfiguration=res.misconfiguration,
-                    gaps=tuple(res.gaps),
+                    gaps=list(res.gaps),
                     recommendation=res.recommendation,
                     priority=res.rule.priority,
                 )
