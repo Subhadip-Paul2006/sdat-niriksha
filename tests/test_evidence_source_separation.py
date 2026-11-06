@@ -220,3 +220,62 @@ def test_reports_truthfully_render_requires_external_evidence():
     assert "Connection Pool Resilience (`performance.connection-pool`)" in gaps_md
     assert "Connection pool exhaustion limits under peak concurrent load" in gaps_md
     assert "Attach live APM pool saturation metrics" in gaps_md
+
+
+def test_latency_concept_passes_when_runtime_telemetry_provided(tmp_path: Path):
+    """When valid runtime telemetry is provided (e.g. APM P99 latency metric), latency concept can be IMPLEMENTED."""
+    static_lat_sig = Signal(
+        concept_id="foundation.latency-bandwidth",
+        kind=SignalKind.PRESENCE,
+        file_path=tmp_path / "client.py",
+        line_range=(5, 5),
+        evidence="client = HttpClient(timeout=2.0)",
+        confidence=0.8,
+        metadata={"evidence_kind": "call"},
+    )
+    runtime_lat_sig = Signal(
+        concept_id="foundation.latency-bandwidth",
+        kind=SignalKind.PRESENCE,
+        file_path=tmp_path / "telemetry" / "p99.json",
+        line_range=(1, 1),
+        evidence="p99_latency_ms: 45.2, tail_budget_exceeded: false",
+        confidence=0.95,
+        metadata={"evidence_kind": "runtime_telemetry"},
+    )
+    file_signals = [
+        FileSignals(file=str(tmp_path / "client.py"), signals=[static_lat_sig]),
+        FileSignals(file=str(tmp_path / "telemetry" / "p99.json"), signals=[runtime_lat_sig]),
+    ]
+
+    decisions = build_decisions(file_signals, project_type="backend")
+    lat_decision = next(
+        (d for d in decisions if d.concept_id in ("performance.latency-budget", "foundation.latency-bandwidth", "frontend.perceived-latency")),
+        None,
+    )
+    assert lat_decision is not None
+    assert lat_decision.status == DecisionStatus.IMPLEMENTED
+    assert EvidenceSourceType.RUNTIME_TELEMETRY in lat_decision.observed_evidence_sources
+
+
+def test_missing_or_unsupported_concept_never_silently_passes(tmp_path: Path):
+    """Missing or unsupported evaluators must never silently produce successful audit results (IMPLEMENTED)."""
+    # Empty signals
+    decisions = build_decisions([], project_type="backend")
+    implemented_decisions = [d for d in decisions if d.status == DecisionStatus.IMPLEMENTED]
+    assert len(implemented_decisions) == 0, "No concept should be IMPLEMENTED with empty evidence"
+
+    # Phantom or completely unknown concept ID signal
+    unknown_sig = Signal(
+        concept_id="completely.unsupported.fake_concept",
+        kind=SignalKind.PRESENCE,
+        file_path=tmp_path / "app.py",
+        line_range=(1, 1),
+        evidence="def foo(): pass",
+        confidence=0.9,
+    )
+    decisions_unknown = build_decisions(
+        [FileSignals(file=str(tmp_path / "app.py"), signals=[unknown_sig])],
+        project_type="backend",
+    )
+    assert not any(d.concept_id == "completely.unsupported.fake_concept" and d.status == DecisionStatus.IMPLEMENTED for d in decisions_unknown)
+
