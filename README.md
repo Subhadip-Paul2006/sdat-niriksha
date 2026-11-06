@@ -7,7 +7,7 @@
 
 **SDAT (System Design Audit Tool / NIRĪKṢĀ / तन्त्रविन्यास-निरीक्षा)** is an open-source, provider-agnostic, portable architecture auditor designed to bridge the chasm between high-level architectural theories and actual source-code implementation truth.
 
-Repository: **[https://github.com/Subhadip-Paul2006/DEV-Week3](https://github.com/Subhadip-Paul2006/DEV-Week3)**
+Repository: **[https://github.com/Subhadip-Paul2006/SD-tool](https://github.com/Subhadip-Paul2006/SD-tool)**
 
 ---
 
@@ -107,9 +107,14 @@ flowchart TD
 
 ### Installation
 
-#### A. Source Checkout (Current Verified Method)
+#### A. Standard PyPI Installation
 ```bash
-git clone https://github.com/Subhadip-Paul2006/DEV-Week3.git sdat
+pip install sdat-niriksha
+```
+
+#### B. Source Checkout (Developer Setup)
+```bash
+git clone https://github.com/Subhadip-Paul2006/SD-tool.git sdat
 cd sdat
 python -m venv .venv
 
@@ -118,21 +123,14 @@ python -m venv .venv
 # Linux / macOS:
 source .venv/bin/activate
 
-pip install -e .
+pip install -e ".[dev]"
 ```
 
-#### B. Git Submodule (Embedded in Existing Project)
+#### C. Git Submodule (Embedded in Existing Project)
 ```bash
-git submodule add https://github.com/Subhadip-Paul2006/DEV-Week3.git tools/sdat
-python tools/sdat/sdat/cli.py audit .
+git submodule add https://github.com/Subhadip-Paul2006/SD-tool.git tools/sdat
+pip install -e tools/sdat
 ```
-
-#### C. PyPI Package Release (Candidate Distribution: `sdat-niriksha`)
-> [!NOTE]
-> *Pre-publication status: Once published to PyPI by the maintainer, installation will be:*
-> ```bash
-> pip install sdat-niriksha
-> ```
 
 ---
 
@@ -144,9 +142,9 @@ Scan a project repository and generate complete reports in `docs/audit`:
 sdat audit /path/to/my-project
 ```
 
-### 2. Specify Output Directory & Scanners
+### 2. Specify Output Directory & Workload Type
 ```bash
-sdat audit /path/to/my-project --output-dir reports/arch --scanners python,typescript
+sdat audit /path/to/my-project --output-dir reports/arch --project-type backend
 ```
 
 ### 3. Interactive CLI Configuration
@@ -214,10 +212,12 @@ Explore the detailed technical documentation:
 
 ---
 
-## 10. License & Contributing
+## 10. License, Support & Contributing
 
-- **License:** [MIT License](LICENSE)
+- **License:** [MIT License](LICENSE) (see also [NOTICE](NOTICE))
 - **Contributing:** Please read [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- **Support:** See [SUPPORT.md](SUPPORT.md) for bug reports, discussions, and guidance.
 - **Security Inquiries:** See [SECURITY.md](SECURITY.md) for responsible disclosure.
+- **Citation:** See [CITATION.cff](CITATION.cff) for academic and technical citation metadata.
 
 *Developed by Subhadip Paul (`shubh06`) — तन्त्रविन्यास-निरीक्षा*
