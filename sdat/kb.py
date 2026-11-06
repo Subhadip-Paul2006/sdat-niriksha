@@ -12,16 +12,12 @@ from typing import Any
 
 import yaml
 
-<<<<<<< HEAD
 from sdat.resources import get_concepts_dir
 
 try:
     CONCEPTS_DIR = get_concepts_dir()
 except Exception:
     CONCEPTS_DIR = Path(__file__).parent.parent / "concepts"
-=======
-CONCEPTS_DIR = Path(__file__).parent.parent / "concepts"
->>>>>>> origin/main
 INDEX_PATH = CONCEPTS_DIR / "INDEX.yaml"
 
 
@@ -35,7 +31,8 @@ def _parse_frontmatter(filepath: Path) -> dict[str, Any] | None:
         return None
     frontmatter_text = content[3:end].strip()
     try:
-        return yaml.safe_load(frontmatter_text)
+        data = yaml.safe_load(frontmatter_text)
+        return data if isinstance(data, dict) else None
     except yaml.YAMLError:
         return None
 
@@ -83,7 +80,10 @@ def rebuild_index() -> None:
         yaml.dump(index, default_flow_style=False, sort_keys=False, allow_unicode=True),
         encoding="utf-8",
     )
-    print(f"INDEX.yaml rebuilt: {len(entries)} concepts across {len(index['domains'])} domains and {len(index['categories'])} categories")
+    domains = index["domains"]
+    categories = index["categories"]
+    assert isinstance(domains, list) and isinstance(categories, list)
+    print(f"INDEX.yaml rebuilt: {len(entries)} concepts across {len(domains)} domains and {len(categories)} categories")
 
 
 
