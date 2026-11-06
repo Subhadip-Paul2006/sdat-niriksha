@@ -8,11 +8,7 @@ from __future__ import annotations
 
 from typing import Any, List, Optional
 
-<<<<<<< HEAD
 from sdat.models import EvidenceKind, FileSignals, Signal, SignalKind
-=======
-from sdat.models import FileSignals, Signal
->>>>>>> origin/main
 from sdat.rules.engine import build_decisions
 
 
@@ -39,7 +35,6 @@ class FoundationAgent:
             if isinstance(s, Signal):
                 file_map.setdefault(str(s.file_path), []).append(s)
 
-<<<<<<< HEAD
         absence_concepts = {
             "ttl": "foundation.caching",
             "retries": "resilience.retries",
@@ -62,8 +57,6 @@ class FoundationAgent:
                 )
                 file_map.setdefault(str(fact.file_path), []).append(absence)
 
-=======
->>>>>>> origin/main
         file_signals = [FileSignals(file=f, signals=sigs) for f, sigs in file_map.items()]
         project_type = project_context.get("project_type", "backend")
 
@@ -72,7 +65,6 @@ class FoundationAgent:
 
         # Filter by owned concepts if specified
         if self.owned_concepts:
-<<<<<<< HEAD
             from sdat.concepts import get_concept_aliases, resolve_concept_id
             owned_expanded: set[str] = set()
             for oc in self.owned_concepts:
@@ -83,9 +75,6 @@ class FoundationAgent:
                 or resolve_concept_id(d.concept_id) in owned_expanded
                 or d.concept_id in owned_expanded
             ]
-=======
-            filtered_decisions = [d for d in all_decisions if d.concept_id in self.owned_concepts]
->>>>>>> origin/main
         else:
             filtered_decisions = all_decisions
 
