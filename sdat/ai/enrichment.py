@@ -400,7 +400,8 @@ Please analyze these architectural findings and return a JSON object with this e
 
         parsed = json.loads(cleaned)
         exec_summary = parsed.get("executive_summary", "")
-        item_map = {it["concept_id"]: it for it in parsed.get("items", []) if "concept_id" in it}
+        item_list = parsed.get("items") or parsed.get("remediations", [])
+        item_map = {it["concept_id"]: it for it in item_list if isinstance(it, dict) and "concept_id" in it}
 
         remediations = []
         for d in top_issues:
