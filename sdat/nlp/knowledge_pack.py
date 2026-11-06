@@ -168,11 +168,11 @@ class NLPKnowledgePack:
 
                     # Also check valid alternative architectures where an explicit head_dim is specified
                     # and all_head_size / inner projection is computed as n_heads * head_dim
-                    for stmt in ast.walk(node):
-                        if isinstance(stmt, ast.Assign):
-                            for tgt in stmt.targets:
+                    for subnode in ast.walk(node):
+                        if isinstance(subnode, ast.Assign):
+                            for tgt in subnode.targets:
                                 if isinstance(tgt, ast.Attribute) and tgt.attr in ("all_head_size", "inner_dim"):
-                                    if isinstance(stmt.value, ast.BinOp) and isinstance(stmt.value.op, ast.Mult):
+                                    if isinstance(subnode.value, ast.BinOp) and isinstance(subnode.value.op, ast.Mult):
                                         valid_attention_seen = True
 
                     if d_model is not None and n_heads is not None and n_heads > 0:
