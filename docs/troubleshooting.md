@@ -70,7 +70,7 @@ This guide helps resolve common errors, configuration mismatches, and execution 
   ```
 - **Diagnostic Command:** Test your connection with:
   ```bash
-  sdat verify-providers
+  sdat providers
   ```
 
 ---
@@ -88,11 +88,11 @@ This guide helps resolve common errors, configuration mismatches, and execution 
 
 ## 5. Diagnostic Workflow
 
-To generate complete diagnostic logs:
+To inspect audit execution and telemetry:
 
 ```bash
-# Run with debug logging
-python -m sdat.cli audit /path/to/project --verbose
+# Run audit against target project
+sdat audit /path/to/project
 
 # Check telemetry metrics
 cat docs/audit/telemetry.json
