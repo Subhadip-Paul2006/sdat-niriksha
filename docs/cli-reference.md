@@ -7,14 +7,14 @@ This document is the authoritative reference for the **SDAT (`sdat`)** and **NIR
 ## 1. Top-Level Command Synopsis
 
 ```bash
-sdat [-h] [--version] {audit,setup,config,providers} ...
+sdat [-h] [--version] {audit,setup,config,providers,version} ...
 ```
 
 ### Global Options
 | Flag | Description |
 |---|---|
 | `-h`, `--help` | Display top-level usage syntax and exit. |
-| `--version` | Display SDAT version number and exit (e.g. `sdat 0.1.0`). |
+| `--version` | Display SDAT version number and exit (e.g. `sdat 1.0.0`). |
 
 ### Available Subcommands
 | Command | Description |
@@ -23,6 +23,7 @@ sdat [-h] [--version] {audit,setup,config,providers} ...
 | `setup` | Launch the interactive first-run onboarding wizard. |
 | `config` | Inspect active configuration and settings. |
 | `providers` | List supported AI providers and check runtime credentials. |
+| `version` | Display SDAT version and system release status. |
 
 ---
 
@@ -132,7 +133,19 @@ sdat providers
 
 ---
 
-## 6. Exit Codes
+## 6. `sdat version` — Version & Release Status
+
+Displays the running SDAT package version, Sanskrit codename (NIRĪKṢĀ), and release channel status.
+
+```bash
+sdat version
+# or
+niriksha version
+```
+
+---
+
+## 7. Exit Codes
 
 SDAT emits standard POSIX exit codes suitable for CI/CD scripting:
 
