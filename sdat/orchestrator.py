@@ -12,12 +12,14 @@ Production-Grade System Design:
 from __future__ import annotations
 
 import json
+import ntpath
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, List, Optional, Set
 
+from sdat.ai.config import AIConfig
 from sdat.ai.enrichment import enrich_findings, render_remediation_markdown
 from sdat.ai.gateway import AIEnrichmentResult
 from sdat.ai.research import ResearchAgent
@@ -48,13 +50,40 @@ from sdat.swarm.orchestrator import SwarmOrchestrator
 from sdat.telemetry.tracker import AuditTelemetry
 
 
+def _is_dangerous_root(target: str | Path) -> bool:
+    """Return True if target represents a filesystem root on POSIX or Windows."""
+    raw = str(target).strip()
+    if not raw or raw in ("/", "\\", "//", r"\\"):
+        return True
+
+    # Check POSIX root representations
+    if raw in ("/", "//") or PurePosixPath(raw).parts == ("/",):
+        return True
+
+    # Check Windows drive root or UNC share root (evaluated cross-platform)
+    drive, rest = ntpath.splitdrive(raw)
+    if drive and rest in ("", "\\", "/", "\\\\", "//"):
+        return True
+    wp = PureWindowsPath(raw)
+    if wp.drive and (len(wp.parts) == 1 or wp.parts == (wp.drive,) or wp.parts == (f"{wp.drive}\\",)):
+        return True
+
+    # Check resolved native platform path
+    try:
+        p = Path(target).resolve()
+        if p.parent == p or str(p) in (r"\\", "/"):
+            return True
+    except Exception:
+        pass
+
+    return False
+
+
 def _resolve_target(target: str | Path) -> Path:
     """Resolve a target path to an absolute Path, rejecting dangerous roots."""
-    p = Path(target).resolve()
-    # Reject drive roots (e.g., C:\) as too broad / dangerous
-    if p.parent == p or str(p) in (r"\\", "/"):
-        raise PermissionError(f"Target path too broad or unsafe: {p}")
-    return p
+    if _is_dangerous_root(target):
+        raise PermissionError(f"Target path too broad or unsafe: {target}")
+    return Path(target).resolve()
 
 
 @dataclass(frozen=True)
@@ -156,6 +185,7 @@ def run_audit_pipeline(
     config: SDATConfig | None = None,
     event_callback: Optional[AuditEventCallback] = None,
     isolate_runs: bool = False,
+    ai_config: Optional[AIConfig] = None,
 ) -> AuditResult:
     """Run a complete production-grade SDAT audit and write reports to *output_dir*.
 
@@ -173,6 +203,7 @@ def run_audit_pipeline(
         config: Optional loaded SDATConfig.
         event_callback: Optional callback for real-time progress events.
         isolate_runs: If True, writes reports into output_dir/<run_id>.
+        ai_config: Optional pre-configured or mocked AIConfig for dependency injection.
 
     Returns:
         AuditResult with decisions, paths, and structured telemetry.
@@ -380,23 +411,23 @@ def run_audit_pipeline(
     with telemetry.time_operation("ai_enrichment"):
         try:
             model_choice = ai_model or gemma_model
-            ai_config = config.to_ai_config(model_choice)
+            resolved_ai_config = ai_config or config.to_ai_config(model_choice)
             if event_callback:
                 try:
                     event_callback(
                         AIEnrichmentStartEvent(
-                            provider=ai_config.provider,
-                            model=ai_config.model or "default",
-                            is_enabled=enable_ai and ai_config.is_available,
+                            provider=resolved_ai_config.provider,
+                            model=resolved_ai_config.model or "default",
+                            is_enabled=enable_ai and resolved_ai_config.is_available,
                         )
                     )
                 except Exception:
                     pass
 
             research_report: dict[str, Any] | None = None
-            if config.research_enabled and enable_ai and ai_config.is_available:
+            if config.research_enabled and enable_ai and resolved_ai_config.is_available:
                 with telemetry.time_operation("research_context"):
-                    research_report = ResearchAgent(ai_config, telemetry).research(
+                    research_report = ResearchAgent(resolved_ai_config, telemetry).research(
                         decisions, target_root=str(target_root), max_concepts=3
                     )
             ai_enrichment = enrich_findings(
@@ -405,7 +436,7 @@ def run_audit_pipeline(
                 enable_ai=enable_ai,
                 model_override=model_choice,
                 output_dir=actual_output_dir,
-                ai_config=ai_config,
+                ai_config=resolved_ai_config,
                 research_report=research_report,
             )
 
