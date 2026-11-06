@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # LAUNCH.md — From Concept to v0.1.0 & Beyond
 
 **Goal:** Ship a working, production-grade system-design audit tool powered by **[Archify](https://github.com/tt-a1i/archify)** and **[Mermaid.io](https://mermaid.live)**.
@@ -10,11 +9,6 @@ flowchart LR
     W3 --> W4["Week 4: Multi-Language & Launch\n• TypeScript & Go Scanners\n• Archify Visual Engine\n• v0.1.0 Release"]
     W4 --> V4["v0.4.0: Modern Swarm\n• 44 Agents (20 F + 24 D)\n• Archify & Mermaid.io IR\n• Optional AI Gateway"]
 ```
-=======
-# LAUNCH.md — From Concept to v0.1.0
-
-**Goal:** Ship a working system-design audit tool on GitHub within 4 weeks.
->>>>>>> origin/main
 
 ---
 
@@ -156,7 +150,6 @@ flowchart LR
 
 SDAT is designed as an open-source, portable tool that can be invoked directly inside any target project by developers, students, or engineering auditors.
 
-<<<<<<< HEAD
 ```mermaid
 sequenceDiagram
     autonumber
@@ -178,8 +171,6 @@ sequenceDiagram
     Archify-->>Dev: Generate reports & Mermaid architecture graphs in docs/audit/
 ```
 
-=======
->>>>>>> origin/main
 ### 1. Initialize SDAT in Target Project
 The user adds SDAT (e.g. as a submodule or installs the CLI) and runs the initial command:
 ```bash
@@ -214,7 +205,7 @@ If the user selects `[1]` (Local / Open-Source):
 3. **Missing Runtime/Model Guidance:** If either is missing, SDAT outputs clear, non-blocking guidance explaining:
    - What runtime or model needs to be installed.
    - Example download/pull commands.
-   - Pointers to centralized installation steps in [SETUP.md](file:///D:/system-design-tool/SETUP.md).
+   - Pointers to centralized installation steps in [SETUP.md](SETUP.md).
    - An option to retry detection or fall back to No-AI mode.
 4. **Validation:** SDAT tests a minimal ping to verify connectivity before activating AI-assisted features.
 
