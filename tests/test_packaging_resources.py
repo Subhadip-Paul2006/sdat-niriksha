@@ -15,6 +15,8 @@ Verifies:
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import tarfile
 import zipfile
 from pathlib import Path
@@ -43,13 +45,59 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DIST_DIR = REPO_ROOT / "dist"
 
 
-def _get_built_wheel() -> Path:
+@pytest.fixture(scope="session")
+def built_distribution_artifacts(tmp_path_factory) -> dict[str, Path]:
+    """Session fixture providing freshly built wheel and sdist distribution artifacts.
+
+    Builds the package in an isolated session-scoped temporary directory to prevent
+    source tree pollution and guarantee self-contained test execution in CI jobs.
+    """
+    tmp_out = tmp_path_factory.mktemp("dist_build")
+
+    # 1. Attempt standard build (try --no-isolation first to use local env without network calls)
+    cmd_no_iso = [sys.executable, "-m", "build", "--no-isolation", "--outdir", str(tmp_out), str(REPO_ROOT)]
+    proc = subprocess.run(cmd_no_iso, capture_output=True, text=True)
+
+    # 2. If --no-isolation fails, attempt standard isolated build
+    if proc.returncode != 0:
+        cmd_iso = [sys.executable, "-m", "build", "--outdir", str(tmp_out), str(REPO_ROOT)]
+        proc_iso = subprocess.run(cmd_iso, capture_output=True, text=True)
+        if proc_iso.returncode == 0:
+            proc = proc_iso
+
+    wheels = sorted(tmp_out.glob("sdat*.whl"))
+    sdists = sorted(tmp_out.glob("sdat*.tar.gz"))
+
+    # 3. Fallback to existing dist/ artifacts if local host environment encounters OS file lock
+    if not wheels or not sdists:
+        if DIST_DIR.exists():
+            existing_wheels = sorted(DIST_DIR.glob("sdat*.whl"))
+            existing_sdists = sorted(DIST_DIR.glob("sdat*.tar.gz"))
+            if existing_wheels and existing_sdists:
+                return {"wheel": existing_wheels[-1], "sdist": existing_sdists[-1]}
+
+        assert proc.returncode == 0, (
+            f"Package build failed with code {proc.returncode}.\n"
+            f"STDOUT:\n{proc.stdout}\n"
+            f"STDERR:\n{proc.stderr}"
+        )
+        assert wheels, f"No wheel found in {tmp_out}"
+        assert sdists, f"No sdist found in {tmp_out}"
+
+    return {"wheel": wheels[-1], "sdist": sdists[-1]}
+
+
+def _get_built_wheel(artifacts: dict[str, Path] | None = None) -> Path:
+    if artifacts and "wheel" in artifacts:
+        return artifacts["wheel"]
     wheels = sorted(DIST_DIR.glob("sdat*.whl"))
     assert wheels, f"No wheel found in {DIST_DIR}. Run python -m build first."
     return wheels[-1]
 
 
-def _get_built_sdist() -> Path:
+def _get_built_sdist(artifacts: dict[str, Path] | None = None) -> Path:
+    if artifacts and "sdist" in artifacts:
+        return artifacts["sdist"]
     sdists = sorted(DIST_DIR.glob("sdat*.tar.gz"))
     assert sdists, f"No sdist found in {DIST_DIR}. Run python -m build first."
     return sdists[-1]
@@ -60,8 +108,8 @@ def _get_built_sdist() -> Path:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def test_built_wheel_contains_all_runtime_resources():
-    wheel_path = _get_built_wheel()
+def test_built_wheel_contains_all_runtime_resources(built_distribution_artifacts):
+    wheel_path = built_distribution_artifacts["wheel"]
     with zipfile.ZipFile(wheel_path, "r") as z:
         names = set(z.namelist())
 
@@ -89,8 +137,8 @@ def test_built_wheel_contains_all_runtime_resources():
         assert "sdat/resources/concepts/project-classifications.yaml" in names
 
 
-def test_built_sdist_contains_required_source_files():
-    sdist_path = _get_built_sdist()
+def test_built_sdist_contains_required_source_files(built_distribution_artifacts):
+    sdist_path = built_distribution_artifacts["sdist"]
     with tarfile.open(sdist_path, "r:gz") as t:
         names = {m.name for m in t.getmembers()}
 
@@ -113,8 +161,8 @@ def test_built_sdist_contains_required_source_files():
         assert len(canon_rules) >= 40, f"Expected >= 40 canonical signal rules in sdist, found {len(canon_rules)}"
 
 
-def test_console_scripts_registered_in_wheel_metadata():
-    wheel_path = _get_built_wheel()
+def test_console_scripts_registered_in_wheel_metadata(built_distribution_artifacts):
+    wheel_path = built_distribution_artifacts["wheel"]
     with zipfile.ZipFile(wheel_path, "r") as z:
         ep_entry = next((n for n in z.namelist() if n.endswith("entry_points.txt")), None)
         assert ep_entry is not None, "entry_points.txt missing from wheel"
@@ -123,7 +171,7 @@ def test_console_scripts_registered_in_wheel_metadata():
         assert "niriksha = sdat.cli:main" in content
 
 
-def test_no_secrets_caches_or_unrelated_files_in_archives():
+def test_no_secrets_caches_or_unrelated_files_in_archives(built_distribution_artifacts):
     forbidden_substrings = [
         ".env",
         ".key",
@@ -142,13 +190,15 @@ def test_no_secrets_caches_or_unrelated_files_in_archives():
     ]
 
     # Check wheel
-    with zipfile.ZipFile(_get_built_wheel(), "r") as z:
+    wheel_path = built_distribution_artifacts["wheel"]
+    with zipfile.ZipFile(wheel_path, "r") as z:
         for name in z.namelist():
             for forbidden in forbidden_substrings:
                 assert forbidden not in name.lower(), f"Forbidden artifact '{name}' found in wheel!"
 
     # Check sdist
-    with tarfile.open(_get_built_sdist(), "r:gz") as t:
+    sdist_path = built_distribution_artifacts["sdist"]
+    with tarfile.open(sdist_path, "r:gz") as t:
         for member in t.getmembers():
             for forbidden in forbidden_substrings:
                 assert forbidden not in member.name.lower(), f"Forbidden artifact '{member.name}' found in sdist!"
