@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.0] - 2026-11-05
+
+### Production Hardening & PyPI V1.0.0 Release
+Official V1.0.0 release of SDAT / NIRĪKṢĀ (`sdat-niriksha` on PyPI).
+
+### Added
+- **Production Package Distribution (`sdat-niriksha`):**
+  - First production-stable release on PyPI with dual CLI commands (`sdat` and `niriksha`).
+  - Bundled package resources (`sdat/resources/`) ensuring full offline functionality outside source repository checkouts.
+  - PEP 561 `py.typed` marker enabling downstream static typing support.
+- **Strict Multi-Tier CI Pipeline:**
+  - Full test matrix across Python 3.10, 3.11, 3.12, and 3.13.
+  - Dedicated code quality gate enforcing Ruff linting and Mypy static type checking.
+  - Automated documentation and Mermaid diagram validation.
+  - Decoupled package build job generating verified wheel (.whl) and source distribution (.tar.gz) artifacts.
+  - Clean virtual environment installation and CLI execution verification against test fixtures.
+  - Release gate preventing release publish if any mandatory verification job fails.
+- **Telemetry Evidence Separation Regression Coverage:**
+  - Direct assertions proving tail latency (`performance.latency-budget`, `foundation.latency-bandwidth`) and connection pool exhaustion strictly require runtime telemetry.
+  - Positive regression verifying `DecisionStatus.IMPLEMENTED` when runtime telemetry facts are provided.
+  - Negative regression proving missing or unsupported rules never silently emit false PASS results.
+
+### Fixed
+- **Type Safety & Mypy Diagnostics:** Resolved 18 type annotations and assignment mismatches across 11 modules (`sdat.ai.gateway`, `sdat.ai.research`, `sdat.ai.enrichment`, `sdat.ai.adapters.openrouter`, `sdat.knowledge.registry`, `sdat.backend.knowledge_pack`, `sdat.frontend.agent`, `sdat.swarm.orchestrator`, `sdat.scanners.registry`, `sdat.kb`).
+- **Unified Priority Enum:** Harmonized `Priority` between `sdat.concepts` and `sdat.models`, removing duplicate enum definitions.
+- **Documentation Link Resolution:** Fixed 113 broken relative links in `docs/architecture.md` and `docs/audit/concept-coverage-audit.md`.
+- **Cross-Platform Path Validation:** Updated link verification to prevent `ValueError` on Python 3.12+ relative paths.
+- **Git Merge Hygiene:** Removed all residual merge conflict markers across tracked files and added automated regression check `tests/test_find_conflicts.py`.
+
+---
+
 ## [0.1.0] - 2026-10-18
 
 ### Initial Public Package Release Preparation

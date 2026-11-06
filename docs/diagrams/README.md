@@ -40,6 +40,7 @@ mmdc -i audit-workflow.mmd -o audit-workflow.png
 1. **Text Editable:** Keep all diagrams as raw `.mmd` source files. Do not commit binary image assets unless explicitly required.
 2. **Quoted Node Labels:** Always quote node labels containing punctuation, parentheses, or brackets:
    ```mermaid
-   A["CLI (sdat/cli.py)"] --> B["Orchestrator [run_audit_pipeline]"]
+   flowchart LR
+       A["CLI (sdat/cli.py)"] --> B["Orchestrator [run_audit_pipeline]"]
    ```
 3. **Factual Representation:** Label planned, optional, or unavailable subsystems clearly (e.g. `[OPTIONAL]` or `[PLANNED]`).

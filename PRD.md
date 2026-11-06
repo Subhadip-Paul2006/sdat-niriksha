@@ -285,7 +285,6 @@ The Research Agent only makes outbound requests to a configured allowlist of tru
 
 SDAT features a generic **AI Gateway** abstraction layer (`sdat/ai/gateway.py`) that decouples the audit engine from individual model vendors. SDAT agents and reporting tools interact with a standardized interface rather than binding directly to a single provider.
 
-<<<<<<< HEAD
 ```mermaid
 flowchart TD
     subgraph AUDIT_CORE["SDAT Deterministic Audit Core"]
@@ -313,8 +312,6 @@ flowchart TD
     end
 ```
 
-=======
->>>>>>> origin/main
 Supported Provider Classes:
 1. **Local / Open-Source Models:** Local model runtimes (Ollama, llama.cpp, OpenAI-compatible local servers) supporting model families such as Qwen Coder, DeepSeek, GPT-OSS, Devstral, Gemma (e.g. Gemma 4), Phi, GLM, and compatible models.
 2. **Hosted / Free-Access Providers:** Cloud-hosted or developer-tier endpoints offering free or community access (e.g., Groq, NVIDIA inference endpoints).
@@ -327,7 +324,6 @@ Unsupported capabilities gracefully disable corresponding features (e.g. vision 
 
 ### FR-8 — Report Generation & Archify Integration
 
-<<<<<<< HEAD
 SDAT integrates with **[Archify](https://github.com/tt-a1i/archify)** as the primary reporting, visualization, and architecture diagramming foundation:
 - Produces clean, readable, structured markdown reports and interactive architecture diagrams via **[Mermaid.io](https://mermaid.live)**.
 - Reports are 100% deterministic and complete when running with zero AI.
@@ -380,13 +376,6 @@ stateDiagram-v2
     MermaidDiagrams --> [*] : Persist to docs/audit/
 ```
 
-=======
-SDAT uses **Archify** as the reporting and visualization foundation:
-- Produces clean, readable, structured markdown reports and interactive architecture diagrams.
-- Reports are 100% deterministic and complete when running with zero AI.
-- All findings remain traceable to verified `EvidenceFact` citations (file path + line range + snippet).
-
->>>>>>> origin/main
 ### FR-9 — AI-Enhanced Reporting Experience (Optional)
 
 When an AI model is configured, Archify reports are enriched with an interpretive presentation layer:

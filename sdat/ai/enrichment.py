@@ -39,7 +39,7 @@ CACHE_FILE_NAME = "cached_qwen_enrichment.json"
 
 def _extract_top_findings(decisions: List[Decision], limit: int = 5) -> List[Decision]:
     """Select the most critical architectural issues (missing or misconfigured)."""
-    priority_weights = {
+    priority_weights: dict[Priority, int] = {
         Priority.CRITICAL: 0,
         Priority.HIGH: 1,
         Priority.MEDIUM: 2,
@@ -400,9 +400,10 @@ Please analyze these architectural findings and return a JSON object with this e
 
         parsed = json.loads(cleaned)
         exec_summary = parsed.get("executive_summary", "")
-        item_map = {it["concept_id"]: it for it in parsed.get("items", []) if "concept_id" in it}
+        item_list = parsed.get("items") or parsed.get("remediations", [])
+        item_map = {it["concept_id"]: it for it in item_list if isinstance(it, dict) and "concept_id" in it}
 
-        remediations: List[RemediationItem] = []
+        remediations = []
         for d in top_issues:
             ai_data = item_map.get(d.concept_id)
             if ai_data:

@@ -195,7 +195,7 @@ class OllamaProvider(AIProvider):
 
             with urllib.request.urlopen(req, timeout=self.config.timeout_seconds) as resp:
                 result = json.loads(resp.read().decode("utf-8"))
-                return result.get("response", "")
+                return str(result.get("response", ""))
         except Exception as exc:
             logger.warning("Ollama provider request failed: %s", exc)
             raise
@@ -237,7 +237,7 @@ class OpenAICompatibleProvider(AIProvider):
                 result = json.loads(resp.read().decode("utf-8"))
                 choices = result.get("choices", [])
                 if choices:
-                    return choices[0].get("message", {}).get("content", "")
+                    return str(choices[0].get("message", {}).get("content", ""))
                 return ""
         except Exception as exc:
             logger.warning("OpenAI-compatible provider request failed: %s", exc)
@@ -279,7 +279,7 @@ class AnthropicProvider(AIProvider):
                 result = json.loads(resp.read().decode("utf-8"))
                 content = result.get("content", [])
                 if content and isinstance(content, list):
-                    return content[0].get("text", "")
+                    return str(content[0].get("text", ""))
                 return ""
         except Exception as exc:
             logger.warning("Anthropic provider request failed: %s", exc)

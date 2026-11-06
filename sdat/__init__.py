@@ -1,6 +1,3 @@
-"""System Design Audit Tool — core package."""
-<<<<<<< HEAD
+"""System Design Audit Tool (NIRĪKṢĀ) — core package."""
 
-__version__ = "0.1.0"
-=======
->>>>>>> origin/main
+__version__ = "1.0.0"

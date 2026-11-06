@@ -701,6 +701,13 @@ def test_full_audit_pipeline_ai_integration(tmp_path: Path):
         ]
     })
 
+    mock_ai_config = AIConfig(
+        enabled=True,
+        provider="openrouter",
+        model="qwen/qwen3-coder:free",
+        api_key="mock-key-for-test",
+    )
+
     with patch("sdat.ai.gateway.AIGateway.complete", return_value=fake_ai_output):
         result = run_audit_pipeline(
             target_root=target,
@@ -710,6 +717,7 @@ def test_full_audit_pipeline_ai_integration(tmp_path: Path):
             enable_cache=False,
             enable_ai=True,
             ai_model="qwen/qwen3-coder:free",
+            ai_config=mock_ai_config,
         )
 
         assert result.total_decisions > 0
@@ -727,3 +735,45 @@ def test_full_audit_pipeline_ai_integration(tmp_path: Path):
         inv_content = Path(result.inventory_path).read_text(encoding="utf-8")
         assert "AI Architectural Summary" in inv_content
         assert "E2E AI verified architecture summary" in inv_content
+
+        # Verify deterministic findings remain intact and are not overridden by AI
+        caching_decisions = [d for d in result.decisions if d.concept_id == "foundation.caching"]
+        if caching_decisions:
+            assert caching_decisions[0].status == DecisionStatus.MISSING
+
+
+def test_full_audit_pipeline_missing_credentials_fallback(tmp_path: Path):
+    """When credentials are not configured, pipeline triggers deterministic fallback without crashing."""
+    import os
+
+    target = Path("tests/fixtures/go_project")
+    out_dir = tmp_path / "ai_fallback_out"
+
+    # Strip provider credentials from test environment
+    env_without_keys = {
+        k: v for k, v in os.environ.items()
+        if not any(token in k.upper() for token in ("OPENROUTER", "GEMINI", "ANTHROPIC", "OPENAI"))
+    }
+
+    with patch.dict(os.environ, env_without_keys, clear=True):
+        result = run_audit_pipeline(
+            target_root=target,
+            output_dir=out_dir,
+            project_type="backend",
+            max_workers=2,
+            enable_cache=False,
+            enable_ai=True,
+            ai_model="qwen/qwen3-coder:free",
+        )
+
+        assert result.total_decisions > 0
+        assert result.ai_enrichment is not None
+        assert result.ai_enrichment.available is False
+        assert result.ai_enrichment.provider == "deterministic_fallback"
+        assert result.ai_enrichment.error is not None
+        assert "disabled, unsupported, or missing credentials" in result.ai_enrichment.error
+        # Deterministic remediation is still generated
+        assert len(result.ai_enrichment.remediations) > 0
+        assert result.remediation_path is not None
+        assert Path(result.remediation_path).exists()
+

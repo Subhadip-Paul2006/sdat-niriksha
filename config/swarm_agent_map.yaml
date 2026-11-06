@@ -27,21 +27,13 @@ foundation:
       name: circuit_breaker_agent
       category: foundation
       directory: f04_circuit_breaker_agent
-<<<<<<< HEAD
       concept_ids: [resilience.circuit-breaker]
-=======
-      concept_ids: [foundation.circuit-breaker]
->>>>>>> origin/main
 
     - id: F-05
       name: retries_agent
       category: foundation
       directory: f05_retries_agent
-<<<<<<< HEAD
       concept_ids: [resilience.retries]
-=======
-      concept_ids: [foundation.retries]
->>>>>>> origin/main
 
     - id: F-06
       name: connection_pooling_agent
@@ -142,7 +134,6 @@ foundation:
 domain:
   always_on: false
   agents:
-<<<<<<< HEAD
     - id: D-01
       name: backend_agent
       category: backend
@@ -174,8 +165,6 @@ domain:
         - backend.scalability
         - backend.resilience
 
-=======
->>>>>>> origin/main
     - id: D-21
       name: frontend_agent
       category: frontend
@@ -198,7 +187,6 @@ domain:
         - frontend.perceived-latency
         - frontend.web3
 
-<<<<<<< HEAD
     - id: D-22
       name: ml_knowledge_pack_agent
       category: ml
@@ -212,5 +200,3 @@ domain:
       concept_ids: [nlp.tensor-contracts, nlp.attention-masking, nlp.tokenization-pipeline, nlp.sequence-budget]
 
 
-=======
->>>>>>> origin/main

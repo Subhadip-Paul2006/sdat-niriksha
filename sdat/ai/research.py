@@ -64,7 +64,7 @@ class ResearchAgent:
         candidates.sort(key=lambda d: priority_rank.get(d.priority.value, 9))
         top = candidates[:max_concepts]
 
-        candidates = [
+        candidate_payloads = [
             {
                 "concept_id": d.concept_id,
                 "concept_name": d.concept_name,
@@ -80,7 +80,7 @@ class ResearchAgent:
             "This context is not evidence about the target repository."
         )
         prompt = (
-            f"Findings for architectural context only: {candidates}"
+            f"Findings for architectural context only: {candidate_payloads}"
         )
         try:
             import json
@@ -92,7 +92,7 @@ class ResearchAgent:
             if start != -1 and end != -1 and end > start:
                 parsed = json.loads(raw[start:end + 1])
                 returned = parsed.get("context", {})
-                allowed = {item["concept_id"] for item in candidates}
+                allowed = {item["concept_id"] for item in candidate_payloads}
                 context = {key: value for key, value in returned.items() if key in allowed and isinstance(value, dict)}
                 return {
                     "enabled": True,

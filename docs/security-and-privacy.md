@@ -13,10 +13,10 @@ SDAT is designed with enterprise security constraints in mind:
    - It **never** modifies, formats, rewrites, or deletes files in the target project.
    - All reports, caches, and telemetry are written strictly to explicit output directories (defaulting to `docs/audit` or `--output-dir`).
 2. **Drive Root & Path Traversal Defense:**
-   - In [`sdat/orchestrator.py`](file:///d:/SDAT/sdat/orchestrator.py), `_resolve_target()` validates all target paths before execution.
+   - In [`sdat/orchestrator.py`](../sdat/orchestrator.py), `_resolve_target()` validates all target paths before execution.
    - Any attempt to target drive roots (such as `C:\` on Windows or `/` on Unix) or empty roots raises a `PermissionError` and immediately aborts the audit.
 3. **Automated Secret & Key Exclusions:**
-   - The file discovery engine ([`sdat/orchestrator.py:is_secret_file`](file:///d:/SDAT/sdat/orchestrator.py)) automatically rejects and ignores sensitive files before any scanner reads them.
+   - The file discovery engine ([`sdat/orchestrator.py:is_secret_file`](../sdat/orchestrator.py)) automatically rejects and ignores sensitive files before any scanner reads them.
 
 ### Blocked Secret Patterns
 

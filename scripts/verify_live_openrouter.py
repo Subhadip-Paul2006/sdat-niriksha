@@ -54,7 +54,7 @@ if not key_present:
 # ─────────────────────────────────────────────────────────────────────────────
 # Step 2 — Cache is deliberately bypassed
 # ─────────────────────────────────────────────────────────────────────────────
-print(f"[2] Cache bypass: ACTIVE (this script never reads cached_*.json)")
+print("[2] Cache bypass: ACTIVE (this script never reads cached_*.json)")
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Step 3 — Real HTTP request to OpenRouter
@@ -140,9 +140,9 @@ if not http_success:
     print(f"\n[FAIL] HTTP request failed: {response_text}")
     print("\nLIVE INFERENCE TEST: FAIL")
     print(f"MODEL ACTUALLY CALLED: {TARGET_MODEL}")
-    print(f"PROVIDER: openrouter")
-    print(f"CACHED RESPONSE USED: NO")
-    print(f"REAL API RESPONSE RECEIVED: NO")
+    print("PROVIDER: openrouter")
+    print("CACHED RESPONSE USED: NO")
+    print("REAL API RESPONSE RECEIVED: NO")
     print(f"HTTP STATUS: {status_code}")
     print(f"ERROR DETAIL: {response_text[:400]}")
     sys.exit(1)
@@ -150,7 +150,7 @@ if not http_success:
 # ─────────────────────────────────────────────────────────────────────────────
 # Step 4 — Parse and validate the response
 # ─────────────────────────────────────────────────────────────────────────────
-print(f"[4] Parsing OpenRouter response...")
+print("[4] Parsing OpenRouter response...")
 try:
     parsed = json.loads(response_text)
 except json.JSONDecodeError as exc:
@@ -173,17 +173,17 @@ print(f"    Completion tokens     : {usage.get('completion_tokens', '?')}")
 print(f"    Content length (chars): {len(actual_content)}")
 
 if not actual_content.strip():
-    print(f"\n[FAIL] Model returned empty content.")
+    print("\n[FAIL] Model returned empty content.")
     sys.exit(1)
 
-print(f"\n    === RAW CONTENT PREVIEW (first 400 chars) ===")
+print("\n    === RAW CONTENT PREVIEW (first 400 chars) ===")
 print(f"    {actual_content[:400]}")
-print(f"    === END PREVIEW ===\n")
+print("    === END PREVIEW ===\n")
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Step 5 — Parse JSON and confirm remediation data
 # ─────────────────────────────────────────────────────────────────────────────
-print(f"[5] Extracting architectural remediation from response...")
+print("[5] Extracting architectural remediation from response...")
 cleaned = actual_content.strip()
 if cleaned.startswith("```"):
     cleaned = cleaned.split("\n", 1)[1] if "\n" in cleaned else cleaned[3:]
@@ -216,17 +216,17 @@ if parsed_ai:
         print(f"    Executive summary: {exec_summary[:100]}...")
         print(f"    AI reasoning     : {ai_reasoning[:100]}...")
     else:
-        print(f"    [WARN] Parsed JSON but 'items' list is empty — model may have deviated from schema.")
+        print("    [WARN] Parsed JSON but 'items' list is empty — model may have deviated from schema.")
         remediation_generated = bool(exec_summary)
 else:
-    print(f"    [WARN] Could not parse content as JSON — generating from raw text.")
+    print("    [WARN] Could not parse content as JSON — generating from raw text.")
     # Still counts as real response; remediation engine would use deterministic fallback
     remediation_generated = False
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Step 6 — Write a real 04-remediation.md using the live data
 # ─────────────────────────────────────────────────────────────────────────────
-print(f"\n[6] Writing live-inference 04-remediation.md...")
+print("\n[6] Writing live-inference 04-remediation.md...")
 output_dir = Path("docs/audit")
 output_dir.mkdir(parents=True, exist_ok=True)
 rem_path = output_dir / "04-remediation-LIVE.md"
@@ -266,11 +266,12 @@ print(f"    Written → {rem_path}")
 # ─────────────────────────────────────────────────────────────────────────────
 # Step 7 — --no-ai verification (no network call)
 # ─────────────────────────────────────────────────────────────────────────────
-print(f"\n[7] Verifying --no-ai deterministic fallback (no network)...")
+print("\n[7] Verifying --no-ai deterministic fallback (no network)...")
 no_ai_ok = False
 try:
-    from sdat.orchestrator import run_audit_pipeline
     import tempfile
+
+    from sdat.orchestrator import run_audit_pipeline
     with tempfile.TemporaryDirectory() as tmpdir:
         result = run_audit_pipeline(
             target_root="tests/fixtures/fastapi_project",
@@ -297,8 +298,8 @@ print("LIVE INFERENCE TEST RESULTS")
 print("="*60)
 print(f"LIVE INFERENCE TEST:               {'PASS' if http_success and remediation_generated else 'FAIL'}")
 print(f"MODEL ACTUALLY CALLED:             {actual_model}")
-print(f"PROVIDER:                          openrouter")
-print(f"CACHED RESPONSE USED:              NO")
+print("PROVIDER:                          openrouter")
+print("CACHED RESPONSE USED:              NO")
 print(f"REAL API RESPONSE RECEIVED:        {'YES' if http_success else 'NO'}")
 print(f"HTTP STATUS CODE:                  {status_code}")
 print(f"RESPONSE LATENCY:                  {elapsed:.2f}s")

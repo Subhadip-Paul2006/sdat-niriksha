@@ -1,9 +1,6 @@
 ---
 id: foundation.cap-consistency
-<<<<<<< HEAD
 canonical_id: core.cap-pacelc
-=======
->>>>>>> origin/main
 category: foundation
 owning_agent: F-10
 maturity: stable

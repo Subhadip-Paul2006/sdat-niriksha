@@ -45,15 +45,15 @@ Based on the Archify structural analysis (402 subsystems, 2,145 cross-subsystem 
 
 ## 2. Core Subsystems & Provenance
 
-### 2.1 CLI & Onboarding (`sdat.cli`, `sdat.interactive`)
-- **Location:** [`sdat/cli.py`](file:///d:/SDAT/sdat/cli.py), [`sdat/interactive/`](file:///d:/SDAT/sdat/interactive/)
+### 2.1 CLI & Onboarding (`sdat.cli`, `sdat.wizard`)
+- **Location:** [`sdat/cli.py`](../sdat/cli.py), [`sdat/wizard.py`](../sdat/wizard.py)
 - **Responsibilities:**
   - Provides dual console scripts: `sdat` and `niriksha`.
   - Implements subcommands: `audit`, `setup`, `config`, `version`, and `verify-providers`.
-  - Handles non-interactive CI execution and interactive terminal wizardry via `sdat.interactive.wizard`.
+  - Handles non-interactive CI execution and interactive terminal wizardry via `sdat.wizard.OnboardingWizard`.
 
 ### 2.2 Pipeline Orchestrator (`sdat.orchestrator`)
-- **Location:** [`sdat/orchestrator.py`](file:///d:/SDAT/sdat/orchestrator.py)
+- **Location:** [`sdat/orchestrator.py`](../sdat/orchestrator.py)
 - **Responsibilities:**
   - Validates target root safety (rejects drive roots like `C:\` or `/` to prevent catastrophic traversal).
   - Emits real-time lifecycle events (`TargetValidatedEvent`, `ScannerStartEvent`, `EvidenceAggregationEvent`, `AuditCompleteEvent`).
@@ -61,7 +61,7 @@ Based on the Archify structural analysis (402 subsystems, 2,145 cross-subsystem 
   - Collects fine-grained execution metrics via `AuditTelemetry`.
 
 ### 2.3 Multi-Language Source Scanners (`sdat.scanners`)
-- **Location:** [`sdat/scanners/`](file:///d:/SDAT/sdat/scanners/)
+- **Location:** [`sdat/scanners/`](../sdat/scanners/)
 - **Supported Languages:**
   - **Python:** AST tree visitor parsing imports, class instantiations, decorators, function calls, and async keywords.
   - **TypeScript / JavaScript:** Babel/Regex token parser extracting imports, Axios/Fetch calls, Express/Fastify routes, and Redis/Postgres drivers.
@@ -73,21 +73,21 @@ Based on the Archify structural analysis (402 subsystems, 2,145 cross-subsystem 
 - **Safety Invariant:** All scanners strictly honor `is_secret_file()`. Files such as `.env`, `.pem`, `id_rsa`, `.key`, and `.p12` are rejected before read operations.
 
 ### 2.4 Common Evidence Model (CEM) (`sdat.evidence`)
-- **Location:** [`sdat/evidence/aggregator.py`](file:///d:/SDAT/sdat/evidence/aggregator.py), [`sdat/models.py`](file:///d:/SDAT/sdat/models.py)
+- **Location:** [`sdat/evidence/aggregator.py`](../sdat/evidence/aggregator.py), [`sdat/models.py`](../sdat/models.py)
 - **Data Structure:** `EvidenceFact`
   - Strongly typed structural fact containing `kind` (import, call, instantiation, config_key), `subject`, `file_path`, `line_range`, `snippet`, `call_args_schema`, and `extraction_confidence`.
   - Normalized across all 7 programming languages into a unified taxonomy.
 - **Signal Bridge:** Backward-compatible translation layer converting structural facts into string signals for legacy agent consumption while preserving full provenance.
 
 ### 2.5 Concept Registry & Alias Resolution (`sdat.knowledge`)
-- **Location:** [`sdat/knowledge/registry.py`](file:///d:/SDAT/sdat/knowledge/registry.py), [`sdat/knowledge/aliases.py`](file:///d:/SDAT/sdat/knowledge/aliases.py)
+- **Location:** [`sdat/knowledge/registry.py`](../sdat/knowledge/registry.py)
 - **Responsibilities:**
   - Manages the authoritative registry of **124 canonical system-design concepts**.
   - Provides bi-directional alias resolution (e.g. mapping legacy `foundation.caching` to canonical `core.caching`).
   - Validates registry integrity via `registry.validate_integrity()`, ensuring no phantom or unmapped concepts exist.
 
 ### 2.6 Two-Tier Swarm Orchestrator (`sdat.swarm`)
-- **Location:** [`sdat/swarm/orchestrator.py`](file:///d:/SDAT/sdat/swarm/orchestrator.py), [`sdat/agents/runtime_registry.py`](file:///d:/SDAT/sdat/agents/runtime_registry.py)
+- **Location:** [`sdat/swarm/orchestrator.py`](../sdat/swarm/orchestrator.py)
 - **Responsibilities:**
   - **Tier 1 (Foundation Agents):** F-01 through F-20 audit fundamental distributed systems patterns (caching, retries, circuit breakers, rate limiting, connection pooling, etc.).
   - **Tier 2 (Domain Agents):** D-01 through D-24 audit specialized domains (APIs, DevOps pipelines, Web3 smart contracts, ML architectures).
@@ -96,13 +96,13 @@ Based on the Archify structural analysis (402 subsystems, 2,145 cross-subsystem 
   - **Decision Merger:** Merges multi-agent decisions, resolving ownership ties using explicit domain ownership contracts.
 
 ### 2.7 Decision Engine & Zero False-PASS Separation
-- **Location:** [`sdat/rules/engine.py`](file:///d:/SDAT/sdat/rules/engine.py), [`sdat/knowledge/general_system_pack.py`](file:///d:/SDAT/sdat/knowledge/general_system_pack.py), [`sdat/evidence/sources.py`](file:///d:/SDAT/sdat/evidence/sources.py)
+- **Location:** [`sdat/rules/engine.py`](../sdat/rules/engine.py), [`sdat/knowledge/general_system_pack.py`](../sdat/knowledge/general_system_pack.py), [`sdat/evidence/aggregator.py`](../sdat/evidence/aggregator.py)
 - **Crucial Rule:** **Names are clues; behavior is evidence.**
 - **Static vs. Runtime Separation:** Concepts that require live runtime telemetry (e.g., P99 latency budgets, live connection pool exhaustion, hot partition imbalance) are classified as `REQUIRES_EXTERNAL_EVIDENCE` or `INSUFFICIENT_EVIDENCE`.
 - SDAT **never** issues a false `IMPLEMENTED` decision based solely on a class name or import without verifiable behavioral execution.
 
 ### 2.8 Optional AI Gateway (`sdat.ai`)
-- **Location:** [`sdat/ai/gateway.py`](file:///d:/SDAT/sdat/ai/gateway.py), [`sdat/ai/config.py`](file:///d:/SDAT/sdat/ai/config.py)
+- **Location:** [`sdat/ai/gateway.py`](../sdat/ai/gateway.py), [`sdat/ai/config.py`](../sdat/ai/config.py)
 - **Responsibilities:**
   - Provider abstraction supporting local models (Ollama) and cloud APIs (OpenRouter, Google GenAI, Anthropic, OpenAI, Groq, Mistral, Cohere).
   - Strictly optional: The audit engine operates deterministically when `auditor.provider: none`.
@@ -110,7 +110,7 @@ Based on the Archify structural analysis (402 subsystems, 2,145 cross-subsystem 
   - Zero Evidence Leakage: Token budgets are strictly bounded (`context_budget_tokens: 4000`), and secret files are permanently excluded.
 
 ### 2.9 Report Renderer (`sdat.renderer`)
-- **Location:** [`sdat/renderer/renderer.py`](file:///d:/SDAT/sdat/renderer/renderer.py), [`sdat/renderer/templates/`](file:///d:/SDAT/sdat/renderer/templates/)
+- **Location:** [`sdat/renderer/renderer.py`](../sdat/renderer/renderer.py), [`sdat/renderer/templates/`](../sdat/renderer/templates/)
 - **Outputs:**
   - `01-inventory.md`: Structural inventory of discovered patterns and verified capabilities.
   - `02-gaps.md`: Missing architectural concepts categorized by severity (Critical, High, Medium, Low).

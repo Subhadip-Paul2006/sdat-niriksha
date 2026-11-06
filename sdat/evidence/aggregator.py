@@ -33,11 +33,7 @@ CONCEPT_KEYWORDS: dict[str, list[str]] = {
         "circuit_breaker", "pybreaker", "opossum", "resilience4j", "bpr",
         "circuitbreaker", "fallback",
     ],
-<<<<<<< HEAD
     "resilience.retries": [
-=======
-    "foundation.retries": [
->>>>>>> origin/main
         "retry", "tenacity", "backoff", "retrying", "p-retry", "async-retry",
         "exponential_backoff", "jitter",
     ],
@@ -103,11 +99,7 @@ CONCEPT_KEYWORDS: dict[str, list[str]] = {
     "streaming.kafka": [
         "kafka", "confluent_kafka", "kafkajs", "kafka-python", "aiokafka",
     ],
-<<<<<<< HEAD
     "resilience.timeouts": [
-=======
-    "resilience.timeout": [
->>>>>>> origin/main
         "timeout", "connect_timeout", "read_timeout", "request_timeout",
     ],
     "frontend.rendering": [
@@ -161,7 +153,6 @@ CONCEPT_KEYWORDS: dict[str, list[str]] = {
     "frontend.web3": [
         "wagmi", "rainbowkit", "web3modal", "useaccount", "useconnect", "sendtransaction",
     ],
-<<<<<<< HEAD
     "core.algo-complexity": [
         "nested", "quadratic", "on2", "complexity", "loop", "exponential",
     ],
@@ -210,8 +201,6 @@ CONCEPT_KEYWORDS: dict[str, list[str]] = {
     "networking.service-routing": [
         "ingress", "envoy", "nginx", "traefik", "virtualservice", "reverse_proxy", "gateway",
     ],
-=======
->>>>>>> origin/main
 }
 
 

@@ -1,9 +1,6 @@
 ---
 id: foundation.idempotency
-<<<<<<< HEAD
 canonical_id: foundation.idempotency
-=======
->>>>>>> origin/main
 category: foundation
 owning_agent: F-09
 maturity: stable

@@ -1,30 +1,33 @@
 [build-system]
 requires = ["setuptools>=68", "wheel"]
-<<<<<<< HEAD
 build-backend = "setuptools.build_meta"
-=======
-build-backend = "setuptools.backends.legacy:build"
->>>>>>> origin/main
 
 [project]
-name = "sdat"
-version = "0.1.0"
-description = "System Design Audit Tool — portable, submodule-deployable architecture auditor"
+name = "sdat-niriksha"
+version = "1.0.0"
+description = "System Design Audit Tool (NIRĪKṢĀ) — deterministic, language-agnostic architecture auditor"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-authors = [{ name = "Subhadip Paul", email = "subhadip@example.com" }]
-keywords = ["system-design", "audit", "architecture", "scanner"]
+authors = [{ name = "Subhadip Paul", email = "subhadippaulff@gmail.com" }]
+keywords = ["system-design", "audit", "architecture", "scanner", "resilience", "distributed-systems"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
-<<<<<<< HEAD
     "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: System :: Distributed Computing",
+]
+
+dependencies = [
+    "pyyaml>=6.0",
+    "jinja2>=3.1",
+    "pydantic>=2.0",
 ]
 
 [project.urls]
@@ -34,49 +37,39 @@ Documentation = "https://github.com/Subhadip-Paul2006/DEV-Week3#readme"
 Issues = "https://github.com/Subhadip-Paul2006/DEV-Week3/issues"
 Changelog = "https://github.com/Subhadip-Paul2006/DEV-Week3/blob/main/CHANGELOG.md"
 
-=======
-]
-
->>>>>>> origin/main
-dependencies = [
-    "pyyaml>=6.0",
-    "jinja2>=3.1",
-    "pydantic>=2.0",
-]
-
 [project.optional-dependencies]
 dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "ruff>=0.1",
+    "mypy>=1.5",
+    "build",
+    "twine",
+    "types-pyyaml",
 ]
 
 [project.scripts]
 sdat = "sdat.cli:main"
-<<<<<<< HEAD
 niriksha = "sdat.cli:main"
 
 [tool.setuptools]
 include-package-data = true
-=======
->>>>>>> origin/main
 
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["sdat*"]
 
-<<<<<<< HEAD
 [tool.setuptools.package-data]
+"sdat" = ["py.typed"]
 "sdat.renderer" = ["templates/*.j2"]
 "sdat.resources" = [
     "config/*.yaml",
     "rules/signals/*.yaml",
     "concepts/*.yaml",
     "concepts/VERSION",
+    "concepts/project-classifications.yaml",
 ]
 
-=======
->>>>>>> origin/main
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
@@ -90,3 +83,10 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "I"]
 ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+ignore_missing_imports = true

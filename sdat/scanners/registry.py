@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import importlib
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from .base import LanguageScanner
 from .c_cpp_scanner import CCppScanner
@@ -126,7 +126,7 @@ def get_scanner_class(name: str) -> type[LanguageScanner] | None:
         return None
 
     if "scanner_class" in config:
-        return config["scanner_class"]
+        return cast(type[LanguageScanner], config["scanner_class"])
 
     mod_name = config.get("module")
     if not mod_name:
@@ -136,7 +136,8 @@ def get_scanner_class(name: str) -> type[LanguageScanner] | None:
         mod = importlib.import_module(mod_name)
         # Look for conventional class name, e.g. PythonScanner, GoScanner
         cls_name = f"{name.capitalize()}Scanner"
-        return getattr(mod, cls_name, None)
+        resolved_cls = getattr(mod, cls_name, None)
+        return cast(type[LanguageScanner] | None, resolved_cls)
     except ImportError:
         return None
 

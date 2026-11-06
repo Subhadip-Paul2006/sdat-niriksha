@@ -1,9 +1,6 @@
 ---
 id: foundation.protocols
-<<<<<<< HEAD
 canonical_id: networking.transport-protocols
-=======
->>>>>>> origin/main
 category: foundation
 owning_agent: F-16
 maturity: stable

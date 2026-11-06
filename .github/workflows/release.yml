@@ -29,9 +29,16 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install build tools
+      - name: Install dependencies and build tools
         run: |
           python -m pip install --upgrade pip build twine
+          python -m pip install -e ".[dev]"
+
+      - name: Run test suite & quality verification
+        run: |
+          pytest --durations=10
+          ruff check sdat/ tests/
+          mypy sdat
 
       - name: Build sdist and wheel
         run: |
@@ -41,13 +48,18 @@ jobs:
         run: |
           twine check --strict dist/*
 
-      - name: Smoke test package installation
+      - name: Smoke test package installation & audit
         run: |
           python -m venv test_env
           test_env/bin/python -m pip install --upgrade pip
           test_env/bin/python -m pip install dist/*.whl
           test_env/bin/sdat --version
           test_env/bin/niriksha --version
+          test_env/bin/sdat --help
+          test_env/bin/python -c "import sdat; import sdat.cli; print('Wheel imported successfully:', sdat.__version__)"
+          mkdir -p /tmp/release_wheel_audit
+          test_env/bin/sdat audit tests/fixtures/go_project --output /tmp/release_wheel_audit --no-ai
+
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4

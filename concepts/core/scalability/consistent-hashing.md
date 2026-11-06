@@ -1,9 +1,6 @@
 ---
 id: foundation.consistent-hashing
-<<<<<<< HEAD
 canonical_id: distributed.consistent-hashing
-=======
->>>>>>> origin/main
 category: foundation
 owning_agent: F-12
 maturity: stable
