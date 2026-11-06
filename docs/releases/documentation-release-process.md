@@ -24,7 +24,7 @@ git status --short
 
 ### 2.2 Relative Link Validation
 * Ensure all links in `docs/DOCUMENTATION_INDEX.md` and child documents resolve to valid local files.
-* Ensure all links to root files (e.g., `../README.md`, `../../AGENTS.md`) use accurate relative paths.
+* Ensure all links to root files (e.g., `../README.md`, `../CONTRIBUTING.md`) use accurate relative paths.
 
 ### 2.3 Syntax & Test Regression Suite
 Documentation updates must not break tests or syntax checkers:
