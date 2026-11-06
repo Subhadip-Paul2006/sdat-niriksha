@@ -11,6 +11,7 @@ to change providers without a restart.
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -61,28 +62,28 @@ class AIConfig:
     # ── Factory ──────────────────────────────────────────────────────────
 
     @classmethod
-    def from_env(cls, env: dict[str, str] | None = None) -> "AIConfig":
+    def from_env(cls, env: Mapping[str, str] | None = None) -> "AIConfig":
         """Build an AIConfig from the environment.
 
         Reads ``SDAT_AI_PROVIDER`` (default ``openrouter`` if OPENROUTER_API_KEY is present)
         and provider credential env vars. Returns an always-disabled config when no provider
         is selected or no backend is resolvable.
         """
-        env = env if env is not None else os.environ
+        env_map: Mapping[str, str] = env if env is not None else os.environ
 
-        provider = (env.get("SDAT_AI_PROVIDER") or "").strip().lower()
+        provider = (env_map.get("SDAT_AI_PROVIDER") or "").strip().lower()
         if not provider or provider == "none":
-            if env.get("OPENROUTER_API_KEY"):
+            if env_map.get("OPENROUTER_API_KEY"):
                 provider = "openrouter"
-            elif env.get("GEMINI_API_KEY") or env.get("GOOGLE_API_KEY") or env.get("GEMMA_MODEL"):
+            elif env_map.get("GEMINI_API_KEY") or env_map.get("GOOGLE_API_KEY") or env_map.get("GEMMA_MODEL"):
                 provider = "gemini"
-            elif env.get("OPENAI_API_KEY"):
+            elif env_map.get("OPENAI_API_KEY"):
                 provider = "openai"
-            elif env.get("ANTHROPIC_API_KEY"):
+            elif env_map.get("ANTHROPIC_API_KEY"):
                 provider = "anthropic"
-            elif env.get("AI_MODEL") or env.get("SDAT_AI_MODEL"):
+            elif env_map.get("AI_MODEL") or env_map.get("SDAT_AI_MODEL"):
                 # Infer provider from model if specified
-                model_hint = (env.get("AI_MODEL") or env.get("SDAT_AI_MODEL") or "").lower()
+                model_hint = (env_map.get("AI_MODEL") or env_map.get("SDAT_AI_MODEL") or "").lower()
                 if "qwen" in model_hint or "/" in model_hint:
                     provider = "openrouter"
                 else:
@@ -93,7 +94,7 @@ class AIConfig:
         key_env = _PROVIDER_ENV_VARS.get(provider)
         api_key: str | None = None
         if key_env is not None:
-            raw = env.get(key_env) or (env.get("GOOGLE_API_KEY") if provider in ("gemini", "gemma", "google_genai") else None)
+            raw = env_map.get(key_env) or (env_map.get("GOOGLE_API_KEY") if provider in ("gemini", "gemma", "google_genai") else None)
             if raw and raw.strip():
                 api_key = raw.strip()
 
@@ -102,23 +103,23 @@ class AIConfig:
             return cls(enabled=False, provider=provider)
 
         model = (
-            env.get("AI_MODEL")
-            or env.get("SDAT_AI_MODEL")
-            or env.get("OPENROUTER_MODEL")
-            or env.get("GEMMA_MODEL")
-            or env.get("GEMINI_MODEL")
+            env_map.get("AI_MODEL")
+            or env_map.get("SDAT_AI_MODEL")
+            or env_map.get("OPENROUTER_MODEL")
+            or env_map.get("GEMMA_MODEL")
+            or env_map.get("GEMINI_MODEL")
             or _DEFAULT_MODELS.get(provider, "qwen/qwen3-coder:free")
         )
-        base_url = env.get("SDAT_AI_BASE_URL")
+        base_url = env_map.get("SDAT_AI_BASE_URL")
         if not base_url and provider == "openrouter":
             base_url = "https://openrouter.ai/api/v1"
 
-        timeout = _float_env(env, "SDAT_AI_TIMEOUT_SECONDS", 30.0)
-        max_tokens = _int_env(env, "SDAT_AI_MAX_TOKENS", 2048)
-        temperature = _float_env(env, "SDAT_AI_TEMPERATURE", 0.2)
-        budget = _int_env(env, "SDAT_AI_CONTEXT_BUDGET_TOKENS", 4000)
-        retries = _int_env(env, "SDAT_AI_MAX_RETRIES", 1)
-        malformed = _bool_env(env, "SDAT_AI_RETRY_ON_MALFORMED", True)
+        timeout = _float_env(env_map, "SDAT_AI_TIMEOUT_SECONDS", 30.0)
+        max_tokens = _int_env(env_map, "SDAT_AI_MAX_TOKENS", 2048)
+        temperature = _float_env(env_map, "SDAT_AI_TEMPERATURE", 0.2)
+        budget = _int_env(env_map, "SDAT_AI_CONTEXT_BUDGET_TOKENS", 4000)
+        retries = _int_env(env_map, "SDAT_AI_MAX_RETRIES", 1)
+        malformed = _bool_env(env_map, "SDAT_AI_RETRY_ON_MALFORMED", True)
 
         return cls(
             enabled=True,
@@ -167,7 +168,7 @@ _DEFAULT_MODELS: dict[str, str] = {
 }
 
 
-def _float_env(env: dict[str, str], key: str, default: float) -> float:
+def _float_env(env: Mapping[str, str], key: str, default: float) -> float:
     raw = env.get(key)
     if raw is None or not raw.strip():
         return default
@@ -177,7 +178,7 @@ def _float_env(env: dict[str, str], key: str, default: float) -> float:
         return default
 
 
-def _int_env(env: dict[str, str], key: str, default: int) -> int:
+def _int_env(env: Mapping[str, str], key: str, default: int) -> int:
     raw = env.get(key)
     if raw is None or not raw.strip():
         return default
@@ -187,7 +188,7 @@ def _int_env(env: dict[str, str], key: str, default: int) -> int:
         return default
 
 
-def _bool_env(env: dict[str, str], key: str, default: bool) -> bool:
+def _bool_env(env: Mapping[str, str], key: str, default: bool) -> bool:
     raw = env.get(key)
     if raw is None or not raw.strip():
         return default
