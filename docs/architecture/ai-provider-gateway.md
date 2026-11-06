@@ -7,7 +7,7 @@
 
 ## 1. Gateway Purpose & Invariants
 
-The **AI Provider Gateway** implements the provider abstraction layer mandated by [AGENTS.md](../../AGENTS.md#11-ai-layer-integration--developer-invariants):
+The **AI Provider Gateway** implements the provider abstraction layer mandated by the core architectural invariants of SDAT:
 1. **Never Bind Directly to a Vendor:** Agents, scanners, and report generators never call specific AI SDKs (OpenAI, Anthropic, Google) directly. All requests pass through the unified `AIGateway` interface.
 2. **Deterministic Independence:** If AI credentials are not provided, or if an API fails, the audit engine completes normally with 100% deterministic output.
 3. **Strict Context Budgeting:** A hard token ceiling (`context_budget_tokens: 4000`) prevents runaway costs and bounds latency.
