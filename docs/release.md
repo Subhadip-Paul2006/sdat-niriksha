@@ -84,10 +84,10 @@ SDAT uses **PyPI Trusted Publishing** (OpenID Connect), eliminating the need for
 3. Configure the publisher:
    - **PyPI Project Name:** `sdat-niriksha`
    - **Owner:** `Subhadip-Paul2006`
-   - **Repository Name:** `DEV-Week3`
+   - **Repository Name:** `SD-tool`
    - **Workflow name:** `release.yml`
    - **Environment name:** `pypi`
-4. In GitHub repository settings (`Subhadip-Paul2006/DEV-Week3`):
+4. In GitHub repository settings (`Subhadip-Paul2006/SD-tool`):
    - Go to **Settings** $\rightarrow$ **Environments**.
    - Create environment named `pypi`.
    - Add required reviewers to enforce a manual gate before production release.
