@@ -78,16 +78,16 @@ docs/
 
 ---
 
-## 3. Preserved Root References
+## 3. Public Root References
 
-The following core root documents serve as the authoritative baseline for project rules, technical specifications, and development contracts. They remain strictly preserved:
+The following core root documents serve as the authoritative baseline for project governance, community standards, licensing, and quick-start instructions:
 
-* [README.md](../README.md): Root project summary, quick-start guide, and core design philosophy.
-* [AGENTS.md](../AGENTS.md): Strict contract for Foundation (`F-01..F-20`) and Domain (`D-01..D-24`) agents, schemas, and Graphify navigation.
-* [AI_INSTRUCTIONS.md](../AI_INSTRUCTIONS.md): Swarm execution rules, knowledge pack evaluation, and AST signal constraints.
-* [PRD.md](../PRD.md): Product Requirements Document defining target personas, capabilities, and system boundaries.
-* [TRD.md](../TRD.md): Technical Requirements Document specifying scanner architectures, rules, and telemetry.
-* [SETUP.md](../SETUP.md): Environment setup, prerequisites, and developer tooling instructions.
-* [SECURITY.md](../SECURITY.md): Vulnerability disclosures, secret handling policies, and scanning safety invariants.
-* [TODO.md](../TODO.md): Multi-phase implementation roadmap and task tracking.
-* [LAUNCH.md](../LAUNCH.md): Milestone delivery plan and launch schedules.
+* [README.md](../README.md): Primary project overview, quick-start guide, and core design philosophy.
+* [CHANGELOG.md](../CHANGELOG.md): Versioned release history and feature highlights.
+* [CONTRIBUTING.md](../CONTRIBUTING.md): Developer contribution guidelines, setup, and PR expectations.
+* [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md): Community participation pledge and standards.
+* [SECURITY.md](../SECURITY.md): Threat model, scanning safety invariants, and vulnerability disclosure policy.
+* [SUPPORT.md](../SUPPORT.md): Support channels, bug reporting, and feature proposals.
+* [LICENSE](../LICENSE): MIT License terms.
+* [NOTICE](../NOTICE): Project attribution and copyright notice.
+* [CITATION.cff](../CITATION.cff): Citation metadata for academic and technical publications.
