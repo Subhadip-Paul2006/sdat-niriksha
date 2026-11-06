@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from sdat.models import Decision, DecisionStatus, Evidence, Priority
-from sdat.orchestrator import _resolve_target
+from sdat.orchestrator import _is_dangerous_root, _resolve_target
 from sdat.renderer.renderer import render_gaps, render_inventory, render_misconfigurations
 
 
@@ -19,6 +19,42 @@ class TestResolveTarget:
     def test_drive_root_rejected(self):
         with pytest.raises(PermissionError):
             _resolve_target("C:\\")
+
+    def test_drive_root_rejected_windows_backslash(self):
+        for drive in ("C:\\", "D:\\", "c:\\"):
+            with pytest.raises(PermissionError):
+                _resolve_target(drive)
+
+    def test_drive_root_rejected_windows_forwardslash(self):
+        for drive in ("C:/", "D:/", "c:/"):
+            with pytest.raises(PermissionError):
+                _resolve_target(drive)
+
+    def test_drive_root_rejected_bare_drive(self):
+        for drive in ("C:", "D:", "c:"):
+            with pytest.raises(PermissionError):
+                _resolve_target(drive)
+
+    def test_posix_filesystem_root_rejected(self):
+        for root in ("/", "//"):
+            with pytest.raises(PermissionError):
+                _resolve_target(root)
+
+    def test_empty_or_unc_root_rejected(self):
+        for invalid in ("", "   ", "\\\\", r"\\"):
+            with pytest.raises(PermissionError):
+                _resolve_target(invalid)
+
+    def test_valid_nested_windows_style_path_accepted(self):
+        assert _is_dangerous_root(r"C:\workspace\project_alpha") is False
+        assert _is_dangerous_root("C:/workspace/project_alpha") is False
+        assert _is_dangerous_root(r"D:\sdat\tests\fixtures\go_project") is False
+
+    def test_valid_posix_project_dir_accepted(self, tmp_path: Path):
+        project_dir = tmp_path / "valid_project"
+        project_dir.mkdir()
+        resolved = _resolve_target(str(project_dir))
+        assert resolved == project_dir.resolve()
 
     def test_relative_path_resolved(self, tmp_path: Path):
         import os
