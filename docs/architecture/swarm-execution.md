@@ -41,7 +41,7 @@ Agents receive a standardized context dictionary:
 * `signals`: Legacy signal list provided for backward compatibility.
 
 ### Agent Output Contract (`agent_result`)
-Agents return a structured dictionary conforming to [AGENTS.md](../../AGENTS.md#3-agent-output-contract):
+Agents return a structured dictionary conforming to the SDAT Agent Output Contract:
 ```json
 {
   "agent_id": "F-01",
