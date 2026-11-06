@@ -35,8 +35,8 @@ When writing or reviewing code for SDAT, the following invariants are strictly e
 ### Installation
 ```bash
 # 1. Clone repository
-git clone https://github.com/Subhadip-Paul2006/DEV-Week3.git
-cd DEV-Week3
+git clone https://github.com/Subhadip-Paul2006/SD-tool.git
+cd SD-tool
 
 # 2. Create virtual environment
 python -m venv .venv
