@@ -8,7 +8,6 @@ from __future__ import annotations
 import os
 from datetime import datetime, timezone
 from pathlib import Path
-<<<<<<< HEAD
 from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
@@ -22,15 +21,6 @@ try:
     TEMPLATES_DIR = get_templates_dir()
 except Exception:
     TEMPLATES_DIR = Path(__file__).parent / "templates"
-=======
-
-from jinja2 import Environment, FileSystemLoader, StrictUndefined
-
-from ..models import Decision, DecisionStatus, Priority
-
-SDAT_VERSION = "0.1.0"
-TEMPLATES_DIR = Path(__file__).parent / "templates"
->>>>>>> origin/main
 
 
 def _build_env() -> Environment:
@@ -88,15 +78,11 @@ def _group_by_category(decisions: list[Decision]) -> dict[str, list[dict]]:
     return out
 
 
-<<<<<<< HEAD
 def render_inventory(
     decisions: list[Decision],
     target_root: str,
     agent_summary: Any | None = None,
 ) -> str:
-=======
-def render_inventory(decisions: list[Decision], target_root: str) -> str:
->>>>>>> origin/main
     """Render the 01-inventory.md report (only IMPLEMENTED decisions)."""
     env = _build_env()
     tpl = env.get_template("inventory.md.j2")
@@ -107,24 +93,16 @@ def render_inventory(decisions: list[Decision], target_root: str) -> str:
         timestamp=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         target_root=target_root,
         sdat_version=SDAT_VERSION,
-<<<<<<< HEAD
         agent_summary=agent_summary,
-=======
->>>>>>> origin/main
     )
 
 
 def render_gaps(decisions: list[Decision], target_root: str) -> str:
-<<<<<<< HEAD
     """Render the 02-gaps.md report (MISSING and REQUIRES_EXTERNAL_EVIDENCE decisions)."""
-=======
-    """Render the 02-gaps.md report (only MISSING decisions)."""
->>>>>>> origin/main
     env = _build_env()
     tpl = env.get_template("gaps.md.j2")
     missing = [d for d in decisions if d.status == DecisionStatus.MISSING]
     grouped = _group_by_category(missing)
-<<<<<<< HEAD
     external_evidence = [
         _decision_to_dict(d)
         for d in decisions
@@ -133,10 +111,6 @@ def render_gaps(decisions: list[Decision], target_root: str) -> str:
     return tpl.render(
         findings_by_category=grouped,
         external_evidence_findings=external_evidence,
-=======
-    return tpl.render(
-        findings_by_category=grouped,
->>>>>>> origin/main
         timestamp=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         target_root=target_root,
         sdat_version=SDAT_VERSION,
