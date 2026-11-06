@@ -61,11 +61,11 @@ class FrontendAgent:
 
         # Optional runtime telemetry ingestion
         runtime_data = project_context.get("runtime_metrics")
-        if runtime_data:
-            collector = ProvidedRuntimeCollector(runtime_data)
-        else:
-            collector = OfflineRuntimeCollector()
-        runtime = collector.collect()
+        runtime = (
+            ProvidedRuntimeCollector(runtime_data).collect()
+            if runtime_data
+            else OfflineRuntimeCollector().collect()
+        )
 
         # Page-level analysis
         page_analyzer = FrontendPageAnalyzer(target_root)
