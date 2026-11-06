@@ -1,9 +1,6 @@
 ---
 id: foundation.fault-tolerance
-<<<<<<< HEAD
 canonical_id: resilience.circuit-breaker
-=======
->>>>>>> origin/main
 category: foundation
 owning_agent: F-08
 maturity: stable
