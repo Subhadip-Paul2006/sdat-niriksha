@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 """SDAT CLI Entry Point — NIRĪKṢĀ (तन्त्रविन्यास-निरीक्षा).
 
 Production-grade developer tool CLI with Rich styling, truthful real-time progress,
@@ -11,14 +10,10 @@ Supported Commands:
 - sdat config show: Display sanitized, non-secret configuration settings.
 - sdat providers: List supported AI providers and their current readiness.
 """
-=======
-"""SDAT CLI entry point."""
->>>>>>> origin/main
 
 from __future__ import annotations
 
 import argparse
-<<<<<<< HEAD
 import os
 import sys
 import time
@@ -392,17 +387,11 @@ def _cmd_providers() -> int:
         print(f"• {pid:14} (Env: {env_var:20}) -> {ready_str}")
     print("------------------------------\n")
     return 0
-=======
-import sys
-
-from sdat.orchestrator import run_audit_pipeline
->>>>>>> origin/main
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="sdat",
-<<<<<<< HEAD
         description="निरीक्षा (तन्त्रविन्यास-निरीक्षा) — System Design Audit Tool. Developed by Subhadip Paul.",
     )
     parser.add_argument(
@@ -478,7 +467,15 @@ def main(argv: list[str] | None = None) -> int:
     # Command: providers
     subparsers.add_parser("providers", help="List supported AI providers and check status")
 
+    # Command: version
+    subparsers.add_parser("version", help="Display SDAT version and system release status")
+
     args = parser.parse_args(argv)
+
+    # Version command
+    if args.command == "version":
+        print(f"SDAT {__version__}")
+        return 0
 
     # 1. No subcommand provided: `sdat`
     if args.command is None:
@@ -613,44 +610,6 @@ def main(argv: list[str] | None = None) -> int:
             return 130
         except Exception as exc:
             print(f"\nERROR: Audit execution error: {exc}", file=sys.stderr)
-=======
-        description="System Design Audit Tool — run an architecture audit on any codebase.",
-    )
-    subparsers = parser.add_subparsers(dest="command", help="Available commands")
-
-    audit_parser = subparsers.add_parser("audit", help="Run a full audit")
-    audit_parser.add_argument(
-        "target",
-        nargs="?",
-        default="..",
-        help="Target repository path (default: parent directory)",
-    )
-    audit_parser.add_argument(
-        "--config",
-        default="config/sdat.config.yaml",
-        help="Path to SDAT config file",
-    )
-    audit_parser.add_argument(
-        "--output-dir",
-        default="docs/audit",
-        help="Directory for audit reports",
-    )
-
-    args = parser.parse_args(argv)
-
-    if args.command == "audit":
-        try:
-            run_audit_pipeline(
-                target_root=args.target,
-                output_dir=args.output_dir,
-            )
-            return 0
-        except FileNotFoundError as exc:
-            print(f"ERROR: {exc}", file=sys.stderr)
-            return 1
-        except PermissionError as exc:
-            print(f"ERROR: {exc}", file=sys.stderr)
->>>>>>> origin/main
             return 1
 
     parser.print_help()
