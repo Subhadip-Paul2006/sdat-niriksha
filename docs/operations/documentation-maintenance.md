@@ -20,7 +20,7 @@ Contributors and automated coding agents are strictly forbidden from performing 
 
 1. **No Deletions:** Never delete existing markdown files in the repository root, `docs/`, or `concepts/`.
 2. **No Monolithic Overwrites:** Never overwrite an existing conceptual guide, requirements document, or status report with a newly generated version.
-3. **No File Moves or Renames:** Never move or rename core files such as `README.md`, `AGENTS.md`, `AI_INSTRUCTIONS.md`, `PRD.md`, `TRD.md`, `SETUP.md`, `SECURITY.md`, `TODO.md`, or `LAUNCH.md`.
+3. **No File Moves or Renames:** Never move or rename core public files such as `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, or `CITATION.cff`.
 4. **No Historical Report Deletions:** Never delete or wipe historical audit outputs (e.g. `docs/HACKATHON_STATUS_REPORT.md` or files under `docs/audit/`).
 5. **No Destructive Git Commands:** Never run `git reset --hard`, `git clean -fd`, or `git checkout -- .` to clear uncommitted changes.
 
