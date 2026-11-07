@@ -91,19 +91,19 @@ After installation, verify that the console script entry points are active and d
 ```bash
 # Verify sdat entry point
 sdat --version
-# Output: sdat 0.1.0
+# Output: SDAT 1.0.0
 
 # Verify niriksha entry point (identical behavior)
 niriksha --version
-# Output: sdat 0.1.0
+# Output: SDAT 1.0.0
 
 # View command-line help
 sdat --help
 ```
 
-To run a fast smoke test verifying scanner and rule bundling:
+To run a fast offline smoke test verifying scanner and rule bundling:
 ```bash
-sdat check .
+sdat audit tests/fixtures/fastapi_project --no-ai
 ```
 
 ---
