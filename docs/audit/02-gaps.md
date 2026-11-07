@@ -2,7 +2,7 @@
 
 **Generated:** 2026-10-03T10:11:37+00:00
 **Target:** D:\SDAT\tests\fixtures\fastapi_project
-**SDAT version:** 0.1.0
+**SDAT version:** 1.0.0
 
 > This report lists system-design concepts that **should be present** but are **entirely missing**
 > from the project, along with priority and recommendations.
