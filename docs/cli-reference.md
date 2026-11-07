@@ -124,7 +124,7 @@ sdat providers
 ### Diagnostic Output Example
 | Provider ID | Credential Variable | Description | Runtime Status |
 |---|---|---|---|
-| `deterministic` | None (Built-in) | Offline AST scanners and 47 rules | ✓ Ready (Offline) |
+| `deterministic` | None (Built-in) | Offline AST scanners and 46 rules | ✓ Ready (Offline) |
 | `ollama` | None (Local HTTP) | Local Ollama runtime | ✓ Running / Not Found |
 | `openrouter` | `OPENROUTER_API_KEY` | OpenRouter (Qwen3-Coder, DeepSeek) | Key Set / Missing |
 | `gemini` | `GEMINI_API_KEY` | Google Gemini / Gemma | Key Set / Missing |
