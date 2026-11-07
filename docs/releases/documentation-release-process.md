@@ -42,15 +42,15 @@ ruff check .
 
 ### 3.1 Version Mapping
 Documentation versions align directly with core SDAT releases:
-* `v0.4.0` — Two-Tier Swarm, AI Gateway, and Multi-Language AST Scanners.
+* `v1.0.0` — Two-Tier Swarm, AI Gateway, and Multi-Language AST Scanners.
 * Documentation changelogs must be documented in [SDAT-DOCUMENTATION-CHANGELOG.md](SDAT-DOCUMENTATION-CHANGELOG.md).
 
 ### 3.2 Git Tagging Protocol
 Once approved on a documentation branch, merge cleanly and tag the release:
 ```bash
 # Example release tag for documentation update
-git tag -a v0.4.0-docs -m "Release: Modular Documentation Pack v1.0.0"
-git push origin v0.4.0-docs
+git tag -a v1.0.0-docs -m "Release: Modular Documentation Pack v1.0.0"
+git push origin v1.0.0-docs
 ```
 
 ---
