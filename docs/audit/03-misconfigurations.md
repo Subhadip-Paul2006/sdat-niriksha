@@ -2,7 +2,7 @@
 
 **Generated:** 2026-10-03T10:11:37+00:00
 **Target:** D:\SDAT\tests\fixtures\fastapi_project
-**SDAT version:** 0.1.0
+**SDAT version:** 1.0.0
 
 > This report lists system-design concepts that **exist but are fragile, incorrect, or misconfigured**.
 > These are the findings most likely to cause crashes or security vulnerabilities.
