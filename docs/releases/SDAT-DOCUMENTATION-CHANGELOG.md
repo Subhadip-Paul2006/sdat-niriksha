@@ -1,7 +1,7 @@
 # SDAT Documentation Pack — Release Changelog
 
 **Release Date:** 2026-10-16  
-**Documentation Version:** 1.0.0 (Aligning with SDAT Core v0.4.0)  
+**Documentation Version:** 1.0.0 (Aligning with SDAT Core v1.0.0)  
 **Scope:** Additive Modular Documentation Pack  
 
 ---
