@@ -161,7 +161,7 @@ The `EvidenceAggregator` class in [sdat/evidence/aggregator.py](../../sdat/evide
 
 ## 5. Backward Compatibility (`SignalBridge`)
 
-To maintain interoperability with legacy rules during the v0.4.0 evolution:
+To maintain interoperability with legacy rules in SDAT 1.0.0:
 * `SignalBridge.facts_to_signals(facts)` translates modern `EvidenceFact` structures into legacy `Signal` objects.
 * `SignalBridge.signals_to_facts(signals)` converts legacy signals back into typed facts with kind `EvidenceKind.LEGACY_SIGNAL`.
 * Both representations are supported in agent execution contexts without data loss.
