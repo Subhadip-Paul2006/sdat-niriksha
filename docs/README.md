@@ -37,7 +37,7 @@ SDAT is an open-source, deterministic, language-agnostic architecture auditor th
 * **[Code of Conduct](../CODE_OF_CONDUCT.md):** Contributor covenant standards.
 * **[Contributing Documentation](contributing-documentation.md):** Style guides and markdown rules.
 * **[Documentation Maintenance](operations/documentation-maintenance.md):** Verification runbooks and link checking.
-* **[Testing & Validation](operations/testing-and-validation.md):** 563-test regression suite execution and test fixtures.
+* **[Testing & Validation](operations/testing-and-validation.md):** 579-test regression suite execution and test fixtures.
 * **[Development Guide](development.md):** Authoring new scanners, rules, agents, and KnowledgePacks.
 * **[Release Engineering Guide](release.md):** Packaging standards, PyPI Trusted Publishing (OIDC), and version management.
 * **[Release Checklist](release-checklist.md):** Step-by-step pre-flight verification checklist.
