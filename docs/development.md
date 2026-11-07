@@ -34,7 +34,7 @@ python -m pip install -e ".[dev]"
 ### Running Tests & Linters
 
 ```bash
-# Run complete test suite (563+ tests)
+# Run complete test suite (579 tests)
 pytest tests/ -v
 
 # Run targeted subsystem tests
