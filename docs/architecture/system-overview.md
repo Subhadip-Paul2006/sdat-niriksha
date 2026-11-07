@@ -1,7 +1,7 @@
 # SDAT Architecture — System Overview
 
 **Internal Codename:** NIRĪKṢĀ (*तन्त्रविन्यास-निरीक्षा*)  
-**Version:** 0.4.0 (Two-Tier Swarm + AI Gateway)  
+**Version:** 1.0.0 (Production Release)  
 **Status:** Active Production Architecture  
 
 ---
