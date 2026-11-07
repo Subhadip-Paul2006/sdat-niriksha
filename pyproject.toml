@@ -31,11 +31,11 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Subhadip-Paul2006/SD-tool"
-Repository = "https://github.com/Subhadip-Paul2006/SD-tool"
-Documentation = "https://github.com/Subhadip-Paul2006/SD-tool#readme"
-Issues = "https://github.com/Subhadip-Paul2006/SD-tool/issues"
-Changelog = "https://github.com/Subhadip-Paul2006/SD-tool/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/Subhadip-Paul2006/sdat-niriksha"
+Repository = "https://github.com/Subhadip-Paul2006/sdat-niriksha"
+Documentation = "https://github.com/Subhadip-Paul2006/sdat-niriksha#readme"
+Issues = "https://github.com/Subhadip-Paul2006/sdat-niriksha/issues"
+Changelog = "https://github.com/Subhadip-Paul2006/sdat-niriksha/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [

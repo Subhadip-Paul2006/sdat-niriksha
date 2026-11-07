@@ -35,7 +35,7 @@ When writing or reviewing code for SDAT, the following invariants are strictly e
 ### Installation
 ```bash
 # 1. Clone repository
-git clone https://github.com/Subhadip-Paul2006/SD-tool.git
+git clone https://github.com/Subhadip-Paul2006/sdat-niriksha.git
 cd SD-tool
 
 # 2. Create virtual environment

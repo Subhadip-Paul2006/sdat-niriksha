@@ -15,7 +15,7 @@ pip install sdat-niriksha
 
 ### Developer Installation (from Source)
 ```bash
-git clone https://github.com/Subhadip-Paul2006/SD-tool.git sdat
+git clone https://github.com/Subhadip-Paul2006/sdat-niriksha.git sdat
 cd sdat
 python -m venv .venv
 

@@ -7,7 +7,7 @@
 
 **SDAT (System Design Audit Tool / NIRĪKṢĀ / तन्त्रविन्यास-निरीक्षा)** is an open-source, provider-agnostic, portable architecture auditor designed to bridge the chasm between high-level architectural theories and actual source-code implementation truth.
 
-Repository: **[https://github.com/Subhadip-Paul2006/SD-tool](https://github.com/Subhadip-Paul2006/SD-tool)**  
+Repository: **[https://github.com/Subhadip-Paul2006/sdat-niriksha](https://github.com/Subhadip-Paul2006/sdat-niriksha)**  
 PyPI Distribution: **[`sdat-niriksha`](https://pypi.org/project/sdat-niriksha/)**  
 Current Target Version: **`1.0.0`**
 
@@ -148,7 +148,7 @@ pip install sdat-niriksha
 
 ### Method B: Developer Clone (from Source)
 ```bash
-git clone https://github.com/Subhadip-Paul2006/SD-tool.git sdat
+git clone https://github.com/Subhadip-Paul2006/sdat-niriksha.git sdat
 cd sdat
 python -m venv .venv
 
@@ -162,7 +162,7 @@ pip install -e ".[dev]"
 
 ### Method C: Git Submodule (Embedded in Existing Project)
 ```bash
-git submodule add https://github.com/Subhadip-Paul2006/SD-tool.git tools/sdat
+git submodule add https://github.com/Subhadip-Paul2006/sdat-niriksha.git tools/sdat
 pip install -e tools/sdat
 ```
 

@@ -12,7 +12,7 @@ SDAT runs against codebases that may be untrusted. This document defines the tru
 
 If you discover a security vulnerability or potential threat in SDAT (NIRĪKṢĀ), please report it responsibly:
 
-- **Preferred Channel:** Open a private security advisory via [GitHub Security Advisories](https://github.com/Subhadip-Paul2006/SD-tool/security/advisories).
+- **Preferred Channel:** Open a private security advisory via [GitHub Security Advisories](https://github.com/Subhadip-Paul2006/sdat-niriksha/security/advisories).
 - **Public Disclosure:** Please do **not** create public issues, discussions, or pull requests for security vulnerabilities until a coordinated fix and advisory are released.
 - **Scope:** Include a clear description of the vulnerability, affected components, attack vector, and minimal reproducible proof-of-concept.
 
