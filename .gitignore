@@ -51,9 +51,23 @@ graphify-out/
 secrets.yaml
 secrets.yml
 
-# AI Instructions and Agent contracts
+# Internal development and planning documents (private copies archived in ../SD-tool-private-docs/)
 AI_INSTRUCTIONS.md
 AGENTS.md
+PHASES.md
+PRD.md
+TRD.md
+TODO.md
+LAUNCH.md
+SETUP.md
+docs/HACKATHON_STATUS_REPORT.md
+concepts/FOUNDATION_CONCEPT_PROMPT.md
+config/agents/**/agent.md
+.archify/
+.archifyignore
+archify.config.json
+.agents/
+.codex/
 
 # Editor / IDE
 .vscode/

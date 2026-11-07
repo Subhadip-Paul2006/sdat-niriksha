@@ -15,7 +15,7 @@ This guide explains how to set up SDAT for development, add new rules or AST ext
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/Subhadip-Paul2006/DEV-Week3.git sdat
+git clone https://github.com/Subhadip-Paul2006/SD-tool.git sdat
 cd sdat
 
 # 2. Create and activate virtual environment
@@ -34,7 +34,7 @@ python -m pip install -e ".[dev]"
 ### Running Tests & Linters
 
 ```bash
-# Run complete test suite (563+ tests)
+# Run complete test suite (579 tests)
 pytest tests/ -v
 
 # Run targeted subsystem tests
@@ -55,7 +55,7 @@ SDAT is specifically architected to be embedded as a Git submodule in larger app
 
 ```bash
 # From your parent project root:
-git submodule add https://github.com/Subhadip-Paul2006/DEV-Week3.git tools/sdat
+git submodule add https://github.com/Subhadip-Paul2006/SD-tool.git tools/sdat
 git submodule update --init --recursive
 ```
 

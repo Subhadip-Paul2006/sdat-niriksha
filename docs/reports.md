@@ -86,7 +86,23 @@ Structured JSON file designed for CI/CD gates and trend tracking:
 
 ---
 
-## 3. Customizing Report Outputs
+## 3. Decision Status Specifications
+
+Every evaluated system-design concept receives a definitive status in the audit reports:
+
+| Status Value | Meaning | Evidence Criteria |
+|:---|:---|:---|
+| **`implemented`** | Concept is correctly and robustly implemented. | Verified concrete AST call sites, instantiations, or configuration entries demonstrating correct execution. |
+| **`missing`** | Required architectural pattern is completely absent. | Zero imports, configurations, or call sites found for a canonical concept required by the project workload. |
+| **`misconfigured`** | Concept is present but contains anti-patterns or fragile settings. | Implementation found, but violates critical best practices (e.g. cache without TTL, retries without backoff/jitter, or raw SQL bypassing ORM). |
+| **`partially_implemented`** | Concept is partially present with incomplete coverage. | Some components implement the pattern (e.g. retries on one route), while others leave direct calls unprotected. |
+| **`requires_external_evidence`** | Runtime operational pattern cannot be verified statically. | Guarantees requiring live operational telemetry (e.g. P99 tail latency budgets, connection pool exhaustion under load, hot-partition balance). |
+| **`unsupported`** | Concept is ineligible for the detected or configured workload. | Workload mismatch (e.g. frontend rendering concepts evaluated against a headless backend CLI project). |
+| **`not_evaluated`** | Agent is configured in registry but pending implementation. | Transparently reported in Swarm Agent Implementation Status table; never silently skipped. |
+
+---
+
+## 4. Customizing Report Outputs
 
 You can configure report formatting in `sdat.config.yaml`:
 

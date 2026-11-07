@@ -1,10 +1,20 @@
 # Security Architecture & Threat Model — System Design Audit Tool (SDAT)
 
-**Status:** 🔵 Planned (Phase 0 / 1)
+**Status:** 🟢 Production Ready (v1.0.0)
 **Owner:** Subhadip Paul
-**Last updated:** 2026-09-30
+**Last updated:** 2026-11-06
 
-SDAT runs against codebases that may be untrusted. Starting with v0.3.0, the **Research Agent** also makes outbound web requests to fetch similar projects and references. This document defines the trust model, threat boundaries, and defense invariants for the full five-layer pipeline (Classifier + Research Agent + Swarm + Renderer).
+SDAT runs against codebases that may be untrusted. This document defines the trust model, threat boundaries, and defense invariants for the full audit pipeline.
+
+---
+
+## Reporting a Vulnerability
+
+If you discover a security vulnerability or potential threat in SDAT (NIRĪKṢĀ), please report it responsibly:
+
+- **Preferred Channel:** Open a private security advisory via [GitHub Security Advisories](https://github.com/Subhadip-Paul2006/SD-tool/security/advisories).
+- **Public Disclosure:** Please do **not** create public issues, discussions, or pull requests for security vulnerabilities until a coordinated fix and advisory are released.
+- **Scope:** Include a clear description of the vulnerability, affected components, attack vector, and minimal reproducible proof-of-concept.
 
 ---
 
@@ -73,11 +83,11 @@ The Research Agent is the first layer with outbound network access. This is a ma
 | Threat | Mitigation |
 |--------|-----------|
 | T-1: Malicious source code | Tree-sitter only, no execution |
-| T-2:  via host repo | Structured prompts, schema validation, context budget |
+| T-2: Prompt injection via host repo | Structured prompts, schema validation, context budget |
 | T-3: Path traversal | `resolve()` + subpath check |
 | T-4: Dependency confusion | Pinned versions, hash mode |
 
-### Threat T-5:  via Research Agent Web Results (NEW)
+### Threat T-5: Prompt Injection via Research Agent Web Results (NEW)
 
 **Attack vector:** A malicious GitHub repo or web page contains crafted text designed to manipulate the Research Agent into:
 - Generating false positive priority overrides

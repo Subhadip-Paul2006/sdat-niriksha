@@ -49,7 +49,7 @@ Based on the Archify structural analysis (402 subsystems, 2,145 cross-subsystem 
 - **Location:** [`sdat/cli.py`](../sdat/cli.py), [`sdat/wizard.py`](../sdat/wizard.py)
 - **Responsibilities:**
   - Provides dual console scripts: `sdat` and `niriksha`.
-  - Implements subcommands: `audit`, `setup`, `config`, `version`, and `verify-providers`.
+  - Implements subcommands: `audit`, `setup`, `config`, `version`, and `providers`.
   - Handles non-interactive CI execution and interactive terminal wizardry via `sdat.wizard.OnboardingWizard`.
 
 ### 2.2 Pipeline Orchestrator (`sdat.orchestrator`)

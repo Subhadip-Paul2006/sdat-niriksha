@@ -24,7 +24,7 @@ git status --short
 
 ### 2.2 Relative Link Validation
 * Ensure all links in `docs/DOCUMENTATION_INDEX.md` and child documents resolve to valid local files.
-* Ensure all links to root files (e.g., `../README.md`, `../../AGENTS.md`) use accurate relative paths.
+* Ensure all links to root files (e.g., `../README.md`, `../CONTRIBUTING.md`) use accurate relative paths.
 
 ### 2.3 Syntax & Test Regression Suite
 Documentation updates must not break tests or syntax checkers:
@@ -42,15 +42,15 @@ ruff check .
 
 ### 3.1 Version Mapping
 Documentation versions align directly with core SDAT releases:
-* `v0.4.0` — Two-Tier Swarm, AI Gateway, and Multi-Language AST Scanners.
+* `v1.0.0` — Two-Tier Swarm, AI Gateway, and Multi-Language AST Scanners.
 * Documentation changelogs must be documented in [SDAT-DOCUMENTATION-CHANGELOG.md](SDAT-DOCUMENTATION-CHANGELOG.md).
 
 ### 3.2 Git Tagging Protocol
 Once approved on a documentation branch, merge cleanly and tag the release:
 ```bash
 # Example release tag for documentation update
-git tag -a v0.4.0-docs -m "Release: Modular Documentation Pack v1.0.0"
-git push origin v0.4.0-docs
+git tag -a v1.0.0-docs -m "Release: Modular Documentation Pack v1.0.0"
+git push origin v1.0.0-docs
 ```
 
 ---

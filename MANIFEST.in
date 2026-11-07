@@ -1,6 +1,12 @@
 include README.md
 include LICENSE
+include NOTICE
+include CITATION.cff
 include CHANGELOG.md
+include CONTRIBUTING.md
+include CODE_OF_CONDUCT.md
+include SECURITY.md
+include SUPPORT.md
 include pyproject.toml
 recursive-include config *.yaml
 recursive-include concepts *.yaml *.md VERSION

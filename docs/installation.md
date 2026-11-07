@@ -18,8 +18,8 @@ This is the authoritative, verified installation method for developer checkouts 
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/Subhadip-Paul2006/DEV-Week3.git
-cd DEV-Week3
+git clone https://github.com/Subhadip-Paul2006/SD-tool.git
+cd SD-tool
 
 # 2. Create isolated virtual environment
 python -m venv .venv
@@ -51,7 +51,7 @@ SDAT is designed to ride along inside target enterprise microservices or monorep
 
 ```bash
 # In your host application repository root:
-git submodule add https://github.com/Subhadip-Paul2006/DEV-Week3.git tools/sdat
+git submodule add https://github.com/Subhadip-Paul2006/SD-tool.git tools/sdat
 git submodule update --init --recursive
 
 # Install into your CI or local dev virtual environment:
@@ -91,19 +91,19 @@ After installation, verify that the console script entry points are active and d
 ```bash
 # Verify sdat entry point
 sdat --version
-# Output: sdat 0.1.0
+# Output: SDAT 1.0.0
 
 # Verify niriksha entry point (identical behavior)
 niriksha --version
-# Output: sdat 0.1.0
+# Output: SDAT 1.0.0
 
 # View command-line help
 sdat --help
 ```
 
-To run a fast smoke test verifying scanner and rule bundling:
+To run a fast offline smoke test verifying scanner and rule bundling:
 ```bash
-sdat check .
+sdat audit tests/fixtures/fastapi_project --no-ai
 ```
 
 ---

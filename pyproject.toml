@@ -31,11 +31,11 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Subhadip-Paul2006/DEV-Week3"
-Repository = "https://github.com/Subhadip-Paul2006/DEV-Week3"
-Documentation = "https://github.com/Subhadip-Paul2006/DEV-Week3#readme"
-Issues = "https://github.com/Subhadip-Paul2006/DEV-Week3/issues"
-Changelog = "https://github.com/Subhadip-Paul2006/DEV-Week3/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/Subhadip-Paul2006/SD-tool"
+Repository = "https://github.com/Subhadip-Paul2006/SD-tool"
+Documentation = "https://github.com/Subhadip-Paul2006/SD-tool#readme"
+Issues = "https://github.com/Subhadip-Paul2006/SD-tool/issues"
+Changelog = "https://github.com/Subhadip-Paul2006/SD-tool/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [

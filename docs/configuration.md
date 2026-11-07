@@ -243,9 +243,9 @@ scanners:
     - typescript
 ```
 
-Or pass `--scanners` directly via the CLI:
+To run with custom scanner settings, specify your configuration file via the `--config` CLI option:
 ```bash
-sdat audit /path/to/project --scanners python,typescript
+sdat audit /path/to/project --config my-sdat.config.yaml
 ```
 
 ### Excluding Monorepo Test Fixtures or Generated Assets

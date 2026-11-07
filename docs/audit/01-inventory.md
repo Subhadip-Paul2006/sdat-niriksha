@@ -4,7 +4,7 @@
 
 **Generated:** 2026-10-03T10:11:37+00:00
 **Target:** D:\SDAT\tests\fixtures\fastapi_project
-**SDAT version:** 0.1.0
+**SDAT version:** 1.0.0
 
 > This report lists system-design concepts that are **already implemented** in the project,
 > along with evidence and confidence scores.
@@ -18,15 +18,15 @@
 - **Priority:** critical
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:37`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:37`
     ```text
     class SecuritySettings(BaseModel): """Authentication and secret settings."""
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:39`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:39`
     ```text
     jwt
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:42`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:42`
     ```text
     vault
     ```
@@ -36,15 +36,15 @@
 - **Priority:** critical
 - **Confidence:** 0.92/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:7`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:7`
     ```text
     from dotenv import load_dotenv
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:11`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:11`
     ```text
     load_dotenv()
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:39`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:39`
     ```text
     jwt_secret_key: str = Field(default_factory=lambda: os.getenv("JWT_SECRET_KEY", "fallback_secret"))
     ```
@@ -54,15 +54,15 @@
 - **Priority:** critical
 - **Confidence:** 0.90/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:15`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:15`
     ```text
     pool
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:21`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:21`
     ```text
     pool_size
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:22`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:22`
     ```text
     max_overflow
     ```
@@ -98,7 +98,7 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:107`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:107`
     ```text
     role-based
     ```
@@ -108,15 +108,15 @@
 - **Priority:** high
 - **Confidence:** 0.90/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:23`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:23`
     ```text
     pool_timeout: int = Field(default=30)
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:38`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:38`
     ```text
     payment_circuit_breaker = pybreaker.CircuitBreaker( fail_max=5, reset_timeout=30, name="payment_gateway_breaker", )
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:53`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:53`
     ```text
     with httpx.Client(timeout=10.0) as client:
     ```
@@ -126,15 +126,15 @@
 - **Priority:** high
 - **Confidence:** 0.92/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:14`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:14`
     ```text
     class DatabaseSettings(BaseModel): """Database connection and pooling parameters."""
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:21`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:21`
     ```text
     pool_size: int = Field(default=20)
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:23`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:23`
     ```text
     pool_timeout: int = Field(default=30)
     ```
@@ -144,15 +144,15 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:13`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:13`
     ```text
     pybreaker
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:38`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:38`
     ```text
     CircuitBreaker
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:15`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:15`
     ```text
     from tenacity
     ```
@@ -162,15 +162,15 @@
 - **Priority:** high
 - **Confidence:** 0.90/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:15`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:15`
     ```text
     from tenacity import retry, stop_after_attempt, wait_exponential
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:15`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:15`
     ```text
     from tenacity import retry, stop_after_attempt, wait_exponential
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:15`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:15`
     ```text
     from tenacity import retry, stop_after_attempt, wait_exponential
     ```
@@ -180,15 +180,15 @@
 - **Priority:** high
 - **Confidence:** 0.90/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:8`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:8`
     ```text
     from pydantic import BaseModel, Field
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:8`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:8`
     ```text
     from pydantic import BaseModel, Field
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:8`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:8`
     ```text
     from pydantic
     ```
@@ -198,11 +198,11 @@
 - **Priority:** medium
 - **Confidence:** 0.95/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:80`
+  - `D:\SDAT\tests\fixtures\fastapi_project\routes.py:80`
     ```text
     cache_set(cache_key, [r.model_dump() for r in results], ttl=60)
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:34`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:34`
     ```text
     redis_client.set(key, json.dumps(data), ex=ttl)
     ```
@@ -212,15 +212,15 @@
 - **Priority:** medium
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:15`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:15`
     ```text
     pool
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:21`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:21`
     ```text
     pool_size
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:22`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:22`
     ```text
     max_overflow
     ```
@@ -230,15 +230,15 @@
 - **Priority:** medium
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:61`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:61`
     ```text
     try:
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:72`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:72`
     ```text
     try:
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:51`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:51`
     ```text
     try:
     ```
@@ -248,15 +248,15 @@
 - **Priority:** medium
 - **Confidence:** 0.90/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:20`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:20`
     ```text
     from .observability import HTTP_REQUESTS_TOTAL, REQUEST_DURATION_SECONDS, logger
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:5`
+  - `D:\SDAT\tests\fixtures\fastapi_project\observability.py:5`
     ```text
     import logging
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:8`
+  - `D:\SDAT\tests\fixtures\fastapi_project\observability.py:8`
     ```text
     from opentelemetry import trace
     ```
@@ -268,15 +268,15 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:86`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:86`
     ```text
     database_backup
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:89`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:89`
     ```text
     pg_dump
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:87`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:87`
     ```text
     snapshot
     ```
@@ -287,11 +287,11 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:80`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:80`
     ```text
     from alembic
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:82`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:82`
     ```text
     alembic
     ```
@@ -302,19 +302,19 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:8`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:8`
     ```text
     from sqlalchemy
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:18`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:18`
     ```text
     declarative_base
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:22`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:22`
     ```text
     SQLAlchemy
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:9`
+  - `D:\SDAT\tests\fixtures\fastapi_project\routes.py:9`
     ```text
     from sqlalchemy
     ```
@@ -325,19 +325,19 @@
 - **Priority:** medium
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:38`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:38`
     ```text
     index=True
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:48`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:48`
     ```text
     Index(
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:39`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:39`
     ```text
     unique=True
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:47`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:47`
     ```text
     __table_args__
     ```
@@ -350,23 +350,23 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:66`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:66`
     ```text
     on:
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:93`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:93`
     ```text
     on:
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:64`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:64`
     ```text
     on:
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:87`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:87`
     ```text
     on:
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:1`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:1`
     ```text
     services:
     ```
@@ -377,7 +377,7 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:1`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:1`
     ```text
     services:
     ```
@@ -388,15 +388,15 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:75`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:75`
     ```text
     /health
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:77`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:77`
     ```text
     def health
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:82`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:82`
     ```text
     /ready
     ```
@@ -407,19 +407,19 @@
 - **Priority:** medium
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:62`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:62`
     ```text
     type:
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:1`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:1`
     ```text
     schema
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:53`
+  - `D:\SDAT\tests\fixtures\fastapi_project\observability.py:53`
     ```text
     type:
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:69`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:69`
     ```text
     type:
     ```
@@ -432,19 +432,19 @@
 - **Priority:** critical
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:39`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:39`
     ```text
     jwt
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:11`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:11`
     ```text
     jwt
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:87`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:87`
     ```text
     JWT
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:88`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:88`
     ```text
     create_access_token
     ```
@@ -455,7 +455,7 @@
 - **Priority:** critical
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:107`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:107`
     ```text
     role-based
     ```
@@ -466,11 +466,11 @@
 - **Priority:** critical
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:7`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:7`
     ```text
     from dotenv
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:39`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:39`
     ```text
     os.getenv
     ```
@@ -481,15 +481,15 @@
 - **Priority:** critical
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:8`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:8`
     ```text
     from pydantic
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:8`
+  - `D:\SDAT\tests\fixtures\fastapi_project\routes.py:8`
     ```text
     from pydantic
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:91`
+  - `D:\SDAT\tests\fixtures\fastapi_project\routes.py:91`
     ```text
     if not order:
     ```
@@ -500,11 +500,11 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:14`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:14`
     ```text
     import redis
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:21`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:21`
     ```text
     redis.from_url
     ```
@@ -515,23 +515,23 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:61`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:61`
     ```text
     try:
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:72`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:72`
     ```text
     try:
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:51`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:51`
     ```text
     try:
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:5`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:5`
     ```text
     middleware
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:16`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:16`
     ```text
     Middleware
     ```
@@ -542,7 +542,7 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:5`
+  - `D:\SDAT\tests\fixtures\fastapi_project\observability.py:5`
     ```text
     import logging
     ```
@@ -555,23 +555,23 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:1`
+  - `D:\SDAT\tests\fixtures\fastapi_project\observability.py:1`
     ```text
     Prometheus
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:11`
+  - `D:\SDAT\tests\fixtures\fastapi_project\observability.py:11`
     ```text
     from prometheus
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:8`
+  - `D:\SDAT\tests\fixtures\fastapi_project\observability.py:8`
     ```text
     from opentelemetry
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:22`
+  - `D:\SDAT\tests\fixtures\fastapi_project\observability.py:22`
     ```text
     Counter(
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:28`
+  - `D:\SDAT\tests\fixtures\fastapi_project\observability.py:28`
     ```text
     Histogram(
     ```
@@ -582,23 +582,23 @@
 - **Priority:** medium
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:8`
+  - `D:\SDAT\tests\fixtures\fastapi_project\observability.py:8`
     ```text
     opentelemetry
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:9`
+  - `D:\SDAT\tests\fixtures\fastapi_project\observability.py:9`
     ```text
     TracerProvider
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:47`
+  - `D:\SDAT\tests\fixtures\fastapi_project\observability.py:47`
     ```text
     trace.get_tracer
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:45`
+  - `D:\SDAT\tests\fixtures\fastapi_project\observability.py:45`
     ```text
     tracer
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:18`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:18`
     ```text
     tracer
     ```
@@ -611,23 +611,23 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:15`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:15`
     ```text
     pool
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:21`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:21`
     ```text
     pool_size
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:22`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:22`
     ```text
     max_overflow
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:1`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:1`
     ```text
     pool
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\database.py:25`
+  - `D:\SDAT\tests\fixtures\fastapi_project\database.py:25`
     ```text
     pool_size
     ```
@@ -638,15 +638,15 @@
 - **Priority:** medium
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:45`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:45`
     ```text
     async def
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:52`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:52`
     ```text
     await
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:31`
+  - `D:\SDAT\tests\fixtures\fastapi_project\routes.py:31`
     ```text
     async def
     ```
@@ -657,7 +657,7 @@
 - **Priority:** medium
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:70`
+  - `D:\SDAT\tests\fixtures\fastapi_project\routes.py:70`
     ```text
     .limit(
     ```
@@ -670,11 +670,11 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:13`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:13`
     ```text
     pybreaker
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:38`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:38`
     ```text
     CircuitBreaker
     ```
@@ -685,7 +685,7 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:40`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:40`
     ```text
     timeout=
     ```
@@ -696,11 +696,11 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:15`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:15`
     ```text
     from tenacity
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:46`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:46`
     ```text
     @retry
     ```
@@ -713,19 +713,19 @@
 - **Priority:** critical
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:42`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:42`
     ```text
     https://
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:36`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:36`
     ```text
     https://
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\observability.py:55`
+  - `D:\SDAT\tests\fixtures\fastapi_project\observability.py:55`
     ```text
     https://
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:54`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:54`
     ```text
     https://
     ```
@@ -736,15 +736,15 @@
 - **Priority:** critical
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\routes.py:12`
+  - `D:\SDAT\tests\fixtures\fastapi_project\routes.py:12`
     ```text
     sanitize
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:115`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:115`
     ```text
     html.escape
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:113`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:113`
     ```text
     sanitize
     ```
@@ -755,11 +755,11 @@
 - **Priority:** critical
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:42`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:42`
     ```text
     vault
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\config.py:62`
+  - `D:\SDAT\tests\fixtures\fastapi_project\config.py:62`
     ```text
     hvac
     ```
@@ -770,11 +770,11 @@
 - **Priority:** high
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:5`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:5`
     ```text
     CORS
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:16`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:16`
     ```text
     CORSMiddleware
     ```
@@ -787,15 +787,15 @@
 - **Priority:** medium
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:12`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:12`
     ```text
     pika
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:68`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:68`
     ```text
     RabbitMQ
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\services.py:72`
+  - `D:\SDAT\tests\fixtures\fastapi_project\services.py:72`
     ```text
     BlockingConnection
     ```
@@ -806,15 +806,15 @@
 - **Priority:** medium
 - **Confidence:** 0.85/1.0
 - **Evidence:**
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:54`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:54`
     ```text
     serve(
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:8`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:8`
     ```text
     WebSocket
     ```
-  - `D:\system-design-tool\tests\fixtures\fastapi_project\main.py:94`
+  - `D:\SDAT\tests\fixtures\fastapi_project\main.py:94`
     ```text
     websocket
     ```

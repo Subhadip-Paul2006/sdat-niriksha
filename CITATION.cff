@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use SDAT (NIRĪKṢĀ) in your research or software architecture evaluations, please cite it as below."
+title: "SDAT: System Design Audit Tool (NIRĪKṢĀ)"
+version: 1.0.0
+date-released: 2026-11-06
+authors:
+  - family-names: "Paul"
+    given-names: "Subhadip"
+url: "https://github.com/Subhadip-Paul2006/SD-tool"
+repository-code: "https://github.com/Subhadip-Paul2006/SD-tool"
+abstract: "A deterministic, language-agnostic architecture auditor that extracts concrete AST and configuration evidence across multi-language codebases to verify distributed systems patterns."
+license: "MIT"
+keywords:
+  - "system-design"
+  - "architecture-auditing"
+  - "distributed-systems"
+  - "static-analysis"
+  - "software-architecture"

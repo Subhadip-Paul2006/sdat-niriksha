@@ -1,7 +1,7 @@
 # SDAT Architecture — System Overview
 
 **Internal Codename:** NIRĪKṢĀ (*तन्त्रविन्यास-निरीक्षा*)  
-**Version:** 0.4.0 (Two-Tier Swarm + AI Gateway)  
+**Version:** 1.0.0 (Production Release)  
 **Status:** Active Production Architecture  
 
 ---
@@ -11,7 +11,7 @@
 The **System Design Audit Tool (SDAT)** is a portable, language-agnostic architecture auditor designed to accompany software repositories without invasive dependencies. Rather than checking for surface code syntax or generic linting errors, SDAT audits **distributed system design patterns**, structural reliability guarantees, and high-level architectural health.
 
 ### Core Philosophy: AI is Strictly Optional
-As mandated by [AGENTS.md](../../AGENTS.md#11-ai-layer-integration--developer-invariants):
+As mandated by SDAT Core Architectural Invariants:
 1. **Core Audit Engine Independence:** Scanners, rule engines, knowledge base evaluators, result mergers, and reporting operate with 100% determinism without any AI model configured.
 2. **Deterministic Evidence is Authoritative:** Structural facts extracted from the Abstract Syntax Tree (AST) are ground truth. AI models cannot invent, override, or suppress verified scanner facts.
 3. **Pluggable AI Enhancement:** AI models (local or cloud) serve strictly as an optional reasoning and plain-language explanation layer.
@@ -143,5 +143,5 @@ Reports and architecture diagrams are produced deterministically using the **[Ar
 | AI Gateway with OpenRouter/Gemma | **Implemented & Verified** | Validated in `tests/ai/test_ai_layer.py` |
 | Offline Cached AI Reasoning | **Implemented & Verified** | Cached artifacts verified in `docs/audit/` |
 | CLI NIRĪKṢĀ Rich Interface | **Implemented & Verified** | Executable via `sdat audit` |
-| Interactive "Solution Phase" Auto-fixer | **Planned (Future Phase)** | Reserved as final phase per `AGENTS.md` §11.6 |
+| Interactive "Solution Phase" Auto-fixer | **Planned (Future Phase)** | Reserved as final implementation phase |
 | Automated PyPI CI/CD Pipeline | **Planned / In-Progress** | Documented in `docs/releases/documentation-release-process.md` |
