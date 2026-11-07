@@ -100,7 +100,7 @@ payload = {
 headers = {
     "Content-Type": "application/json",
     "Authorization": f"Bearer {api_key}",
-    "HTTP-Referer":  "https://github.com/Subhadip-Paul2006/DEV-Week3",
+    "HTTP-Referer":  "https://github.com/Subhadip-Paul2006/SD-tool",
     "X-Title":       "SDAT System Design Audit Tool",
 }
 
