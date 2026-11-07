@@ -65,7 +65,9 @@ concepts/FOUNDATION_CONCEPT_PROMPT.md
 config/agents/**/agent.md
 .archify/
 .archifyignore
+archify.config.json
 .agents/
+.codex/
 
 # Editor / IDE
 .vscode/
