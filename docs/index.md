@@ -4,7 +4,7 @@ Welcome to the documentation suite for **SDAT (System Design Audit Tool / NIRĪK
 
 SDAT is an open-source, deterministic, language-agnostic architecture auditor that evaluates software codebases for distributed systems best practices, resilience patterns, and scalability bottlenecks.
 
-Repository: **[https://github.com/Subhadip-Paul2006/SD-tool](https://github.com/Subhadip-Paul2006/SD-tool)**
+Repository: **[https://github.com/Subhadip-Paul2006/sdat-niriksha](https://github.com/Subhadip-Paul2006/sdat-niriksha)**
 
 ---
 

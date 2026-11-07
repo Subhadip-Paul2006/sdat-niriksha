@@ -21,7 +21,7 @@ Before opening an issue, check the official documentation:
 
 If you encounter unexpected behavior, incorrect concept evaluation, or false-positive/negative evidence:
 
-1. **Search Existing Issues:** Check the [GitHub Issues](https://github.com/Subhadip-Paul2006/SD-tool/issues) tracker to see if the bug has already been reported.
+1. **Search Existing Issues:** Check the [GitHub Issues](https://github.com/Subhadip-Paul2006/sdat-niriksha/issues) tracker to see if the bug has already been reported.
 2. **Submit a Bug Report:** Open a new issue with:
    - SDAT version (`sdat --version`).
    - Python version and OS platform.
@@ -35,7 +35,7 @@ If you encounter unexpected behavior, incorrect concept evaluation, or false-pos
 
 To propose new distributed systems concepts, language scanner enhancements, or new signal rules:
 
-- Open a feature request via [GitHub Issues](https://github.com/Subhadip-Paul2006/SD-tool/issues).
+- Open a feature request via [GitHub Issues](https://github.com/Subhadip-Paul2006/sdat-niriksha/issues).
 - Describe the architectural pattern, its importance, and the concrete structural evidence (AST call sites, configuration keys, or library usage) required to verify it deterministically.
 
 ---
@@ -49,4 +49,4 @@ Please do **NOT** report security vulnerabilities via public GitHub issues. Foll
 ## 5. Community Discussions & General Questions
 
 For general usage questions, integration patterns, or architectural discussion:
-- Start a discussion on [GitHub Discussions](https://github.com/Subhadip-Paul2006/SD-tool/discussions).
+- Start a discussion on [GitHub Discussions](https://github.com/Subhadip-Paul2006/sdat-niriksha/discussions).

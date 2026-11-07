@@ -18,9 +18,10 @@ def test_markdown_relative_links():
     """Verify that all internal relative markdown links resolve to existing files."""
     root_docs = [
         REPO_ROOT / "README.md",
+        REPO_ROOT / "LAUNCH.md",
+        REPO_ROOT / "SETUP.md",
         REPO_ROOT / "CONTRIBUTING.md",
         REPO_ROOT / "SECURITY.md",
-        REPO_ROOT / "SUPPORT.md",
         REPO_ROOT / "CHANGELOG.md",
         REPO_ROOT / "CODE_OF_CONDUCT.md",
     ]
