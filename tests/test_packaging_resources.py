@@ -127,11 +127,18 @@ def test_built_wheel_contains_all_runtime_resources(built_distribution_artifacts
         assert "sdat/resources/config/sdat.config.yaml" in names
         assert "sdat/resources/config/swarm_agent_map.yaml" in names
 
-        # 3. Bundled signal rules (all 46 rules)
+        # 3. Bundled agent definitions (all scope.yaml files)
+        bundled_agents = [n for n in names if n.startswith("sdat/resources/config/agents/") and n.endswith("scope.yaml")]
+        assert len(bundled_agents) >= 40, f"Expected >= 40 agent scope files in wheel, found {len(bundled_agents)}"
+        assert "sdat/resources/config/agents/F-01/scope.yaml" in names
+        assert "sdat/resources/config/agents/D-01/scope.yaml" in names
+        assert "sdat/resources/config/agents/D-21/scope.yaml" in names
+
+        # 4. Bundled signal rules (all 46 rules)
         bundled_rules = [n for n in names if n.startswith("sdat/resources/rules/signals/") and n.endswith(".yaml")]
         assert len(bundled_rules) >= 40, f"Expected >= 40 signal rules in wheel, found {len(bundled_rules)}"
 
-        # 4. Bundled concept metadata
+        # 5. Bundled concept metadata
         assert "sdat/resources/concepts/INDEX.yaml" in names
         assert "sdat/resources/concepts/VERSION" in names
         assert "sdat/resources/concepts/project-classifications.yaml" in names
@@ -159,6 +166,10 @@ def test_built_sdist_contains_required_source_files(built_distribution_artifacts
         # Canonical rules in config/rules/signals
         canon_rules = [n for n in names if "/config/rules/signals/" in n and n.endswith(".yaml")]
         assert len(canon_rules) >= 40, f"Expected >= 40 canonical signal rules in sdist, found {len(canon_rules)}"
+
+        # Canonical agent scopes in config/agents
+        canon_agent_scopes = [n for n in names if "/config/agents/" in n and n.endswith("scope.yaml")]
+        assert len(canon_agent_scopes) >= 40, f"Expected >= 40 canonical agent scopes in sdist, found {len(canon_agent_scopes)}"
 
 
 def test_console_scripts_registered_in_wheel_metadata(built_distribution_artifacts):
@@ -195,6 +206,8 @@ def test_no_secrets_caches_or_unrelated_files_in_archives(built_distribution_art
         for name in z.namelist():
             for forbidden in forbidden_substrings:
                 assert forbidden not in name.lower(), f"Forbidden artifact '{name}' found in wheel!"
+            for prefix in ("sdat-test", "sdat_test", "tests/", "build/"):
+                assert not name.lower().startswith(prefix), f"Unrelated development artifact '{name}' found in wheel!"
 
     # Check sdist
     sdist_path = built_distribution_artifacts["sdist"]
@@ -341,6 +354,12 @@ def test_simulated_installed_environment_falls_back_to_bundled_resources(monkeyp
     assert rules_dir == (bundled_dir / "rules" / "signals").resolve()
     assert rules_dir.is_dir()
 
+    agents_dir = resolver.get_agents_dir()
+    assert agents_dir == (bundled_dir / "config" / "agents").resolve()
+    assert agents_dir.is_dir()
+    assert (agents_dir / "F-01" / "scope.yaml").is_file()
+    assert (agents_dir / "D-01" / "scope.yaml").is_file()
+
     # load_config() must succeed purely with bundled resources
     cfg = load_config()
     assert cfg.scanners == ("python", "typescript", "go", "rust", "c_cpp", "php", "java")
@@ -407,4 +426,16 @@ def test_bundled_resources_match_canonical_source():
         assert bundled.is_file(), f"Bundled {cname} missing"
         assert canonical.read_bytes() == bundled.read_bytes(), (
             f"Bundled {cname} differs from canonical concepts/{cname}. Run python -m sdat.resources.sync."
+        )
+
+    # 4. Agent definitions
+    canon_agents = {p.relative_to(REPO_ROOT / "config" / "agents"): p for p in (REPO_ROOT / "config" / "agents").glob("*/*") if p.is_file()}
+    bundled_agents = {p.relative_to(bundled_dir / "config" / "agents"): p for p in (bundled_dir / "config" / "agents").glob("*/*") if p.is_file()}
+    assert canon_agents.keys() == bundled_agents.keys(), (
+        "Set of agent files in sdat/resources/config/agents differs from config/agents. Run python -m sdat.resources.sync."
+    )
+    for rel_path, cpath in canon_agents.items():
+        bpath = bundled_agents[rel_path]
+        assert cpath.read_bytes() == bpath.read_bytes(), (
+            f"Agent file {rel_path} differs between canonical and bundled. Run python -m sdat.resources.sync."
         )
