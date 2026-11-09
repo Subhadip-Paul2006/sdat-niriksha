@@ -101,6 +101,7 @@ class AuditResult:
     ai_enrichment: Optional[AIEnrichmentResult] = None
     warnings: List[str] = field(default_factory=list)
     agent_summary: Optional[Any] = None
+    project_profile: Optional[Any] = None
 
     @property
     def total_decisions(self) -> int:
@@ -156,19 +157,9 @@ def discover_files(
     exclude_dirs: Optional[Set[str]] = None,
 ) -> List[Path]:
     """Return all files under *target_root* matching one of *extensions*."""
-    if exclude_dirs is None:
-        exclude_dirs = {"venv", ".venv", "__pycache__", "node_modules", ".git", "dist", "build", ".sdat_cache"}
-    root = Path(target_root)
-    if not root.exists():
-        return []
-    return [
-        f
-        for f in root.rglob("*")
-        if f.is_file()
-        and f.suffix.lower().lstrip(".") in extensions
-        and not any(part in exclude_dirs for part in f.parts)
-        and not is_secret_file(f)
-    ]
+    from sdat.fs import safe_find_files
+    files = safe_find_files(target_root, extensions=extensions, exclude_dirs=exclude_dirs)
+    return [f for f in files if not is_secret_file(f)]
 
 
 def run_audit_pipeline(
@@ -209,7 +200,6 @@ def run_audit_pipeline(
         AuditResult with decisions, paths, and structured telemetry.
     """
     config = config or load_config()
-    project_type = project_type or config.project_type
     target_root = _resolve_target(target_root)
     run_id = f"audit_{int(time.time())}"
 
@@ -358,6 +348,20 @@ def run_audit_pipeline(
                 pass
 
     # ─────────────────────────────────────────────────────────────────────────
+    # Phase 2.5: Intelligent Workload Classification (ProjectProfile)
+    # ─────────────────────────────────────────────────────────────────────────
+    from sdat.classifier import ProjectWorkloadClassifier
+
+    classifier = ProjectWorkloadClassifier(target_root=target_root)
+    active_override = project_type if (project_type and project_type.lower() != "auto") else (
+        config.project_type if (config.project_type and config.project_type.lower() != "auto") else None
+    )
+    resolved_profile = classifier.classify(
+        correlated_facts=correlated_facts,
+        user_project_type=active_override,
+    )
+
+    # ─────────────────────────────────────────────────────────────────────────
     # Phase 3: Agent Swarm Dispatch
     # ─────────────────────────────────────────────────────────────────────────
     knowledge_registry = build_canonical_registry()
@@ -365,7 +369,9 @@ def run_audit_pipeline(
     project_context: dict[str, Any] = {
         "target_root": str(target_root),
         "run_id": run_id,
-        "project_type": project_type,
+        "project_type": resolved_profile.primary_type,
+        "project_profile": resolved_profile.to_dict(),
+        "classification": resolved_profile.to_classification_dict(),
         "evidence_facts": correlated_facts,
         "signals": [SignalBridge.to_legacy_signal(fact) for fact in correlated_facts],
         "bundles": bundles,
@@ -377,9 +383,8 @@ def run_audit_pipeline(
         config=config,
         project_context=project_context,
         correlated_facts=correlated_facts,
+        project_profile=resolved_profile,
     )
-    if telemetry:
-        telemetry.agent_statuses = registry_summary.to_dict()
 
     orchestrator = SwarmOrchestrator(
         max_workers=max_workers,
@@ -395,6 +400,24 @@ def run_audit_pipeline(
     decisions = merged_output.decisions
     warnings = merged_output.warnings
     warnings.extend(f"Knowledge registry validation: {warning}" for warning in registry_warnings)
+
+    # Finalize execution outcomes in AgentRegistrySummary
+    failed_agent_errors = {
+        entry["agent_id"]: entry.get("error", "Execution failed")
+        for entry in (telemetry.failed_agents if telemetry else [])
+        if "agent_id" in entry
+    }
+    dispatched_ids = {getattr(a, "agent_id", "") for a in swarm_agents}
+    successful_ids = dispatched_ids - set(failed_agent_errors.keys())
+
+    registry_summary = agent_registry.finalize_execution(
+        summary=registry_summary,
+        successful_agent_ids=successful_ids,
+        failed_agent_errors=failed_agent_errors,
+    )
+    if telemetry:
+        telemetry.agent_statuses = registry_summary.to_dict()
+
     for pending_agent in registry_summary.pending_agents:
         warnings.append(
             f"Configured agent {pending_agent.agent_id} ({pending_agent.name}) has no runtime implementation and is tracked as pending_implementation."
@@ -402,6 +425,10 @@ def run_audit_pipeline(
     for unsupported_agent in registry_summary.unsupported_agents:
         warnings.append(
             f"Configured agent {unsupported_agent.agent_id} ({unsupported_agent.name}) is unsupported for current workload: {unsupported_agent.reason}"
+        )
+    for failed_agent in registry_summary.failed_agents:
+        warnings.append(
+            f"Dispatched agent {failed_agent.agent_id} ({failed_agent.name}) failed execution: {failed_agent.reason}"
         )
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -495,9 +522,15 @@ def run_audit_pipeline(
                     pass
 
             if ai_enrichment.executive_summary:
-                mode_str = "Live Inference" if not ai_enrichment.is_cached else "Offline Cached"
-                model_label = ai_enrichment.model if ai_enrichment.model != "none" else "AI"
-                ai_banner = f"> **AI Architectural Summary** ({model_label} - {mode_str}): {ai_enrichment.executive_summary}\n\n"
+                exec_mode = ai_enrichment.execution_mode
+                if exec_mode == "Live Inference":
+                    ai_banner = f"> **AI Architectural Summary** ({ai_enrichment.model} - Live Inference): {ai_enrichment.executive_summary}\n\n"
+                elif exec_mode == "Offline Cached":
+                    ai_banner = f"> **AI Architectural Summary** ({ai_enrichment.model} - Offline Cached): {ai_enrichment.executive_summary}\n\n"
+                elif exec_mode == "Deterministic Fallback":
+                    ai_banner = f"> **Architectural Summary** (Deterministic Fallback): {ai_enrichment.executive_summary}\n\n"
+                else:  # Deterministic Mode (AI Disabled)
+                    ai_banner = f"> **Architectural Summary** (Deterministic Mode - AI Disabled): {ai_enrichment.executive_summary}\n\n"
                 inventory_md = f"{ai_banner}{inventory_md}"
 
         try:
@@ -564,6 +597,7 @@ def run_audit_pipeline(
         ai_enrichment=ai_enrichment,
         warnings=warnings,
         agent_summary=registry_summary,
+        project_profile=resolved_profile,
     )
 
     if event_callback:
