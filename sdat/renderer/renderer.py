@@ -12,11 +12,11 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
+from sdat import __version__ as SDAT_VERSION
 from sdat.resources import get_templates_dir
 
 from ..models import Decision, DecisionStatus, Priority
 
-SDAT_VERSION = "0.1.0"
 try:
     TEMPLATES_DIR = get_templates_dir()
 except Exception:
