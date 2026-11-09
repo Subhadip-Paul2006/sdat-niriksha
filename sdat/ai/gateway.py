@@ -83,6 +83,22 @@ class AIEnrichmentResult:
     error: Optional[str] = None
     duration_seconds: float = 0.0
 
+    @property
+    def execution_mode(self) -> str:
+        """Truthful execution mode classification:
+        - 'Deterministic Mode (AI Disabled)'
+        - 'Deterministic Fallback'
+        - 'Offline Cached'
+        - 'Live Inference'
+        """
+        if not self.available:
+            if self.provider in ("deterministic", "none", ""):
+                return "Deterministic Mode (AI Disabled)"
+            return "Deterministic Fallback"
+        if self.is_cached:
+            return "Offline Cached"
+        return "Live Inference"
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "available": self.available,
@@ -93,6 +109,7 @@ class AIEnrichmentResult:
             "is_cached": self.is_cached,
             "error": self.error,
             "duration_seconds": self.duration_seconds,
+            "execution_mode": self.execution_mode,
         }
 
 
