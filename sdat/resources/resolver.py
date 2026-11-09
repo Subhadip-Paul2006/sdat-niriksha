@@ -106,6 +106,32 @@ def get_agent_map_path(explicit_path: str | Path | None = None, base_dir: Path |
     raise FileNotFoundError("Default swarm agent map could not be located in source checkout or package resources.")
 
 
+def get_agents_dir(explicit_dir: str | Path | None = None) -> Path:
+    """Resolve the agent configurations directory according to strict precedence:
+
+    1. Explicit directory (must exist or FileNotFoundError is raised).
+    2. Source checkout config/agents directory.
+    3. Bundled package resource sdat/resources/config/agents directory.
+    """
+    if explicit_dir is not None:
+        p = Path(explicit_dir).resolve()
+        if not p.is_dir():
+            raise FileNotFoundError(f"Agents directory not found: {explicit_dir}")
+        return p
+
+    repo_root = find_source_repo_root()
+    if repo_root is not None:
+        src_agents = repo_root / "config" / "agents"
+        if src_agents.is_dir():
+            return src_agents.resolve()
+
+    bundled = _RESOURCES_DIR / "config" / "agents"
+    if bundled.is_dir():
+        return bundled.resolve()
+
+    raise FileNotFoundError("Agent configuration directory could not be located in source checkout or package resources.")
+
+
 def get_rules_dir(explicit_dir: str | Path | None = None) -> Path:
     """Resolve the signal rules directory according to strict precedence:
 

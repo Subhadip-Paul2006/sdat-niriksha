@@ -39,6 +39,7 @@ from sdat.resources import (
     get_templates_dir,
     is_source_checkout,
 )
+from sdat.resources.sync import sync_resources
 from sdat.rules.signals import load_rules
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -50,17 +51,38 @@ def built_distribution_artifacts(tmp_path_factory) -> dict[str, Path]:
     """Session fixture providing freshly built wheel and sdist distribution artifacts.
 
     Builds the package in an isolated session-scoped temporary directory to prevent
-    source tree pollution and guarantee self-contained test execution in CI jobs.
+    source tree pollution, avoid Windows file-lock contention on .egg-info,
+    and guarantee self-contained test execution in CI jobs.
     """
+    import shutil
+
     tmp_out = tmp_path_factory.mktemp("dist_build")
+    tmp_src = tmp_path_factory.mktemp("src_build") / "src"
+
+    # Copy source to isolated tempdir to avoid in-tree .egg-info permission lock on Windows
+    shutil.copytree(
+        REPO_ROOT,
+        tmp_src,
+        ignore=shutil.ignore_patterns(
+            ".git",
+            ".venv",
+            "__pycache__",
+            "*.egg-info",
+            "build",
+            "dist",
+            ".mypy_cache",
+            ".pytest_cache",
+            ".ruff_cache",
+        ),
+    )
 
     # 1. Attempt standard build (try --no-isolation first to use local env without network calls)
-    cmd_no_iso = [sys.executable, "-m", "build", "--no-isolation", "--outdir", str(tmp_out), str(REPO_ROOT)]
+    cmd_no_iso = [sys.executable, "-m", "build", "--no-isolation", "--outdir", str(tmp_out), str(tmp_src)]
     proc = subprocess.run(cmd_no_iso, capture_output=True, text=True)
 
     # 2. If --no-isolation fails, attempt standard isolated build
     if proc.returncode != 0:
-        cmd_iso = [sys.executable, "-m", "build", "--outdir", str(tmp_out), str(REPO_ROOT)]
+        cmd_iso = [sys.executable, "-m", "build", "--outdir", str(tmp_out), str(tmp_src)]
         proc_iso = subprocess.run(cmd_iso, capture_output=True, text=True)
         if proc_iso.returncode == 0:
             proc = proc_iso
@@ -127,11 +149,18 @@ def test_built_wheel_contains_all_runtime_resources(built_distribution_artifacts
         assert "sdat/resources/config/sdat.config.yaml" in names
         assert "sdat/resources/config/swarm_agent_map.yaml" in names
 
-        # 3. Bundled signal rules (all 46 rules)
+        # 3. Bundled agent definitions (all scope.yaml files)
+        bundled_agents = [n for n in names if n.startswith("sdat/resources/config/agents/") and n.endswith("scope.yaml")]
+        assert len(bundled_agents) >= 40, f"Expected >= 40 agent scope files in wheel, found {len(bundled_agents)}"
+        assert "sdat/resources/config/agents/F-01/scope.yaml" in names
+        assert "sdat/resources/config/agents/D-01/scope.yaml" in names
+        assert "sdat/resources/config/agents/D-21/scope.yaml" in names
+
+        # 4. Bundled signal rules (all 46 rules)
         bundled_rules = [n for n in names if n.startswith("sdat/resources/rules/signals/") and n.endswith(".yaml")]
         assert len(bundled_rules) >= 40, f"Expected >= 40 signal rules in wheel, found {len(bundled_rules)}"
 
-        # 4. Bundled concept metadata
+        # 5. Bundled concept metadata
         assert "sdat/resources/concepts/INDEX.yaml" in names
         assert "sdat/resources/concepts/VERSION" in names
         assert "sdat/resources/concepts/project-classifications.yaml" in names
@@ -159,6 +188,10 @@ def test_built_sdist_contains_required_source_files(built_distribution_artifacts
         # Canonical rules in config/rules/signals
         canon_rules = [n for n in names if "/config/rules/signals/" in n and n.endswith(".yaml")]
         assert len(canon_rules) >= 40, f"Expected >= 40 canonical signal rules in sdist, found {len(canon_rules)}"
+
+        # Canonical agent scopes in config/agents
+        canon_agent_scopes = [n for n in names if "/config/agents/" in n and n.endswith("scope.yaml")]
+        assert len(canon_agent_scopes) >= 40, f"Expected >= 40 canonical agent scopes in sdist, found {len(canon_agent_scopes)}"
 
 
 def test_console_scripts_registered_in_wheel_metadata(built_distribution_artifacts):
@@ -195,6 +228,10 @@ def test_no_secrets_caches_or_unrelated_files_in_archives(built_distribution_art
         for name in z.namelist():
             for forbidden in forbidden_substrings:
                 assert forbidden not in name.lower(), f"Forbidden artifact '{name}' found in wheel!"
+            for prefix in ("sdat-test", "sdat_test", "tests/", "build/"):
+                assert not name.lower().startswith(prefix), f"Unrelated development artifact '{name}' found in wheel!"
+        agent_mds = [n for n in z.namelist() if n.endswith("agent.md")]
+        assert not agent_mds, f"Stale agent.md files found in wheel: {agent_mds}"
 
     # Check sdist
     sdist_path = built_distribution_artifacts["sdist"]
@@ -202,6 +239,8 @@ def test_no_secrets_caches_or_unrelated_files_in_archives(built_distribution_art
         for member in t.getmembers():
             for forbidden in forbidden_substrings:
                 assert forbidden not in member.name.lower(), f"Forbidden artifact '{member.name}' found in sdist!"
+        agent_mds_sdist = [m.name for m in t.getmembers() if m.name.endswith("agent.md")]
+        assert not agent_mds_sdist, f"Stale agent.md files found in sdist: {agent_mds_sdist}"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -341,6 +380,12 @@ def test_simulated_installed_environment_falls_back_to_bundled_resources(monkeyp
     assert rules_dir == (bundled_dir / "rules" / "signals").resolve()
     assert rules_dir.is_dir()
 
+    agents_dir = resolver.get_agents_dir()
+    assert agents_dir == (bundled_dir / "config" / "agents").resolve()
+    assert agents_dir.is_dir()
+    assert (agents_dir / "F-01" / "scope.yaml").is_file()
+    assert (agents_dir / "D-01" / "scope.yaml").is_file()
+
     # load_config() must succeed purely with bundled resources
     cfg = load_config()
     assert cfg.scanners == ("python", "typescript", "go", "rust", "c_cpp", "php", "java")
@@ -408,3 +453,71 @@ def test_bundled_resources_match_canonical_source():
         assert canonical.read_bytes() == bundled.read_bytes(), (
             f"Bundled {cname} differs from canonical concepts/{cname}. Run python -m sdat.resources.sync."
         )
+
+    # 4. Agent definitions
+    canon_agents = {p.relative_to(REPO_ROOT / "config" / "agents"): p for p in (REPO_ROOT / "config" / "agents").glob("*/*") if p.is_file()}
+    bundled_agents = {p.relative_to(bundled_dir / "config" / "agents"): p for p in (bundled_dir / "config" / "agents").glob("*/*") if p.is_file()}
+    assert canon_agents.keys() == bundled_agents.keys(), (
+        "Set of agent files in sdat/resources/config/agents differs from config/agents. Run python -m sdat.resources.sync."
+    )
+    for rel_path, cpath in canon_agents.items():
+        bpath = bundled_agents[rel_path]
+        assert cpath.read_bytes() == bpath.read_bytes(), (
+            f"Agent file {rel_path} differs between canonical and bundled. Run python -m sdat.resources.sync."
+        )
+
+
+def test_sync_resources_repeated_execution_is_idempotent():
+    """Verify that repeated synchronization runs are idempotent and produce zero stale cleanups."""
+    # First sync run ensures parity
+    first_counts = sync_resources(clean_stale=True)
+    assert first_counts["config"] >= 2
+    assert first_counts["agents"] >= 40
+    assert first_counts["rules"] >= 40
+    assert first_counts["concepts"] >= 3
+
+    # Second sync run must produce identical copy counts and zero cleanups
+    second_counts = sync_resources(clean_stale=True)
+    assert second_counts["config"] == first_counts["config"]
+    assert second_counts["agents"] == first_counts["agents"]
+    assert second_counts["rules"] == first_counts["rules"]
+    assert second_counts["concepts"] == first_counts["concepts"]
+    assert second_counts["cleaned"] == 0
+
+
+def test_sync_resources_cleans_stale_bundled_resources():
+    """Verify that stale files in bundled resources are detected and safely cleaned up without touching canonical files."""
+    bundled_dir = get_bundled_resources_dir()
+    stale_agent_dir = bundled_dir / "config" / "agents" / "stale_agent_test"
+    stale_agent_dir.mkdir(parents=True, exist_ok=True)
+    stale_file = stale_agent_dir / "scope.yaml"
+    stale_file.write_text("id: stale_agent\n", encoding="utf-8")
+
+    stale_rule_file = bundled_dir / "rules" / "signals" / "stale_signal_test.yaml"
+    stale_rule_file.write_text("id: stale_signal\n", encoding="utf-8")
+
+    try:
+        assert stale_file.is_file()
+        assert stale_rule_file.is_file()
+
+        # Run synchronization with cleanup enabled
+        counts = sync_resources(clean_stale=True)
+        assert counts["cleaned"] >= 2
+
+        # Verify stale resources were removed from bundled directory
+        assert not stale_file.exists()
+        assert not stale_agent_dir.exists()
+        assert not stale_rule_file.exists()
+
+        # Verify canonical resources are untouched
+        assert (REPO_ROOT / "config" / "sdat.config.yaml").is_file()
+        assert (REPO_ROOT / "config" / "agents" / "F-01" / "scope.yaml").is_file()
+    finally:
+        # Guarantee cleanup even on assertion failure
+        if stale_agent_dir.exists():
+            import shutil
+            shutil.rmtree(stale_agent_dir, ignore_errors=True)
+        if stale_rule_file.exists():
+            stale_rule_file.unlink(missing_ok=True)
+        # Restore clean mirror
+        sync_resources(clean_stale=True)

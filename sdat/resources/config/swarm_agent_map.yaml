@@ -188,15 +188,27 @@ domain:
         - frontend.web3
 
     - id: D-22
-      name: ml_knowledge_pack_agent
-      category: ml
-      implementation: sdat.ml.knowledge_pack.MLKnowledgePack
-      concept_ids: [ml.mathematical-correctness, ml.optimization-hygiene, ml.serialization-safety]
+      name: orchestration_agent
+      category: devops
+      directory: d22_orchestration_agent
+      concept_ids: [deployment.containers, deployment.orchestration]
 
     - id: D-23
-      name: nlp_knowledge_pack_agent
+      name: cicd_agent
+      category: devops
+      directory: d23_cicd_agent
+      concept_ids: [deployment.ci-cd]
+
+    - id: M-35
+      name: nlp_specialist_agent
       category: nlp
       implementation: sdat.nlp.knowledge_pack.NLPKnowledgePack
       concept_ids: [nlp.tensor-contracts, nlp.attention-masking, nlp.tokenization-pipeline, nlp.sequence-budget]
+
+    - id: M-36
+      name: ml_specialist_agent
+      category: ml
+      implementation: sdat.ml.knowledge_pack.MLKnowledgePack
+      concept_ids: [ml.mathematical-correctness, ml.optimization-hygiene, ml.serialization-safety]
 
 

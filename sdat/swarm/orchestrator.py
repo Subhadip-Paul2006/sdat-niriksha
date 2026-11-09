@@ -16,8 +16,11 @@ Production-grade swarm system design featuring:
 from __future__ import annotations
 
 import concurrent.futures
+import concurrent.futures.thread
 import random
+import threading
 import time
+import weakref
 from typing import Any, List, Optional, Protocol, cast, runtime_checkable
 
 from sdat.cache.store import ContentCache
@@ -56,6 +59,57 @@ class SwarmAgent(Protocol):
     def run(self, project_context: dict[str, Any]) -> dict[str, Any]:
         """Execute agent evaluation and return structured decision dict."""
         ...
+
+
+class _AgentTaskContext:
+    """Tracks execution lifecycle, start times, and timeouts for an individual swarm agent task."""
+
+    def __init__(self, agent: SwarmAgent | Any) -> None:
+        self.agent = agent
+        self.agent_id: str = getattr(agent, "agent_id", "unknown_agent")
+        self.agent_name: str = getattr(agent, "agent_name", self.agent_id)
+        self.future: concurrent.futures.Future[dict[str, Any]] | None = None
+        self.started_event: threading.Event = threading.Event()
+        self.started_at: float | None = None
+        self.timed_out: bool = False
+
+
+class _DaemonThreadPoolExecutor(concurrent.futures.ThreadPoolExecutor):
+    """ThreadPoolExecutor spawning daemon threads so timed-out tasks cannot block process exit."""
+
+    def _adjust_thread_count(self) -> None:
+        try:
+            if hasattr(self, "_idle_semaphore") and self._idle_semaphore.acquire(timeout=0):
+                return
+        except Exception:
+            pass
+
+        def weakref_cb(_, q=self._work_queue):
+            q.put(None)
+
+        num_threads = len(self._threads)
+        if num_threads < self._max_workers:
+            thread_name = f"{self._thread_name_prefix or self}_{num_threads}"
+            try:
+                worker_func = getattr(concurrent.futures.thread, "_worker")
+                t = threading.Thread(
+                    name=thread_name,
+                    target=worker_func,
+                    args=(
+                        weakref.ref(self, weakref_cb),
+                        self._work_queue,
+                        self._initializer,
+                        self._initargs,
+                    ),
+                    daemon=True,
+                )
+                t.start()
+                cast(set[threading.Thread], self._threads).add(t)
+                threads_queues = getattr(concurrent.futures.thread, "_threads_queues", None)
+                if threads_queues is not None:
+                    threads_queues[t] = self._work_queue
+            except Exception:
+                super()._adjust_thread_count()
 
 
 class SwarmOrchestrator:
@@ -263,67 +317,128 @@ class SwarmOrchestrator:
 
         agent_outputs: list[dict[str, Any]] = []
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=self.max_workers) as executor:
-            # Submit each agent task to the bounded pool and record submission timestamps
-            future_to_agent: dict[concurrent.futures.Future[dict[str, Any]], Any] = {}
-            submitted_at: dict[concurrent.futures.Future[dict[str, Any]], float] = {}
+        def _worker_entry(task: _AgentTaskContext) -> dict[str, Any]:
+            task.started_at = time.perf_counter()
+            task.started_event.set()
+            return self._execute_agent_with_retry(task.agent, project_context)
 
+        executor = _DaemonThreadPoolExecutor(max_workers=self.max_workers)
+        try:
+            tasks: list[_AgentTaskContext] = []
             for agent in agents:
-                future = executor.submit(self._execute_agent_with_retry, agent, project_context)
-                future_to_agent[future] = agent
-                submitted_at[future] = time.perf_counter()
+                t_ctx = _AgentTaskContext(agent)
+                t_ctx.future = executor.submit(_worker_entry, t_ctx)
+                tasks.append(t_ctx)
 
-            # Gather results enforcing per-agent wall-clock timeout from submission time
-            for future, agent in future_to_agent.items():
-                agent_id = getattr(agent, "agent_id", "unknown_agent")
-                elapsed = time.perf_counter() - submitted_at[future]
-                remaining_timeout = max(0.001, self.agent_timeout_seconds - elapsed)
+            pending = list(tasks)
+            while pending:
+                if self.telemetry:
+                    # Accurately reflect queued agents that have not yet started execution
+                    self.telemetry.queue_depth = sum(1 for t in pending if not t.started_event.is_set())
 
-                try:
-                    out = future.result(timeout=remaining_timeout)
-                    agent_outputs.append(out)
-                except concurrent.futures.TimeoutError:
-                    future.cancel()
-                    err_msg = f"Agent {agent_id} timed out after {self.agent_timeout_seconds}s"
-                    if self.telemetry:
-                        self.telemetry.record_agent_failure(agent_id, err_msg, is_timeout=True)
-                    agent_outputs.append({
-                        "agent_id": agent_id,
-                        "agent_name": getattr(agent, "agent_name", agent_id),
-                        "run_id": project_context.get("run_id", "timeout_run"),
-                        "target_root": project_context.get("target_root", ""),
-                        "concepts_evaluated": 0,
-                        "decisions": [{
-                            "concept_id": f"agent.{agent_id}.timeout",
-                            "concept_name": f"{agent_id} Timeout",
-                            "status": DecisionStatus.UNKNOWN.value,
-                            "confidence": 0.0,
-                            "evidence": [],
-                            "misconfiguration": None,
-                            "gaps": [err_msg],
-                            "recommendation": "Increase agent_timeout_seconds or investigate slow execution paths.",
-                            "priority": Priority.HIGH.value,
-                        }],
-                        "error": err_msg,
-                        "is_failed": True,
-                    })
-                except Exception as exc:
-                    err_msg = f"Worker thread exception for {agent_id}: {exc}"
-                    if self.telemetry:
-                        self.telemetry.record_agent_failure(agent_id, err_msg, is_timeout=False)
-                    agent_outputs.append({
-                        "agent_id": agent_id,
-                        "agent_name": getattr(agent, "agent_name", agent_id),
-                        "run_id": project_context.get("run_id", "thread_err"),
-                        "target_root": project_context.get("target_root", ""),
-                        "concepts_evaluated": 0,
-                        "decisions": [],
-                        "error": err_msg,
-                        "is_failed": True,
-                    })
+                now = time.perf_counter()
+                completed_tasks: list[_AgentTaskContext] = []
 
-        if self.telemetry:
-            self.telemetry.queue_depth = 0
+                for task in pending:
+                    # 1. Has future completed normally or raised?
+                    if task.future and task.future.done():
+                        completed_tasks.append(task)
+                        continue
 
-        # Merge decisions deterministically
+                    # 2. Has the agent actually begun executing?
+                    if task.started_event.is_set() and task.started_at is not None:
+                        exec_elapsed = now - task.started_at
+                        if exec_elapsed >= self.agent_timeout_seconds:
+                            task.timed_out = True
+                            completed_tasks.append(task)
+
+                # Process all completed or timed-out tasks
+                for task in completed_tasks:
+                    pending.remove(task)
+                    if task.timed_out:
+                        if task.future:
+                            task.future.cancel()
+                        # Unblock worker pool so queued agents do not starve on stuck threads
+                        try:
+                            executor._max_workers += 1
+                            executor._adjust_thread_count()
+                        except Exception:
+                            pass
+
+                        err_msg = f"Agent {task.agent_id} timed out after {self.agent_timeout_seconds}s"
+                        if self.telemetry:
+                            self.telemetry.record_agent_failure(task.agent_id, err_msg, is_timeout=True)
+                        agent_outputs.append({
+                            "agent_id": task.agent_id,
+                            "agent_name": task.agent_name,
+                            "run_id": project_context.get("run_id", "timeout_run"),
+                            "target_root": project_context.get("target_root", ""),
+                            "concepts_evaluated": 0,
+                            "decisions": [{
+                                "concept_id": f"agent.{task.agent_id}.timeout",
+                                "concept_name": f"{task.agent_id} Timeout",
+                                "status": DecisionStatus.UNKNOWN.value,
+                                "confidence": 0.0,
+                                "evidence": [],
+                                "misconfiguration": None,
+                                "gaps": [err_msg],
+                                "recommendation": "Increase agent_timeout_seconds or investigate slow execution paths.",
+                                "priority": Priority.HIGH.value,
+                            }],
+                            "error": err_msg,
+                            "is_failed": True,
+                        })
+                    else:
+                        try:
+                            assert task.future is not None
+                            out = task.future.result()
+                            agent_outputs.append(out)
+                        except Exception as exc:
+                            err_msg = f"Worker thread exception for {task.agent_id}: {exc}"
+                            if self.telemetry:
+                                self.telemetry.record_agent_failure(task.agent_id, err_msg, is_timeout=False)
+                            agent_outputs.append({
+                                "agent_id": task.agent_id,
+                                "agent_name": task.agent_name,
+                                "run_id": project_context.get("run_id", "thread_err"),
+                                "target_root": project_context.get("target_root", ""),
+                                "concepts_evaluated": 0,
+                                "decisions": [],
+                                "error": err_msg,
+                                "is_failed": True,
+                            })
+
+                if not pending:
+                    break
+
+                # Sleep or wait for earliest future completion or timeout deadline
+                running_tasks = [t for t in pending if t.started_event.is_set() and t.started_at is not None]
+                if running_tasks:
+                    min_remaining = min(
+                        max(0.001, self.agent_timeout_seconds - (time.perf_counter() - (t.started_at or 0.0)))
+                        for t in running_tasks
+                    )
+                    poll_time = min(0.05, min_remaining)
+                else:
+                    poll_time = 0.01
+
+                active_futures = [t.future for t in pending if t.future is not None]
+                if active_futures:
+                    concurrent.futures.wait(
+                        active_futures,
+                        timeout=poll_time,
+                        return_when=concurrent.futures.FIRST_COMPLETED,
+                    )
+        finally:
+            if self.telemetry:
+                self.telemetry.queue_depth = 0
+            try:
+                threads_queues = getattr(concurrent.futures.thread, "_threads_queues", None)
+                if threads_queues is not None:
+                    for t in list(executor._threads):
+                        threads_queues.pop(t, None)
+            except Exception:
+                pass
+            executor.shutdown(wait=False, cancel_futures=True)
+
         return merge_decisions(agent_outputs)

@@ -1,7 +1,7 @@
 # SDAT Configuration — checked in, no secrets
 # See SECURITY.md §6 for secret-handling rules.
 
-project_type: backend
+project_type: auto
 
 scanners:
   enabled: [python, typescript, go, rust, c_cpp, php, java]

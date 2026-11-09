@@ -86,16 +86,25 @@ Based on the Archify structural analysis (402 subsystems, 2,145 cross-subsystem 
   - Provides bi-directional alias resolution (e.g. mapping legacy `foundation.caching` to canonical `core.caching`).
   - Validates registry integrity via `registry.validate_integrity()`, ensuring no phantom or unmapped concepts exist.
 
-### 2.6 Two-Tier Swarm Orchestrator (`sdat.swarm`)
-- **Location:** [`sdat/swarm/orchestrator.py`](../sdat/swarm/orchestrator.py)
+### 2.6 Two-Tier Swarm Orchestrator & Runtime Registry (`sdat.swarm`)
+- **Location:** [`sdat/swarm/orchestrator.py`](../sdat/swarm/orchestrator.py), [`sdat/swarm/registry.py`](../sdat/swarm/registry.py)
 - **Responsibilities:**
   - **Tier 1 (Foundation Agents):** F-01 through F-20 audit fundamental distributed systems patterns (caching, retries, circuit breakers, rate limiting, connection pooling, etc.).
-  - **Tier 2 (Domain Agents):** D-01 through D-24 audit specialized domains (APIs, DevOps pipelines, Web3 smart contracts, ML architectures).
-  - **Runtime Registry:** Explicitly tracks agent implementation status (`SUPPORTED`, `UNSUPPORTED`, `PARTIAL`). Prevents silent skipping of configured agents.
+  - **Tier 2 (Domain Agents):** D-01 through D-24 audit specialized domains (backend architecture, frontend UI, DevOps pipelines, Web3 smart contracts, ML/NLP architectures).
+  - **Lifecycle Status Tracking:** Explicitly differentiates 7 lifecycle states: `CONFIGURED`, `AVAILABLE`, `PENDING_IMPLEMENTATION`, `UNSUPPORTED`, `DISPATCHED`, `EXECUTED`, and `FAILED`. Prevents silent skipping of configured agents and ensures failed agents are never falsely reported as executed.
   - **Resilience:** Bounded worker pool, per-agent timeouts (default 30s), and failure isolation. Agent failures do not abort the overall audit.
   - **Decision Merger:** Merges multi-agent decisions, resolving ownership ties using explicit domain ownership contracts.
 
-### 2.7 Decision Engine & Zero False-PASS Separation
+### 2.7 Project Workload Classifier (`sdat.classifier`)
+- **Location:** [`sdat/classifier/classifier.py`](../sdat/classifier/classifier.py), [`sdat/classifier/models.py`](../sdat/classifier/models.py), [`sdat/classifier/rules.py`](../sdat/classifier/rules.py)
+- **Principles:**
+  - **Language != Purpose:** Never infers project architecture from programming language alone.
+  - **Multi-Source Evidence Scoring:** Analyzes package manifests (`package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`), structural sentinels, AST frameworks/libraries, and entry points.
+  - **User Override Strict Precedence:** Explicit CLI `--project-type` flags strictly override heuristic classification while preserving detected language/framework facts.
+  - **Workload Categories:** Supports canonical categories including `frontend`, `backend`, `fullstack`, `cli-tool`, `gaming`, `data-engineering`, `ml-pipeline`, `library-sdk`, and safe fallback to `unknown`.
+  - **Agent Applicability Routing:** Computes `ProjectProfile.applicable_agents` via `concepts/project-classifications.yaml`, preventing inappropriate domain agent dispatch (e.g. backend agents on frontend projects).
+
+### 2.8 Decision Engine & Zero False-PASS Separation
 - **Location:** [`sdat/rules/engine.py`](../sdat/rules/engine.py), [`sdat/knowledge/general_system_pack.py`](../sdat/knowledge/general_system_pack.py), [`sdat/evidence/aggregator.py`](../sdat/evidence/aggregator.py)
 - **Crucial Rule:** **Names are clues; behavior is evidence.**
 - **Static vs. Runtime Separation:** Concepts that require live runtime telemetry (e.g., P99 latency budgets, live connection pool exhaustion, hot partition imbalance) are classified as `REQUIRES_EXTERNAL_EVIDENCE` or `INSUFFICIENT_EVIDENCE`.

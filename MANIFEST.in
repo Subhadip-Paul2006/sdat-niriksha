@@ -8,10 +8,12 @@ include CODE_OF_CONDUCT.md
 include SECURITY.md
 include SUPPORT.md
 include pyproject.toml
-recursive-include config *.yaml
+recursive-include config *.yaml *.md
 recursive-include concepts *.yaml *.md VERSION
-recursive-include sdat *.j2 *.yaml VERSION py.typed
+recursive-include sdat *.j2 *.yaml *.md VERSION py.typed
 recursive-exclude * __pycache__
 recursive-exclude * *.py[cod]
 recursive-exclude * .DS_Store
 recursive-exclude * .env* secrets.yaml secrets.yml *.key *.pem *.p12 *.pfx id_rsa*
+prune sdat-test*
+prune sdat_test*

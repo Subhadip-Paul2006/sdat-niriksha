@@ -91,11 +91,11 @@ After installation, verify that the console script entry points are active and d
 ```bash
 # Verify sdat entry point
 sdat --version
-# Output: SDAT 1.0.0
+# Output: SDAT 1.0.1
 
 # Verify niriksha entry point (identical behavior)
 niriksha --version
-# Output: SDAT 1.0.0
+# Output: SDAT 1.0.1
 
 # View command-line help
 sdat --help

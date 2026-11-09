@@ -48,8 +48,8 @@ Use this checklist to verify that all release gates pass before tagging or publi
 - [ ] **GitHub Environment Configured:** `pypi` environment created in GitHub with required reviewers.
 - [ ] **Git Tag Created & Pushed:**
   ```bash
-  git tag -a v1.0.0 -m "Release v1.0.0 (Production Release)"
-  git push origin v1.0.0
+  git tag -a v1.0.1 -m "Release v1.0.1 (Responsive Terminal UI & Cross-Environment Fixes)"
+  git push origin v1.0.1
   ```
 - [ ] **GitHub Actions Monitored:** Verify `.github/workflows/release.yml` completes build, passes TestPyPI, and awaits approval for production PyPI.
 
@@ -63,4 +63,4 @@ Use this checklist to verify that all release gates pass before tagging or publi
   pip install --upgrade sdat-niriksha
   sdat audit /path/to/sample/project
   ```
-- [ ] **GitHub Release Published:** Create GitHub Release from tag `v1.0.0` with release notes from `CHANGELOG.md`.
+- [ ] **GitHub Release Published:** Create GitHub Release from tag `v1.0.1` with release notes from `CHANGELOG.md`.

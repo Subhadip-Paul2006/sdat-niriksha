@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from sdat.config import SDATConfig
 from sdat.models import DecisionStatus, EvidenceFact, EvidenceKind, Priority
 from sdat.orchestrator import run_audit_pipeline
@@ -303,3 +305,136 @@ def test_run_audit_pipeline_end_to_end_populates_registry_summary(tmp_path: Path
     # Verify warnings contain notices for pending implementation agents
     has_pending_warning = any("pending_implementation" in w for w in audit_res.warnings)
     assert has_pending_warning, "Expected warning for agents pending implementation"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Regression Tests for Agent Registry Recovery & Packaged Resource Discovery
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def test_registry_initialization_when_external_agent_directory_absent(monkeypatch):
+    """1. Registry initialization when the external agent directory is absent falls back to packaged resources."""
+    import sdat.resources.resolver as resolver
+    from sdat.swarm.registry import AgentRegistry
+
+    # Simulate environment with no source repo root (installed package)
+    monkeypatch.setattr(resolver, "find_source_repo_root", lambda: None)
+
+    registry = AgentRegistry()
+    descriptors = registry.list_descriptors()
+
+    assert len(descriptors) >= 30, f"Expected at least 30 agents from packaged resources, got {len(descriptors)}"
+    agent_ids = {d.agent_id for d in descriptors}
+    assert "F-01" in agent_ids
+    assert "F-10" in agent_ids
+    assert "D-01" in agent_ids
+
+
+def test_builtin_factory_registration_independent_of_filesystem(monkeypatch):
+    """2. Built-in factory registration succeeds even when filesystem discovery is completely unavailable."""
+    import sdat.resources.resolver as resolver
+    from sdat.swarm.registry import AgentRegistry
+
+    # Simulate both source checkout and packaged resources agents_dir as unavailable
+    monkeypatch.setattr(resolver, "get_agents_dir", lambda explicit=None: (_ for _ in ()).throw(FileNotFoundError("No agents dir")))
+
+    registry = AgentRegistry()
+    descriptors = registry.list_descriptors()
+
+    # Built-in factories must still be registered!
+    agent_ids = {d.agent_id for d in descriptors}
+    assert "F-01" in agent_ids
+    assert "F-10" in agent_ids
+    assert "D-01" in agent_ids
+    assert "D-21" in agent_ids
+    assert "D-10" in agent_ids
+    assert "D-22" in agent_ids
+    assert "D-41" in agent_ids
+
+    # Every factory agent must have a valid factory callable
+    for aid in ("F-01", "F-10", "D-01", "D-21", "D-10", "D-22", "D-41"):
+        desc = registry.get_descriptor(aid)
+        assert desc is not None
+        assert desc.factory is not None
+
+
+def test_registry_discovery_from_packaged_resources(monkeypatch):
+    """3. Registry discovers agent definitions from packaged resources when running outside source checkout."""
+    import sdat.resources.resolver as resolver
+    from sdat.resources.resolver import get_bundled_resources_dir
+    from sdat.swarm.registry import AgentRegistry
+
+    monkeypatch.setattr(resolver, "find_source_repo_root", lambda: None)
+    bundled_agents_dir = get_bundled_resources_dir() / "config" / "agents"
+    assert bundled_agents_dir.is_dir(), "Packaged resources must have config/agents dir"
+
+    registry = AgentRegistry()
+    assert registry.agents_dir == bundled_agents_dir.resolve()
+    descriptors = registry.list_descriptors()
+    assert len(descriptors) >= 30
+
+
+def test_source_and_installed_discovery_consistency(monkeypatch):
+    """4. Source checkout and installed-package discovery are consistent."""
+    import sdat.resources.resolver as resolver
+    from sdat.swarm.registry import AgentRegistry
+
+    # Source checkout registry
+    source_registry = AgentRegistry()
+    source_ids = {d.agent_id for d in source_registry.list_descriptors()}
+
+    # Simulated installed-package registry
+    monkeypatch.setattr(resolver, "find_source_repo_root", lambda: None)
+    installed_registry = AgentRegistry()
+    installed_ids = {d.agent_id for d in installed_registry.list_descriptors()}
+
+    assert source_ids == installed_ids, (
+        f"Discovery discrepancy between source checkout and installed package.\n"
+        f"Source only: {source_ids - installed_ids}\n"
+        f"Installed only: {installed_ids - source_ids}"
+    )
+
+
+def test_no_duplicate_agent_registration():
+    """5. Avoid duplicate registrations when filesystem definitions, factories, and agent map overlap."""
+    from sdat.swarm.registry import AgentRegistry
+
+    registry = AgentRegistry()
+    descriptors = registry.list_descriptors()
+    descriptor_ids = [d.agent_id for d in descriptors]
+
+    assert len(descriptor_ids) == len(set(descriptor_ids)), (
+        f"Duplicate agent IDs found in registry: {[aid for aid in descriptor_ids if descriptor_ids.count(aid) > 1]}"
+    )
+
+
+def test_configured_agents_not_silently_discarded():
+    """6. Configured agents (F-01..F-20, D-01, D-21..D-23) are represented accurately without disappearing."""
+    from sdat.swarm.registry import AgentRegistry
+
+    registry = AgentRegistry()
+    all_descriptors = {d.agent_id: d for d in registry.list_descriptors()}
+
+    # All foundation agents declared in config (F-01 through F-20) must be present
+    for i in range(1, 21):
+        fid = f"F-{i:02d}"
+        assert fid in all_descriptors, f"Declared foundation agent {fid} was silently discarded!"
+        desc = all_descriptors[fid]
+        if desc.factory is None:
+            assert desc.status == AgentImplementationStatus.PENDING_IMPLEMENTATION
+            assert "pending implementation" in desc.reason.lower()
+
+    # Domain agents declared in config (D-01, D-21, D-22, D-23)
+    for did in ("D-01", "D-21", "D-22", "D-23"):
+        assert did in all_descriptors, f"Declared domain agent {did} was silently discarded!"
+        assert all_descriptors[did].factory is not None
+
+
+def test_missing_mandatory_resources_fails_clearly(tmp_path: Path):
+    """7. Missing mandatory resources produce a meaningful diagnostic instead of silently succeeding."""
+    from sdat.swarm.registry import AgentRegistry
+
+    # 1. Non-existent explicit directory raises FileNotFoundError
+    non_existent = tmp_path / "non_existent_agents_dir"
+    with pytest.raises(FileNotFoundError, match="Agent directory not found"):
+        AgentRegistry(agents_dir=non_existent)

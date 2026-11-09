@@ -9,7 +9,7 @@
 
 Repository: **[https://github.com/Subhadip-Paul2006/sdat-niriksha](https://github.com/Subhadip-Paul2006/sdat-niriksha)**  
 PyPI Distribution: **[`sdat-niriksha`](https://pypi.org/project/sdat-niriksha/)**  
-Current Target Version: **`1.0.0`**
+Current Target Version: **`1.0.1`**
 
 ---
 

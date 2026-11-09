@@ -484,11 +484,15 @@ def render_remediation_markdown(
     """Render 04-remediation.md report."""
     target_name = Path(target_root).name
     provider_title = enrichment.provider.replace("_", " ").title()
-    provider_badge = (
-        f"**AI Reasoning Engine:** `{enrichment.model}` ({'Live Inference via ' + provider_title if not enrichment.is_cached else 'Offline Cached Artifact'})"
-        if enrichment.available
-        else f"**AI Reasoning Engine:** Disabled / Unavailable ({enrichment.error or 'Deterministic Mode'})"
-    )
+    exec_mode = enrichment.execution_mode
+    if exec_mode == "Live Inference":
+        provider_badge = f"**AI Reasoning Engine:** `{enrichment.model}` (Live Inference via {provider_title})"
+    elif exec_mode == "Offline Cached":
+        provider_badge = f"**AI Reasoning Engine:** `{enrichment.model}` (Offline Cached Artifact)"
+    elif exec_mode == "Deterministic Fallback":
+        provider_badge = f"**AI Reasoning Engine:** Deterministic Fallback ({enrichment.error or 'Provider Unavailable'})"
+    else:  # Deterministic Mode (AI Disabled)
+        provider_badge = "**AI Reasoning Engine:** Deterministic Mode (AI Disabled)"
 
     lines = [
         "# 04 — Architectural Remediation Guide",
