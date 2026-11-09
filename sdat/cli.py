@@ -51,41 +51,27 @@ from sdat.events import (
 )
 from sdat.models import DecisionStatus
 from sdat.orchestrator import run_audit_pipeline
+from sdat.ui.console import (
+    create_panel,
+    get_console,
+    get_layout_width,
+    is_stream_interactive,
+    print_brand,
+    print_terminal_diagnostics,
+    print_version,
+    render_config_panel,
+)
 from sdat.wizard import OnboardingWizard
 
 
 def _get_console():
-    """Return Rich console if available, else None."""
-    try:
-        from rich.console import Console
-        return Console(legacy_windows=False)
-    except Exception:
-        return None
+    """Centralized console accessor (backward compatibility alias)."""
+    return get_console()
 
 
 def _print_brand() -> None:
-    console = _get_console()
-    if console:
-        try:
-            from rich.panel import Panel
-            console.print(
-                Panel(
-                    f"[bold cyan]निरीक्षा (NIRĪKṢĀ)[/bold cyan]  [dim]•[/dim]  [bold white]तन्त्रविन्यास-निरीक्षा[/bold white]\n"
-                    f"[bright_blue]System Design Audit Tool[/bright_blue] — Version [bold green]{__version__}[/bold green]\n"
-                    f"[dim italic]Developed by Subhadip Paul[/dim italic]",
-                    border_style="cyan",
-                    padding=(0, 2),
-                )
-            )
-            return
-        except Exception:
-            pass
-
-    print("=" * 60)
-    print(f"निरीक्षा • तन्त्रविन्यास-निरीक्षा — Version {__version__}")
-    print("System Design Audit Tool — Production Architecture Auditor")
-    print("Developed by Subhadip Paul")
-    print("=" * 60)
+    """Print NIRĪKṢĀ brand header banner (backward compatibility alias)."""
+    print_brand(get_console())
 
 
 def _create_cli_event_callback(console: Any) -> AuditEventCallback:
@@ -163,7 +149,7 @@ def _create_cli_event_callback(console: Any) -> AuditEventCallback:
                 print(f"  ✗ Agent [{event.agent_id}]: execution failed ({event.error})")
 
         elif isinstance(event, AIEnrichmentStartEvent):
-            status = "enabled" if event.is_enabled else "offline / fallback"
+            status = "enabled" if event.is_enabled else "disabled / deterministic"
             msg = f"[bold magenta]• AI Reasoning:[/bold magenta] provider={event.provider}, model={event.model} ({status})"
             if console:
                 console.print(msg)
@@ -180,7 +166,8 @@ def _create_cli_event_callback(console: Any) -> AuditEventCallback:
             if console:
                 console.print(msg)
             else:
-                print(msg)
+                from sdat.ui.console import strip_markup
+                print(strip_markup(msg))
 
         elif isinstance(event, ReportRenderEvent):
             msg = f"[dim]  ▶ Report generated: {event.report_name}[/dim]"
@@ -201,46 +188,105 @@ def _create_cli_event_callback(console: Any) -> AuditEventCallback:
 
 def _render_audit_summary(res, elapsed: float, target_name: str, reports_dir: str | None = None) -> None:
     reports_location = reports_dir or res.inventory_path or "docs/audit"
+    console = _get_console()
+    target_file = getattr(console, "file", sys.stdout) if console else sys.stdout
+
+    crit_count = sum(1 for d in res.decisions if d.priority == Priority.CRITICAL and d.status in (DecisionStatus.MISSING, DecisionStatus.MISCONFIGURED))
+    high_count = sum(1 for d in res.decisions if d.priority == Priority.HIGH and d.status in (DecisionStatus.MISSING, DecisionStatus.MISCONFIGURED))
+    med_count = sum(1 for d in res.decisions if d.priority == Priority.MEDIUM and d.status in (DecisionStatus.MISSING, DecisionStatus.MISCONFIGURED))
+    low_count = sum(1 for d in res.decisions if d.priority == Priority.LOW and d.status in (DecisionStatus.MISSING, DecisionStatus.MISCONFIGURED))
+    info_count = sum(1 for d in res.decisions if d.priority == Priority.INFO or d.status == DecisionStatus.IMPLEMENTED)
+
+    ai_res = res.ai_enrichment
+
+    is_interactive = is_stream_interactive(target_file) or bool(console and getattr(console, "is_terminal", False))
+
+    # Clean plain-text fallback for redirected streams (D3.2, D3.5)
+    if not is_interactive:
+        bar = "=" * min(get_layout_width(console), 60)
+        print(f"\n{bar}", file=target_file)
+        print("AUDIT COMPLETE", file=target_file)
+        print(bar, file=target_file)
+        print(f"Project: {target_name}", file=target_file)
+        print(f"Concepts evaluated: {res.total_decisions}", file=target_file)
+        print(f"Implemented: {res.implemented_count} | Missing: {res.missing_count} | Misconfigured: {res.misconfigured_count}", file=target_file)
+        print(f"Severity: CRITICAL={crit_count}, HIGH={high_count}, MEDIUM={med_count}, LOW/INFO={low_count}/{info_count}", file=target_file)
+        ai_label = ai_res.execution_mode if ai_res and hasattr(ai_res, "execution_mode") else "Deterministic Mode (AI Disabled)"
+        print(f"AI Reasoning Engine: {ai_label}", file=target_file)
+        print(f"Audit duration: {elapsed:.2f}s", file=target_file)
+        print(f"Reports: {reports_location}", file=target_file)
+        print(f"{bar}\n", file=target_file)
+        return
+
     try:
-        from rich.panel import Panel
+        from rich import box
         from rich.table import Table
 
-        console = _get_console()
         if not console:
             raise RuntimeError("Rich console unavailable")
 
-        crit_count = sum(1 for d in res.decisions if d.priority == Priority.CRITICAL and d.status in (DecisionStatus.MISSING, DecisionStatus.MISCONFIGURED))
-        high_count = sum(1 for d in res.decisions if d.priority == Priority.HIGH and d.status in (DecisionStatus.MISSING, DecisionStatus.MISCONFIGURED))
-        med_count = sum(1 for d in res.decisions if d.priority == Priority.MEDIUM and d.status in (DecisionStatus.MISSING, DecisionStatus.MISCONFIGURED))
-        low_count = sum(1 for d in res.decisions if d.priority == Priority.LOW and d.status in (DecisionStatus.MISSING, DecisionStatus.MISCONFIGURED))
-        info_count = sum(1 for d in res.decisions if d.priority == Priority.INFO or d.status == DecisionStatus.IMPLEMENTED)
-
-        ai_res = res.ai_enrichment
-        if ai_res and ai_res.available:
-            mode_text = "Live Inference" if not ai_res.is_cached else "Offline Cached Artifact"
-            prov_str = f" via {ai_res.provider.title()}" if ai_res.provider not in ("none", "deterministic") else ""
-            ai_badge = f"[bold green]{ai_res.model} ✓[/bold green] [dim]({mode_text}{prov_str})[/dim]"
-        elif ai_res and ai_res.error:
-            ai_badge = f"[yellow]AI Unavailable[/yellow] [dim]({ai_res.error})[/dim] → [bold cyan]Deterministic Mode[/bold cyan]"
+        if ai_res:
+            exec_mode = getattr(ai_res, "execution_mode", "")
+            if exec_mode == "Live Inference":
+                prov_str = f" via {ai_res.provider.title()}" if ai_res.provider not in ("none", "deterministic") else ""
+                ai_badge = f"[bold green]{ai_res.model} ✓[/bold green] [dim](Live Inference{prov_str})[/dim]"
+            elif exec_mode == "Offline Cached":
+                ai_badge = f"[bold green]{ai_res.model} (Cached) ✓[/bold green] [dim](Offline Cached)[/dim]"
+            elif exec_mode == "Deterministic Fallback":
+                ai_badge = f"[yellow]Deterministic Fallback[/yellow] [dim]({ai_res.error or 'provider unavailable'})[/dim]"
+            else:
+                ai_badge = "[bold cyan]Deterministic Mode (AI Disabled)[/bold cyan]"
         else:
-            ai_badge = "[bold cyan]Deterministic Mode[/bold cyan] [dim](offline rule engine)[/dim]"
+            ai_badge = "[bold cyan]Deterministic Mode (AI Disabled)[/bold cyan]"
 
-        table = Table(title="[bold green]AUDIT COMPLETE[/bold green]", border_style="green", show_header=True)
-        table.add_column("Metric", style="bold white", width=26)
-        table.add_column("Value", style="bold cyan")
+        target_w = get_layout_width(console)
+        table_title = "[bold green]AUDIT COMPLETE[/bold green]"
 
-        table.add_row("Target Project", f"[bold yellow]{target_name}[/bold yellow]")
-        table.add_row("Concepts Evaluated", str(res.total_decisions))
-        table.add_row("Implemented Patterns", f"[green]{res.implemented_count}[/green]")
-        table.add_row("Architectural Gaps", f"[red]{res.missing_count}[/red]")
-        table.add_row("Misconfigurations", f"[yellow]{res.misconfigured_count}[/yellow]")
-        table.add_row("Severity: CRITICAL", f"[bold red]{crit_count}[/bold red]")
-        table.add_row("Severity: HIGH", f"[red]{high_count}[/red]")
-        table.add_row("Severity: MEDIUM", f"[yellow]{med_count}[/yellow]")
-        table.add_row("Severity: LOW / INFO", f"[blue]{low_count}[/blue] / [dim]{info_count}[/dim]")
-        table.add_row("AI Reasoning Engine", ai_badge)
-        table.add_row("Audit Duration", f"{elapsed:.2f}s")
-        table.add_row("Reports Location", f"[underline cyan]{reports_location}[/underline cyan]")
+        if target_w < 55:
+            # Stacked 1-column layout for narrow terminals (D3.3)
+            table = Table(
+                title=table_title,
+                border_style="green",
+                box=box.ROUNDED,
+                show_header=False,
+                width=target_w,
+                expand=True,
+            )
+            table.add_column("Summary", style="bold white")
+            table.add_row(f"[bold white]Target Project:[/bold white] [bold yellow]{target_name}[/bold yellow]")
+            table.add_row(f"[bold white]Concepts Evaluated:[/bold white] {res.total_decisions}")
+            table.add_row(f"[bold white]Implemented Patterns:[/bold white] [green]{res.implemented_count}[/green]")
+            table.add_row(f"[bold white]Architectural Gaps:[/bold white] [red]{res.missing_count}[/red]")
+            table.add_row(f"[bold white]Misconfigurations:[/bold white] [yellow]{res.misconfigured_count}[/yellow]")
+            table.add_row(f"[bold white]Severity (Crit/High/Med):[/bold white] [bold red]{crit_count}[/bold red] / [red]{high_count}[/red] / [yellow]{med_count}[/yellow]")
+            table.add_row(f"[bold white]AI Reasoning Engine:[/bold white] {ai_badge}")
+            table.add_row(f"[bold white]Audit Duration:[/bold white] {elapsed:.2f}s")
+            table.add_row(f"[bold white]Reports Location:[/bold white] [underline cyan]{reports_location}[/underline cyan]")
+        else:
+            metric_w = 26 if target_w >= 75 else 20
+            table = Table(
+                title=table_title,
+                border_style="green",
+                box=box.ROUNDED,
+                show_header=True,
+                width=target_w,
+                expand=True,
+            )
+            table.add_column("Metric", style="bold white", width=metric_w)
+            table.add_column("Value", style="bold cyan")
+
+            table.add_row("Target Project", f"[bold yellow]{target_name}[/bold yellow]")
+            table.add_row("Concepts Evaluated", str(res.total_decisions))
+            table.add_row("Implemented Patterns", f"[green]{res.implemented_count}[/green]")
+            table.add_row("Architectural Gaps", f"[red]{res.missing_count}[/red]")
+            table.add_row("Misconfigurations", f"[yellow]{res.misconfigured_count}[/yellow]")
+            table.add_row("Severity: CRITICAL", f"[bold red]{crit_count}[/bold red]")
+            table.add_row("Severity: HIGH", f"[red]{high_count}[/red]")
+            table.add_row("Severity: MEDIUM", f"[yellow]{med_count}[/yellow]")
+            table.add_row("Severity: LOW / INFO", f"[blue]{low_count}[/blue] / [dim]{info_count}[/dim]")
+            table.add_row("AI Reasoning Engine", ai_badge)
+            table.add_row("Audit Duration", f"{elapsed:.2f}s")
+            table.add_row("Reports Location", f"[underline cyan]{reports_location}[/underline cyan]")
 
         console.print()
         console.print(table)
@@ -268,11 +314,11 @@ def _render_audit_summary(res, elapsed: float, target_name: str, reports_dir: st
             )
             console.print()
             console.print(
-                Panel(
+                create_panel(
                     risk_text,
                     title=f"[bold red]Top Architectural Risk ({top_risk.severity.upper()}): {top_risk.concept_name}[/bold red]",
                     border_style="red",
-                    padding=(1, 2),
+                    console=console,
                 )
             )
 
@@ -298,8 +344,9 @@ def _render_audit_summary(res, elapsed: float, target_name: str, reports_dir: st
         print("=" * 60 + "\n")
 
 
-def _cmd_config_show(config_path: str | None = None) -> int:
+def _cmd_config_show(config_path: str | None = None, diagnose: bool = False) -> int:
     """Display sanitized, non-secret configuration settings."""
+    console = _get_console()
     _print_brand()
     try:
         conf = load_config(config_path)
@@ -307,39 +354,29 @@ def _cmd_config_show(config_path: str | None = None) -> int:
         print(f"ERROR: Could not load configuration: {exc}", file=sys.stderr)
         return 1
 
-    console = _get_console()
     ai_conf = conf.to_ai_config()
+    scanners_str = (
+        ", ".join(conf.scanners.keys())
+        if isinstance(conf.scanners, dict)
+        else ", ".join(conf.scanners)
+    )
 
-    if console:
-        from rich.table import Table
-        table = Table(title="[bold green]SDAT Active Configuration (Sanitized)[/bold green]", border_style="cyan")
-        table.add_column("Setting", style="bold white", width=26)
-        table.add_column("Value", style="cyan")
+    items = [
+        ("Workload Classification", conf.project_type),
+        ("Max Concurrency Workers", str(conf.max_workers)),
+        ("Agent Timeout", f"{conf.agent_timeout_seconds}s"),
+        ("Active Scanners", scanners_str),
+        ("Foundation Agents", ", ".join(conf.foundation_agents)),
+        ("Domain Agents", ", ".join(conf.domain_agents)),
+        ("AI Provider", ai_conf.provider),
+        ("AI Model", str(ai_conf.model)),
+        ("AI Context Budget", f"{ai_conf.context_budget_tokens} tokens"),
+        ("API Key Storage", "Environment / Process Memory Only (Never stored in file)"),
+    ]
 
-        table.add_row("Workload Classification", conf.project_type)
-        table.add_row("Max Concurrency Workers", str(conf.max_workers))
-        table.add_row("Agent Timeout", f"{conf.agent_timeout_seconds}s")
-        table.add_row("Active Scanners", ", ".join(conf.scanners.keys()) if isinstance(conf.scanners, dict) else ", ".join(conf.scanners))
-        table.add_row("Foundation Agents", ", ".join(conf.foundation_agents))
-        table.add_row("Domain Agents", ", ".join(conf.domain_agents))
-        table.add_row("AI Provider", ai_conf.provider)
-        table.add_row("AI Model", str(ai_conf.model))
-        table.add_row("AI Context Budget", f"{ai_conf.context_budget_tokens} tokens")
-        table.add_row("API Key Storage", "Environment / Process Memory Only (Never stored in file)")
-
-        console.print()
-        console.print(table)
-        console.print()
-        return 0
-
-    print("\n--- SDAT Active Configuration (Sanitized) ---")
-    print(f"Workload Classification: {conf.project_type}")
-    print(f"Max Workers:             {conf.max_workers}")
-    print(f"Agent Timeout:           {conf.agent_timeout_seconds}s")
-    print(f"AI Provider:             {ai_conf.provider}")
-    print(f"AI Model:                {ai_conf.model}")
-    print("API Credentials:         Environment Variables Only (Zero secrets stored on disk)")
-    print("--------------------------------------------\n")
+    render_config_panel(items, console=console)
+    if diagnose:
+        print_terminal_diagnostics(console=console)
     return 0
 
 
@@ -356,25 +393,78 @@ def _cmd_providers() -> int:
     ]
 
     console = _get_console()
-    if console:
-        from rich.table import Table
-        table = Table(title="[bold green]Supported AI Providers & Runtime Status[/bold green]", border_style="cyan")
-        table.add_column("Provider ID", style="bold white", width=16)
-        table.add_column("Credential Variable", style="yellow")
-        table.add_column("Description", style="dim")
-        table.add_column("Status", style="bold")
+    target_file = getattr(console, "file", sys.stdout) if console else sys.stdout
+    is_interactive = is_stream_interactive(target_file) or bool(console and getattr(console, "is_terminal", False))
 
-        for pid, env_var, desc, ready, note in providers_info:
-            if pid == "deterministic":
-                status = "[green]✓ Ready (Offline)[/green]"
-            elif pid == "ollama":
-                # Quick check
-                ollama_conf = AIConfig(enabled=True, provider="ollama", timeout_seconds=1.0)
-                ok, _ = validate_provider_connection(ollama_conf)
-                status = "[green]✓ Running[/green]" if ok else "[dim]Not Running (Offline)[/dim]"
-            else:
-                status = "[green]✓ Key Set in Env[/green]" if ready else "[yellow]Missing Env Key[/yellow]"
-            table.add_row(pid, env_var, desc, status)
+    # Clean plain-text fallback for redirected output (D3.2, D3.5)
+    if not is_interactive:
+        print("\n--- Supported AI Providers ---", file=target_file)
+        for pid, env_var, desc, ready, _ in providers_info:
+            ready_str = "READY" if ready else ("RUNNING" if ready is None else "NEEDS_KEY")
+            print(f"• {pid:14} (Env: {env_var:20}) -> {ready_str}", file=target_file)
+        print("-" * 50 + "\n", file=target_file)
+        return 0
+
+    if console:
+        from rich import box
+        from rich.table import Table
+        target_w = get_layout_width(console)
+
+        title_str = "[bold green]Supported AI Providers & Runtime Status[/bold green]"
+        if target_w < 45:
+            title_str = "[bold green]Supported AI Providers[/bold green]"
+        if target_w < 32:
+            title_str = "[bold green]AI Providers[/bold green]"
+
+        if target_w < 65:
+            # Responsive stacked layout for narrow terminals (D3.3)
+            table = Table(
+                title=title_str,
+                border_style="cyan",
+                box=box.ROUNDED,
+                width=target_w,
+                show_header=False,
+                expand=True,
+            )
+            table.add_column("Provider", style="bold white")
+            for pid, env_var, desc, ready, note in providers_info:
+                if pid == "deterministic":
+                    status = "[green]✓ Ready (Offline)[/green]"
+                elif pid == "ollama":
+                    ollama_conf = AIConfig(enabled=True, provider="ollama", timeout_seconds=1.0)
+                    ok, _ = validate_provider_connection(ollama_conf)
+                    status = "[green]✓ Running[/green]" if ok else "[dim]Not Running (Offline)[/dim]"
+                else:
+                    status = "[green]✓ Key Set in Env[/green]" if ready else "[yellow]Missing Env Key[/yellow]"
+                table.add_row(
+                    f"[bold white]{pid}[/bold white] — {status}\n"
+                    f"  [yellow]Env:[/yellow] {env_var}\n"
+                    f"  [dim]{desc}[/dim]"
+                )
+        else:
+            table = Table(
+                title=title_str,
+                border_style="cyan",
+                box=box.ROUNDED,
+                width=target_w,
+                expand=True,
+            )
+            pid_w = 16 if target_w >= 75 else 13
+            table.add_column("Provider ID", style="bold white", width=pid_w)
+            table.add_column("Credential Variable", style="yellow")
+            table.add_column("Description", style="dim")
+            table.add_column("Status", style="bold")
+
+            for pid, env_var, desc, ready, note in providers_info:
+                if pid == "deterministic":
+                    status = "[green]✓ Ready (Offline)[/green]"
+                elif pid == "ollama":
+                    ollama_conf = AIConfig(enabled=True, provider="ollama", timeout_seconds=1.0)
+                    ok, _ = validate_provider_connection(ollama_conf)
+                    status = "[green]✓ Running[/green]" if ok else "[dim]Not Running (Offline)[/dim]"
+                else:
+                    status = "[green]✓ Key Set in Env[/green]" if ready else "[yellow]Missing Env Key[/yellow]"
+                table.add_row(pid, env_var, desc, status)
 
         console.print()
         console.print(table)
@@ -415,7 +505,10 @@ def main(argv: list[str] | None = None) -> int:
         help="Path to SDAT configuration file",
     )
     audit_parser.add_argument(
+        "-o",
         "--output-dir",
+        "--output",
+        dest="output_dir",
         default=None,
         help="Directory to write audit reports into (default: <target>/.sdat/reports/<run-id>)",
     )
@@ -463,6 +556,10 @@ def main(argv: list[str] | None = None) -> int:
     config_sub = config_parser.add_subparsers(dest="config_action", help="Config actions")
     show_parser = config_sub.add_parser("show", help="Display sanitized non-secret settings")
     show_parser.add_argument("--config", default=None, help="Path to config file")
+    show_parser.add_argument("--diagnose", action="store_true", help="Include terminal capability diagnosis")
+
+    diag_parser = config_sub.add_parser("diagnose", help="Diagnose terminal rendering capabilities and environment")
+    diag_parser.add_argument("--config", default=None, help="Path to config file")
 
     # Command: providers
     subparsers.add_parser("providers", help="List supported AI providers and check status")
@@ -474,7 +571,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # Version command
     if args.command == "version":
-        print(f"SDAT {__version__}")
+        print_version(_get_console())
         return 0
 
     # 1. No subcommand provided: `sdat`
@@ -523,7 +620,14 @@ def main(argv: list[str] | None = None) -> int:
 
     # 3. Command: `config`
     if args.command == "config":
-        return _cmd_config_show(getattr(args, "config", None))
+        if getattr(args, "config_action", None) == "diagnose":
+            _print_brand()
+            print_terminal_diagnostics(_get_console())
+            return 0
+        return _cmd_config_show(
+            getattr(args, "config", None),
+            diagnose=getattr(args, "diagnose", False),
+        )
 
     # 4. Command: `providers`
     if args.command == "providers":
@@ -587,7 +691,7 @@ def main(argv: list[str] | None = None) -> int:
             result = run_audit_pipeline(
                 target_root=target_path,
                 output_dir=output_dir,
-                project_type=args.project_type or config.project_type,
+                project_type=args.project_type,
                 max_workers=config.max_workers,
                 agent_timeout_seconds=config.agent_timeout_seconds,
                 enable_ai=not args.no_ai,
