@@ -14,7 +14,7 @@ sdat [-h] [--version] {audit,setup,config,providers,version} ...
 | Flag | Description |
 |---|---|
 | `-h`, `--help` | Display top-level usage syntax and exit. |
-| `--version` | Display SDAT version number and exit (e.g. `sdat 1.0.0`). |
+| `--version` | Display SDAT version number and exit (e.g. `sdat 1.0.1`). |
 
 ### Available Subcommands
 | Command | Description |
