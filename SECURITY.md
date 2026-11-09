@@ -1,6 +1,6 @@
 # Security Architecture & Threat Model — System Design Audit Tool (SDAT)
 
-**Status:** 🟢 Production Ready (v1.0.0)
+**Status:** 🟢 Production Ready (v1.0.1)
 **Owner:** Subhadip Paul
 **Last updated:** 2026-11-06
 
