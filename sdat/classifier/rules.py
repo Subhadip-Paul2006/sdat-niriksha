@@ -319,9 +319,12 @@ def extract_pyproject_dependencies(pyproject_path: Path) -> list[str]:
     deps: list[str] = []
     try:
         content = pyproject_path.read_text(encoding="utf-8")
-        # Try standard tomllib if Python 3.11+
+        # Try standard tomllib if Python 3.11+, fallback to tomli if Python < 3.11
         try:
-            import tomllib
+            try:
+                import tomllib
+            except ModuleNotFoundError:
+                import tomli as tomllib  # type: ignore[no-redef]
             parsed = tomllib.loads(content)
             # 1. PEP 621 project.dependencies
             proj_deps = parsed.get("project", {}).get("dependencies", [])

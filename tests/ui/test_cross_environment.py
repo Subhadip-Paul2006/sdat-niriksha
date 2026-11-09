@@ -83,10 +83,63 @@ def test_activated_venv_supported_styling() -> None:
 
 def test_fresh_virtual_environment_wheel_installation(tmp_path: Path) -> None:
     """Environment: Fresh installed-wheel venv | Expected: Same supported styling."""
-    # 1. Locate distribution wheel
-    dist_dir = REPO_ROOT / "dist"
-    wheels = list(dist_dir.glob("sdat_niriksha-1.0.1-*.whl"))
-    assert len(wheels) >= 1, f"Expected 1.0.1 wheel in dist/, found: {wheels}"
+    import shutil
+    import venv
+
+    # 1. Build a fresh isolated wheel in tmp_path (independent of pre-existing dist/ folder)
+    src_dir = tmp_path / "src"
+    shutil.copytree(
+        REPO_ROOT,
+        src_dir,
+        ignore=shutil.ignore_patterns(
+            ".git",
+            ".venv",
+            "__pycache__",
+            "*.egg-info",
+            "build",
+            "dist",
+            ".mypy_cache",
+            ".pytest_cache",
+            ".ruff_cache",
+        ),
+    )
+    wheel_build_dir = tmp_path / "wheel_dist"
+    wheel_build_dir.mkdir(parents=True, exist_ok=True)
+
+    cmd_no_iso = [
+        sys.executable,
+        "-m",
+        "build",
+        "--wheel",
+        "--no-isolation",
+        "--outdir",
+        str(wheel_build_dir),
+        str(src_dir),
+    ]
+    build_proc = subprocess.run(cmd_no_iso, capture_output=True, text=True)
+    if build_proc.returncode != 0:
+        # Fallback to pip wheel if build frontend encounters local isolation quirks
+        cmd_pip = [
+            sys.executable,
+            "-m",
+            "pip",
+            "wheel",
+            "--no-deps",
+            "--no-build-isolation",
+            "-w",
+            str(wheel_build_dir),
+            str(src_dir),
+        ]
+        build_proc = subprocess.run(cmd_pip, capture_output=True, text=True)
+
+    assert build_proc.returncode == 0, (
+        f"Fresh wheel build failed with code {build_proc.returncode}:\n"
+        f"STDOUT:\n{build_proc.stdout}\n"
+        f"STDERR:\n{build_proc.stderr}"
+    )
+
+    wheels = list(wheel_build_dir.glob("sdat_niriksha-1.0.1-*.whl"))
+    assert len(wheels) >= 1, f"Expected 1.0.1 wheel in {wheel_build_dir}, found: {wheels}"
     wheel_path = wheels[0]
 
     # 2. Verify Rich dependency is declared in wheel METADATA
@@ -98,9 +151,8 @@ def test_fresh_virtual_environment_wheel_installation(tmp_path: Path) -> None:
         assert "Version: 1.0.1" in metadata_content
         assert "Requires-Dist: rich>=13.0.0" in metadata_content
 
-    # 3. Create fresh virtual environment
+    # 3. Create fresh virtual environment in separate isolated temporary directory
     venv_dir = tmp_path / "wheel_venv"
-    import venv
     venv.create(venv_dir, system_site_packages=True, with_pip=True)
 
     venv_python = venv_dir / "Scripts" / "python.exe"
@@ -118,9 +170,27 @@ def test_fresh_virtual_environment_wheel_installation(tmp_path: Path) -> None:
 
     print(f"\n[Evidence: Fresh Installed Wheel Venv] python={venv_python}, wheel={wheel_path.name}")
 
-    # 5. Run installed 'sdat version'
+    # 5. Execute outside repository checkout: verify module path points to virtual environment's site-packages
+    outside_workdir = tmp_path / "outside_workdir"
+    outside_workdir.mkdir(parents=True, exist_ok=True)
+
+    module_loc_res = subprocess.run(
+        [str(venv_python), "-c", "import sdat; print(sdat.__file__)"],
+        cwd=str(outside_workdir),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert module_loc_res.returncode == 0, f"Failed to import sdat from installed wheel:\n{module_loc_res.stderr}"
+    installed_module_path = module_loc_res.stdout.strip().replace("\\", "/").lower()
+    assert "site-packages" in installed_module_path, (
+        f"Expected installed module path in site-packages, got: {installed_module_path}"
+    )
+
+    # 6. Run installed 'sdat version' outside repository checkout
     sdat_ver_res = subprocess.run(
         [str(venv_python), "-m", "sdat.cli", "version"],
+        cwd=str(outside_workdir),
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -128,11 +198,13 @@ def test_fresh_virtual_environment_wheel_installation(tmp_path: Path) -> None:
     assert sdat_ver_res.returncode == 0
     assert "1.0.1" in sdat_ver_res.stdout
 
-    # 6. Run installed 'sdat config show' with styling enabled
+    # 7. Run installed 'sdat config show' with styling enabled outside repository checkout
     env = dict(os.environ)
     env["FORCE_COLOR"] = "1"
+    env["COLUMNS"] = "80"
     sdat_conf_res = subprocess.run(
         [str(venv_python), "-m", "sdat.cli", "config", "show"],
+        cwd=str(outside_workdir),
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -142,6 +214,7 @@ def test_fresh_virtual_environment_wheel_installation(tmp_path: Path) -> None:
     assert "SDAT Active Configuration" in sdat_conf_res.stdout
     assert "1.0.1" in sdat_conf_res.stdout
     assert "╭" in sdat_conf_res.stdout or "┌" in sdat_conf_res.stdout
+    assert "निरीक्षा" in sdat_conf_res.stdout or "NIRĪKṢĀ" in sdat_conf_res.stdout
 
 
 def test_source_checkout_execution() -> None:

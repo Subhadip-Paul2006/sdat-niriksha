@@ -39,6 +39,7 @@ from sdat.resources import (
     get_templates_dir,
     is_source_checkout,
 )
+from sdat.resources.sync import sync_resources
 from sdat.rules.signals import load_rules
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -439,3 +440,59 @@ def test_bundled_resources_match_canonical_source():
         assert cpath.read_bytes() == bpath.read_bytes(), (
             f"Agent file {rel_path} differs between canonical and bundled. Run python -m sdat.resources.sync."
         )
+
+
+def test_sync_resources_repeated_execution_is_idempotent():
+    """Verify that repeated synchronization runs are idempotent and produce zero stale cleanups."""
+    # First sync run ensures parity
+    first_counts = sync_resources(clean_stale=True)
+    assert first_counts["config"] >= 2
+    assert first_counts["agents"] >= 40
+    assert first_counts["rules"] >= 40
+    assert first_counts["concepts"] >= 3
+
+    # Second sync run must produce identical copy counts and zero cleanups
+    second_counts = sync_resources(clean_stale=True)
+    assert second_counts["config"] == first_counts["config"]
+    assert second_counts["agents"] == first_counts["agents"]
+    assert second_counts["rules"] == first_counts["rules"]
+    assert second_counts["concepts"] == first_counts["concepts"]
+    assert second_counts["cleaned"] == 0
+
+
+def test_sync_resources_cleans_stale_bundled_resources():
+    """Verify that stale files in bundled resources are detected and safely cleaned up without touching canonical files."""
+    bundled_dir = get_bundled_resources_dir()
+    stale_agent_dir = bundled_dir / "config" / "agents" / "stale_agent_test"
+    stale_agent_dir.mkdir(parents=True, exist_ok=True)
+    stale_file = stale_agent_dir / "scope.yaml"
+    stale_file.write_text("id: stale_agent\n", encoding="utf-8")
+
+    stale_rule_file = bundled_dir / "rules" / "signals" / "stale_signal_test.yaml"
+    stale_rule_file.write_text("id: stale_signal\n", encoding="utf-8")
+
+    try:
+        assert stale_file.is_file()
+        assert stale_rule_file.is_file()
+
+        # Run synchronization with cleanup enabled
+        counts = sync_resources(clean_stale=True)
+        assert counts["cleaned"] >= 2
+
+        # Verify stale resources were removed from bundled directory
+        assert not stale_file.exists()
+        assert not stale_agent_dir.exists()
+        assert not stale_rule_file.exists()
+
+        # Verify canonical resources are untouched
+        assert (REPO_ROOT / "config" / "sdat.config.yaml").is_file()
+        assert (REPO_ROOT / "config" / "agents" / "F-01" / "scope.yaml").is_file()
+    finally:
+        # Guarantee cleanup even on assertion failure
+        if stale_agent_dir.exists():
+            import shutil
+            shutil.rmtree(stale_agent_dir, ignore_errors=True)
+        if stale_rule_file.exists():
+            stale_rule_file.unlink(missing_ok=True)
+        # Restore clean mirror
+        sync_resources(clean_stale=True)
