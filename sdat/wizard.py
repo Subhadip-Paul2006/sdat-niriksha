@@ -26,15 +26,12 @@ from sdat.config import SDATConfig, load_config
 from sdat.discovery import discover_target_project, is_sdat_tool_repo
 from sdat.events import AuditEventCallback
 from sdat.orchestrator import AuditResult, run_audit_pipeline
+from sdat.ui.console import create_panel, get_console, get_layout_width
 
 
 def _get_console():
-    """Return Rich console if installed, else None."""
-    try:
-        from rich.console import Console
-        return Console(legacy_windows=False)
-    except Exception:
-        return None
+    """Centralized console accessor (backward compatibility alias)."""
+    return get_console()
 
 
 class OnboardingWizard:
@@ -81,18 +78,19 @@ class OnboardingWizard:
     def print_panel(self, text: str, title: str = "", border_style: str = "cyan") -> None:
         if self.console:
             try:
-                from rich.panel import Panel
-                self.console.print(Panel(text, title=title, border_style=border_style, padding=(1, 2)))
+                p = create_panel(text, title=title, border_style=border_style, console=self.console)
+                self.console.print(p)
                 return
             except Exception:
                 pass
-        print("\n" + "=" * 60)
+        target_w = get_layout_width(self.console)
+        print("\n" + "=" * min(target_w, 60))
         if title:
             print(f"--- {title} ---")
         import re
         plain = re.sub(r"\[/?[\w\s=#\.-]+\]", "", text)
         print(plain)
-        print("=" * 60 + "\n")
+        print("=" * min(target_w, 60) + "\n")
 
     def prompt_choice(self, prompt: str, default: str = "1") -> str:
         if self.non_interactive:
@@ -301,18 +299,53 @@ class OnboardingWizard:
 
         if self.console:
             try:
+                from rich import box
                 from rich.table import Table
-                table = Table(title="[bold green]Storage Locations & Data Isolation[/bold green]", border_style="cyan")
-                table.add_column("Item", style="bold white", width=22)
-                table.add_column("Resolved Location", style="cyan")
-                table.add_column("Purpose", style="dim")
+                target_w = get_layout_width(self.console)
 
-                table.add_row("Target Project", str(self.target_path), "Repository being audited (READ-ONLY)")
-                table.add_row("Runtime Config", config_path_display, "Audit rules & scanner settings")
-                table.add_row("Credentials", "Process Memory / Env Vars Only", "Never written to files or reports")
-                table.add_row("Cache Directory", str(self.cache_dir), "Content-hashed file scan cache")
-                table.add_row("Audit Reports", str(self.output_dir), "Isolated per-run markdown audit reports")
-                table.add_row("Telemetry & Diagnostics", str(self.output_dir / "telemetry.json"), "Timers, counts & agent health")
+                title_str = "[bold green]Storage Locations & Data Isolation[/bold green]"
+                if target_w < 45:
+                    title_str = "[bold green]Storage Locations[/bold green]"
+
+                storage_rows = [
+                    ("Target Project", str(self.target_path), "Repository being audited (READ-ONLY)"),
+                    ("Runtime Config", config_path_display, "Audit rules & scanner settings"),
+                    ("Credentials", "Process Memory / Env Vars Only", "Never written to files or reports"),
+                    ("Cache Directory", str(self.cache_dir), "Content-hashed file scan cache"),
+                    ("Audit Reports", str(self.output_dir), "Isolated per-run markdown audit reports"),
+                    ("Telemetry & Diagnostics", str(self.output_dir / "telemetry.json"), "Timers, counts & agent health"),
+                ]
+
+                if target_w < 65:
+                    # Responsive stacked layout for narrow terminals (D3.3)
+                    table = Table(
+                        title=title_str,
+                        border_style="cyan",
+                        box=box.ROUNDED,
+                        width=target_w,
+                        show_header=False,
+                        expand=True,
+                    )
+                    table.add_column("Storage", style="bold white")
+                    for item, loc, purp in storage_rows:
+                        table.add_row(
+                            f"[bold white]{item}:[/bold white] [cyan]{loc}[/cyan]\n"
+                            f"  [dim]{purp}[/dim]"
+                        )
+                else:
+                    table = Table(
+                        title=title_str,
+                        border_style="cyan",
+                        box=box.ROUNDED,
+                        width=target_w,
+                        expand=True,
+                    )
+                    item_w = 22 if target_w >= 75 else 16
+                    table.add_column("Item", style="bold white", width=item_w)
+                    table.add_column("Resolved Location", style="cyan")
+                    table.add_column("Purpose", style="dim")
+                    for item, loc, purp in storage_rows:
+                        table.add_row(item, loc, purp)
 
                 self.print_panel(
                     "All generated artifacts are isolated in the target project's '.sdat/' folder.\n"
