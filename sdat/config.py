@@ -25,7 +25,7 @@ class SDATConfig:
     ai_provider: str = "none"
     ai_model: str | None = None
     max_ai_retries: int = 1
-    project_type: str = "backend"
+    project_type: str = "auto"
     foundation_agents: tuple[str, ...] = ("F-01",)
     domain_agents: tuple[str, ...] = ("D-01", "D-21")
     research_enabled: bool = False
@@ -133,7 +133,7 @@ def load_config(path: str | Path | None = None) -> SDATConfig:
         ai_provider=_string(auditor.get("provider", "none"), "auditor.provider").lower(),
         ai_model=_optional_string(auditor.get("model"), "auditor.model"),
         max_ai_retries=max_retries,
-        project_type=_string(raw.get("project_type", "backend"), "project_type").lower(),
+        project_type=_string(raw.get("project_type", "auto"), "project_type").lower(),
         foundation_agents=tuple(foundation_ids or []),
         domain_agents=tuple(domain_ids or []),
         research_enabled=bool(research.get("enabled", False)),
