@@ -1,7 +1,7 @@
 # SDAT Architecture — System Overview
 
 **Internal Codename:** NIRĪKṢĀ (*तन्त्रविन्यास-निरीक्षा*)  
-**Version:** 1.0.0 (Production Release)  
+**Version:** 1.0.1 (Production Release)  
 **Status:** Active Production Architecture  
 
 ---
