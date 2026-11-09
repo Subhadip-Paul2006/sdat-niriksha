@@ -24,9 +24,10 @@ explanation, and research.
 
 from __future__ import annotations
 
+from sdat import __version__
 from sdat.ai.config import AIConfig
 from sdat.ai.gateway import AIGateway
 from sdat.ai.grounding import GroundedContext
 
 __all__ = ["AIConfig", "AIGateway", "GroundedContext"]
-__version__ = "0.1.0"
+__version__ = __version__
