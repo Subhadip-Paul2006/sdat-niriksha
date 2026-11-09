@@ -17,10 +17,12 @@ Implements authoritative Stage-1 static system-design rules for general architec
 from __future__ import annotations
 
 import ast
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 
+from sdat.fs import safe_walk
 from sdat.models import Decision, DecisionStatus, Evidence, EvidenceFact, EvidenceKind, Priority
 
 
@@ -228,37 +230,32 @@ class GeneralSystemDesignKnowledgePack:
         self,
         facts: list[EvidenceFact],
         target_root: Path | None = None,
+        exclude_dirs: set[str] | Sequence[str] | None = None,
     ) -> list[GeneralSystemRuleEvaluationResult]:
         """Deterministically evaluate general system-design rules over EvidenceFacts and target files."""
         results: list[GeneralSystemRuleEvaluationResult] = []
         rules_by_id = {r.id: r for r in self.RULES}
 
-        # Collect files in target_root
+        # Collect files in target_root with safe directory-pruned traversal
         files_by_ext: dict[str, list[Path]] = {}
+        proxy_files: list[Path] = []
         if target_root and target_root.exists():
-            for p in target_root.rglob("*"):
-                if p.is_file():
-                    try:
-                        rel = p.relative_to(target_root)
-                        rel_parts = set(rel.parts)
-                    except ValueError:
-                        rel_parts = set(p.parts)
-                    if any(part in {
-                        "venv", ".venv", ".git", "__pycache__", "node_modules", "dist",
-                        "build", ".sdat_cache", ".sdat-cache", ".ruff_cache", ".pytest_cache",
-                        ".gemini", ".kilo",
-                    } for part in rel_parts):
-                        continue
+            for dirpath, _, filenames in safe_walk(target_root, exclude_dirs=exclude_dirs):
+                for fname in filenames:
+                    p = dirpath / fname
                     ext = p.suffix.lower()
                     files_by_ext.setdefault(ext, []).append(p)
-                    if p.name.lower().startswith("dockerfile"):
+                    fname_lower = fname.lower()
+                    if fname_lower.startswith("dockerfile"):
                         files_by_ext.setdefault("dockerfile", []).append(p)
+                    if fname_lower in ("nginx.conf", "haproxy.cfg", "traefik.yaml", "envoy.yaml"):
+                        proxy_files.append(p)
 
         # 1. SYS-ALGO-01: Algorithmic Complexity / Unbounded Nested Loops
         results.append(self._evaluate_algo_complexity(rules_by_id["SYS-ALGO-01"], files_by_ext.get(".py", []), facts))
 
         # 2. SYS-LB-01: Load Balancing Algorithm Configuration
-        results.append(self._evaluate_load_balancing(rules_by_id["SYS-LB-01"], target_root, facts))
+        results.append(self._evaluate_load_balancing(rules_by_id["SYS-LB-01"], target_root, facts, proxy_files=proxy_files))
 
         # 3. SYS-NET-01: Network Client Timeouts
         results.append(self._evaluate_network_timeouts(rules_by_id["SYS-NET-01"], facts))
@@ -365,6 +362,7 @@ class GeneralSystemDesignKnowledgePack:
         rule: GeneralSystemRule,
         target_root: Path | None,
         facts: list[EvidenceFact],
+        proxy_files: list[Path] | None = None,
     ) -> GeneralSystemRuleEvaluationResult:
         evidence: list[Evidence] = []
         known_algorithms = ("round_robin", "least_conn", "least_connections", "consistent_hash", "ip_hash", "random", "maglev", "power_of_two")
@@ -384,22 +382,29 @@ class GeneralSystemDesignKnowledgePack:
                     break
 
         # Check proxy configs in target_root
-        if target_root and target_root.exists():
-            for p in target_root.rglob("*"):
-                if p.is_file() and p.name.lower() in ("nginx.conf", "haproxy.cfg", "traefik.yaml", "envoy.yaml"):
-                    try:
-                        content = p.read_text(encoding="utf-8", errors="replace").lower()
-                        for algo in known_algorithms:
-                            if algo in content:
-                                evidence.append(Evidence(
-                                    file=str(p),
-                                    line=1,
-                                    snippet=f"Found algorithm '{algo}' in proxy configuration",
-                                    note=f"Configured in {p.name}",
-                                ))
-                                break
-                    except Exception:
-                        pass
+        candidates = proxy_files
+        if candidates is None and target_root and target_root.exists():
+            candidates = []
+            for dirpath, _, filenames in safe_walk(target_root):
+                for fname in filenames:
+                    if fname.lower() in ("nginx.conf", "haproxy.cfg", "traefik.yaml", "envoy.yaml"):
+                        candidates.append(dirpath / fname)
+
+        if candidates:
+            for p in candidates:
+                try:
+                    content = p.read_text(encoding="utf-8", errors="replace").lower()
+                    for algo in known_algorithms:
+                        if algo in content:
+                            evidence.append(Evidence(
+                                file=str(p),
+                                line=1,
+                                snippet=f"Found algorithm '{algo}' in proxy configuration",
+                                note=f"Configured in {p.name}",
+                            ))
+                            break
+                except Exception:
+                    pass
 
         if evidence:
             return GeneralSystemRuleEvaluationResult(
