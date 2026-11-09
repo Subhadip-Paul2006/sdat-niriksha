@@ -4,12 +4,14 @@ This module establishes a deterministic, reproducible source-of-truth bridge:
 - Canonical Authoritative Sources:
     config/sdat.config.yaml
     config/swarm_agent_map.yaml
+    config/agents/*/scope.yaml
     config/rules/signals/*.yaml
     concepts/INDEX.yaml
     concepts/VERSION
     concepts/project-classifications.yaml
 - Bundled Distribution Targets:
     sdat/resources/config/
+    sdat/resources/config/agents/
     sdat/resources/rules/signals/
     sdat/resources/concepts/
 
@@ -30,6 +32,7 @@ def sync_resources() -> dict[str, int]:
 
     copied_counts = {
         "config": 0,
+        "agents": 0,
         "rules": 0,
         "concepts": 0,
     }
@@ -45,7 +48,23 @@ def sync_resources() -> dict[str, int]:
             shutil.copy2(src_file, dest_config_dir / cfg_name)
             copied_counts["config"] += 1
 
-    # 2. Rules / signals
+    # 2. Agent definitions (config/agents/*/scope.yaml and companion files)
+    src_agents_dir = repo_root / "config" / "agents"
+    dest_agents_dir = target_res / "config" / "agents"
+    dest_agents_dir.mkdir(parents=True, exist_ok=True)
+
+    if src_agents_dir.is_dir():
+        for agent_dir in sorted(src_agents_dir.iterdir()):
+            if not agent_dir.is_dir():
+                continue
+            dest_agent_sub = dest_agents_dir / agent_dir.name
+            dest_agent_sub.mkdir(parents=True, exist_ok=True)
+            for f in sorted(agent_dir.iterdir()):
+                if f.is_file():
+                    shutil.copy2(f, dest_agent_sub / f.name)
+                    copied_counts["agents"] += 1
+
+    # 3. Rules / signals
     src_signals_dir = repo_root / "config" / "rules" / "signals"
     dest_signals_dir = target_res / "rules" / "signals"
     dest_signals_dir.mkdir(parents=True, exist_ok=True)
@@ -55,7 +74,7 @@ def sync_resources() -> dict[str, int]:
             shutil.copy2(yml_file, dest_signals_dir / yml_file.name)
             copied_counts["rules"] += 1
 
-    # 3. Concepts metadata
+    # 4. Concepts metadata
     src_concepts_dir = repo_root / "concepts"
     dest_concepts_dir = target_res / "concepts"
     dest_concepts_dir.mkdir(parents=True, exist_ok=True)
