@@ -59,6 +59,9 @@ def sync_resources(clean_stale: bool = True) -> dict[str, int]:
             if f.is_file() and f.name not in expected_configs:
                 f.unlink()
                 copied_counts["cleaned"] += 1
+            elif f.is_dir() and f.name != "agents":
+                shutil.rmtree(f)
+                copied_counts["cleaned"] += 1
 
     # 2. Agent definitions (config/agents/*/scope.yaml and companion files)
     src_agents_dir = repo_root / "config" / "agents"
@@ -86,11 +89,17 @@ def sync_resources(clean_stale: bool = True) -> dict[str, int]:
                     if df.is_file() and df.name not in canonical_files:
                         df.unlink()
                         copied_counts["cleaned"] += 1
+                    elif df.is_dir():
+                        shutil.rmtree(df)
+                        copied_counts["cleaned"] += 1
 
         if clean_stale:
             for dest_sub in dest_agents_dir.iterdir():
                 if dest_sub.is_dir() and dest_sub.name not in canonical_agent_names:
                     shutil.rmtree(dest_sub)
+                    copied_counts["cleaned"] += 1
+                elif dest_sub.is_file():
+                    dest_sub.unlink()
                     copied_counts["cleaned"] += 1
 
     # 3. Rules / signals
@@ -106,9 +115,12 @@ def sync_resources(clean_stale: bool = True) -> dict[str, int]:
             copied_counts["rules"] += 1
 
         if clean_stale:
-            for df in dest_signals_dir.glob("*.yaml"):
-                if df.name not in canonical_rule_names:
+            for df in dest_signals_dir.iterdir():
+                if df.is_file() and df.name not in canonical_rule_names:
                     df.unlink()
+                    copied_counts["cleaned"] += 1
+                elif df.is_dir():
+                    shutil.rmtree(df)
                     copied_counts["cleaned"] += 1
 
     # 4. Concepts metadata
@@ -127,6 +139,9 @@ def sync_resources(clean_stale: bool = True) -> dict[str, int]:
         for df in dest_concepts_dir.iterdir():
             if df.is_file() and df.name not in expected_concepts:
                 df.unlink()
+                copied_counts["cleaned"] += 1
+            elif df.is_dir():
+                shutil.rmtree(df)
                 copied_counts["cleaned"] += 1
 
     return copied_counts

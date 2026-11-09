@@ -12,6 +12,14 @@ import json
 import re
 from pathlib import Path
 
+try:
+    import tomllib
+except ModuleNotFoundError:
+    try:
+        import tomli as tomllib  # type: ignore[no-redef]
+    except ModuleNotFoundError:
+        tomllib = None  # type: ignore[assignment]
+
 from sdat.classifier.models import WorkloadCategory
 
 # Manifest-based dependency indicator mappings
@@ -320,35 +328,32 @@ def extract_pyproject_dependencies(pyproject_path: Path) -> list[str]:
     try:
         content = pyproject_path.read_text(encoding="utf-8")
         # Try standard tomllib if Python 3.11+, fallback to tomli if Python < 3.11
-        try:
+        if tomllib is not None:
             try:
-                import tomllib
-            except ModuleNotFoundError:
-                import tomli as tomllib  # type: ignore[no-redef]
-            parsed = tomllib.loads(content)
-            # 1. PEP 621 project.dependencies
-            proj_deps = parsed.get("project", {}).get("dependencies", [])
-            if isinstance(proj_deps, list):
-                for d in proj_deps:
-                    m = re.match(r"^([a-zA-Z0-9_\-\.]+)", str(d).strip())
-                    if m:
-                        deps.append(m.group(1).lower())
-            # 2. Poetry tool.poetry.dependencies
-            poetry_deps = parsed.get("tool", {}).get("poetry", {}).get("dependencies", {})
-            if isinstance(poetry_deps, dict):
-                for k in poetry_deps.keys():
-                    if k.lower() != "python":
-                        deps.append(k.lower())
-            # 3. Flit tool.flit.metadata
-            flit_reqs = parsed.get("tool", {}).get("flit", {}).get("metadata", {}).get("requires", [])
-            if isinstance(flit_reqs, list):
-                for r in flit_reqs:
-                    m = re.match(r"^([a-zA-Z0-9_\-\.]+)", str(r).strip())
-                    if m:
-                        deps.append(m.group(1).lower())
-            return deps
-        except Exception:
-            pass
+                parsed = tomllib.loads(content)
+                # 1. PEP 621 project.dependencies
+                proj_deps = parsed.get("project", {}).get("dependencies", [])
+                if isinstance(proj_deps, list):
+                    for d in proj_deps:
+                        m = re.match(r"^([a-zA-Z0-9_\-\.]+)", str(d).strip())
+                        if m:
+                            deps.append(m.group(1).lower())
+                # 2. Poetry tool.poetry.dependencies
+                poetry_deps = parsed.get("tool", {}).get("poetry", {}).get("dependencies", {})
+                if isinstance(poetry_deps, dict):
+                    for k in poetry_deps.keys():
+                        if k.lower() != "python":
+                            deps.append(k.lower())
+                # 3. Flit tool.flit.metadata
+                flit_reqs = parsed.get("tool", {}).get("flit", {}).get("metadata", {}).get("requires", [])
+                if isinstance(flit_reqs, list):
+                    for r in flit_reqs:
+                        m = re.match(r"^([a-zA-Z0-9_\-\.]+)", str(r).strip())
+                        if m:
+                            deps.append(m.group(1).lower())
+                return deps
+            except Exception:
+                pass
 
         # Fallback regex parsing
         for line in content.splitlines():

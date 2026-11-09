@@ -216,6 +216,25 @@ def test_fresh_virtual_environment_wheel_installation(tmp_path: Path) -> None:
     assert "╭" in sdat_conf_res.stdout or "┌" in sdat_conf_res.stdout
     assert "निरीक्षा" in sdat_conf_res.stdout or "NIRĪKṢĀ" in sdat_conf_res.stdout
 
+    # 8. Verify required resources are discoverable and loadable from installed wheel
+    res_check = subprocess.run(
+        [
+            str(venv_python),
+            "-c",
+            "from sdat.resources import get_config_path, get_agent_map_path, get_rules_dir, get_concepts_dir; "
+            "cfg = get_config_path(); assert cfg.is_file(), f'Config missing: {cfg}'; "
+            "agent_map = get_agent_map_path(); assert agent_map.is_file(), f'Agent map missing: {agent_map}'; "
+            "rules = get_rules_dir(); assert rules.is_dir(), f'Rules dir missing: {rules}'; "
+            "concepts = get_concepts_dir(); assert concepts.is_dir(), f'Concepts dir missing: {concepts}'; "
+            "print('All required runtime resources successfully loaded from installed wheel')",
+        ],
+        cwd=str(outside_workdir),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert res_check.returncode == 0, f"Installed wheel resource verification failed:\n{res_check.stderr}"
+
 
 def test_source_checkout_execution() -> None:
     """Environment: Source checkout | Expected: Same supported styling."""

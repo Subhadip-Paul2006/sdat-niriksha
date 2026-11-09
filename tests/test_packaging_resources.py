@@ -51,17 +51,38 @@ def built_distribution_artifacts(tmp_path_factory) -> dict[str, Path]:
     """Session fixture providing freshly built wheel and sdist distribution artifacts.
 
     Builds the package in an isolated session-scoped temporary directory to prevent
-    source tree pollution and guarantee self-contained test execution in CI jobs.
+    source tree pollution, avoid Windows file-lock contention on .egg-info,
+    and guarantee self-contained test execution in CI jobs.
     """
+    import shutil
+
     tmp_out = tmp_path_factory.mktemp("dist_build")
+    tmp_src = tmp_path_factory.mktemp("src_build") / "src"
+
+    # Copy source to isolated tempdir to avoid in-tree .egg-info permission lock on Windows
+    shutil.copytree(
+        REPO_ROOT,
+        tmp_src,
+        ignore=shutil.ignore_patterns(
+            ".git",
+            ".venv",
+            "__pycache__",
+            "*.egg-info",
+            "build",
+            "dist",
+            ".mypy_cache",
+            ".pytest_cache",
+            ".ruff_cache",
+        ),
+    )
 
     # 1. Attempt standard build (try --no-isolation first to use local env without network calls)
-    cmd_no_iso = [sys.executable, "-m", "build", "--no-isolation", "--outdir", str(tmp_out), str(REPO_ROOT)]
+    cmd_no_iso = [sys.executable, "-m", "build", "--no-isolation", "--outdir", str(tmp_out), str(tmp_src)]
     proc = subprocess.run(cmd_no_iso, capture_output=True, text=True)
 
     # 2. If --no-isolation fails, attempt standard isolated build
     if proc.returncode != 0:
-        cmd_iso = [sys.executable, "-m", "build", "--outdir", str(tmp_out), str(REPO_ROOT)]
+        cmd_iso = [sys.executable, "-m", "build", "--outdir", str(tmp_out), str(tmp_src)]
         proc_iso = subprocess.run(cmd_iso, capture_output=True, text=True)
         if proc_iso.returncode == 0:
             proc = proc_iso
@@ -209,6 +230,8 @@ def test_no_secrets_caches_or_unrelated_files_in_archives(built_distribution_art
                 assert forbidden not in name.lower(), f"Forbidden artifact '{name}' found in wheel!"
             for prefix in ("sdat-test", "sdat_test", "tests/", "build/"):
                 assert not name.lower().startswith(prefix), f"Unrelated development artifact '{name}' found in wheel!"
+        agent_mds = [n for n in z.namelist() if n.endswith("agent.md")]
+        assert not agent_mds, f"Stale agent.md files found in wheel: {agent_mds}"
 
     # Check sdist
     sdist_path = built_distribution_artifacts["sdist"]
@@ -216,6 +239,8 @@ def test_no_secrets_caches_or_unrelated_files_in_archives(built_distribution_art
         for member in t.getmembers():
             for forbidden in forbidden_substrings:
                 assert forbidden not in member.name.lower(), f"Forbidden artifact '{member.name}' found in sdist!"
+        agent_mds_sdist = [m.name for m in t.getmembers() if m.name.endswith("agent.md")]
+        assert not agent_mds_sdist, f"Stale agent.md files found in sdist: {agent_mds_sdist}"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
