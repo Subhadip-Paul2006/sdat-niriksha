@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "sdat-niriksha"
-version = "1.0.0"
+version = "1.0.1"
 description = "System Design Audit Tool (NIRĪKṢĀ) — deterministic, language-agnostic architecture auditor"
 readme = "README.md"
 license = { text = "MIT" }
@@ -28,6 +28,7 @@ dependencies = [
     "pyyaml>=6.0",
     "jinja2>=3.1",
     "pydantic>=2.0",
+    "rich>=13.0.0",
 ]
 
 [project.urls]
@@ -57,13 +58,17 @@ include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["sdat*"]
+include = ["sdat", "sdat.*"]
+exclude = ["sdat-test*", "sdat_test*", "tests*", "build*", "dist*"]
 
 [tool.setuptools.package-data]
 "sdat" = ["py.typed"]
 "sdat.renderer" = ["templates/*.j2"]
 "sdat.resources" = [
     "config/*.yaml",
+    "config/agents/*/*.yaml",
+    "config/agents/*/*.md",
+    "config/agents/*/*",
     "rules/signals/*.yaml",
     "concepts/*.yaml",
     "concepts/VERSION",
@@ -72,6 +77,7 @@ include = ["sdat*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
