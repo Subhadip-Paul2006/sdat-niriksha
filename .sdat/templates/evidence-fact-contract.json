@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EvidenceFactContract",
+  "description": "Standardized JSON Schema governing Common Evidence Model (CEM) EvidenceFact observations in SDAT.",
+  "type": "object",
+  "required": [
+    "kind",
+    "subject",
+    "language",
+    "file_path",
+    "snippet",
+    "extraction_confidence"
+  ],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "description": "Canonical typed evidence kind representing the syntactic or behavioral nature of the observation.",
+      "enum": [
+        "import",
+        "call",
+        "decorator",
+        "inheritance",
+        "instantiation",
+        "annotation",
+        "control_flow",
+        "async_pattern",
+        "concurrency",
+        "config_key",
+        "env_var",
+        "db_query",
+        "schema_def",
+        "migration",
+        "dependency",
+        "framework_marker",
+        "architecture_pattern",
+        "absent_pattern",
+        "runtime_telemetry",
+        "metric_observation",
+        "load_test_result",
+        "legacy_signal"
+      ]
+    },
+    "subject": {
+      "type": "string",
+      "description": "Target symbol, module, function, or configuration key observed (e.g. 'redis', 'requests.get', 'DB_POOL_SIZE')."
+    },
+    "language": {
+      "type": "string",
+      "description": "Programming language of the scanned file.",
+      "enum": [
+        "python",
+        "typescript",
+        "go",
+        "rust",
+        "c_cpp",
+        "php",
+        "java",
+        "ruby",
+        "unknown"
+      ]
+    },
+    "file_path": {
+      "type": "string",
+      "description": "Relative filesystem path from target repository root to the file containing the observation."
+    },
+    "line_range": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "1-based [start_line, end_line] tuple enclosing the observed syntax node."
+    },
+    "snippet": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Bounded verbatim source code extract (<= 200 characters) showing the observation in context."
+    },
+    "scope": {
+      "type": ["string", "null"],
+      "description": "Enclosing lexical scope, such as class name or function name."
+    },
+    "call_target": {
+      "type": ["string", "null"],
+      "description": "Resolved or fully-qualified call target identifier when kind is 'call'."
+    },
+    "call_args_schema": {
+      "type": ["string", "null"],
+      "description": "Summary of argument types and parameter names passed to the invocation."
+    },
+    "parent_symbol": {
+      "type": ["string", "null"],
+      "description": "Base class identifier or decorated symbol name."
+    },
+    "value_observed": {
+      "type": ["string", "null"],
+      "description": "Observed literal or configuration value (e.g. timeout duration, pool size, host)."
+    },
+    "value_schema": {
+      "type": ["string", "null"],
+      "description": "Data type or structural schema of the observed configuration value."
+    },
+    "extraction_confidence": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "description": "Scanner extraction certainty based on AST resolution (1.0 = exact AST node, <1.0 = heuristic/regex)."
+    },
+    "identifier_hints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Weak corroborating identifier names or keyword hints (never architectural proof alone)."
+    },
+    "framework": {
+      "type": ["string", "null"],
+      "description": "Associated application framework (e.g. 'fastapi', 'express', 'spring', 'gin')."
+    },
+    "library": {
+      "type": ["string", "null"],
+      "description": "Associated third-party library or package (e.g. 'redis-py', 'tenacity', 'gorm')."
+    },
+    "ttl_observed": {
+      "type": ["boolean", "null"],
+      "description": "True if an explicit TTL or expiration argument was observed on cache set calls."
+    },
+    "retry_count_observed": {
+      "type": ["integer", "null"],
+      "description": "Observed retry count limit or maximum retry attempts configured."
+    },
+    "timeout_observed": {
+      "type": ["boolean", "null"],
+      "description": "True if an explicit connection or read timeout was configured on network/HTTP calls."
+    },
+    "circuit_breaker_threshold": {
+      "type": ["integer", "null"],
+      "description": "Observed failure count threshold required to trip the circuit breaker open."
+    }
+  }
+}

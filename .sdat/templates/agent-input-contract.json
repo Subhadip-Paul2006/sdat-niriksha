@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AgentInputContract",
+  "description": "Standardized input bundle schema delivered to every SDAT specialist auditor agent.",
+  "type": "object",
+  "required": [
+    "target_root",
+    "project_profile",
+    "classification",
+    "concepts",
+    "evidence_facts"
+  ],
+  "properties": {
+    "target_root": {
+      "type": "string",
+      "description": "Absolute filesystem path to the target repository being audited."
+    },
+    "project_profile": {
+      "type": "object",
+      "properties": {
+        "languages": { "type": "array" },
+        "frameworks": { "type": "array" },
+        "project_types": { "type": "array", "items": { "type": "string" } },
+        "applicable_rule_packs": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["languages", "project_types"]
+    },
+    "classification": {
+      "type": "object",
+      "properties": {
+        "primary": { "type": "array", "items": { "type": "string" } },
+        "secondary": { "type": "array", "items": { "type": "string" } },
+        "languages_detected": { "type": "array", "items": { "type": "string" } },
+        "frameworks_detected": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "research_report": {
+      "type": "object",
+      "properties": {
+        "peer_patterns": { "type": "array" },
+        "literature_findings": { "type": "array" }
+      }
+    },
+    "concepts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "category", "definition"],
+        "properties": {
+          "id": { "type": "string" },
+          "category": { "type": "string" },
+          "definition": { "type": "string" },
+          "smells": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "evidence_facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "subject", "file_path", "line_range"],
+        "properties": {
+          "kind": { "type": "string" },
+          "subject": { "type": "string" },
+          "file_path": { "type": "string" },
+          "line_range": { "type": "array", "items": { "type": "integer" } },
+          "snippet": { "type": "string" }
+        }
+      }
+    },
+    "signals": {
+      "type": "array",
+      "items": { "type": "object" },
+      "description": "Legacy signals view preserved for backward compatibility."
+    }
+  }
+}
