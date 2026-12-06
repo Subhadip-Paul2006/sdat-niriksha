@@ -10,23 +10,170 @@ Provides:
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import sys
 import time
 import traceback
 import urllib.parse
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Set, Union
 
 # Root paths
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 SDAT_DIR = REPO_ROOT / ".sdat"
-DEFAULT_BASELINE_DIR = Path(
-    r"C:\Users\SUBHADIP PAUL\.gemini\antigravity-cli\scratch\teamwork\2892ba22-c3ce-41bd-bbbc-2cd4b07dd5aa\.agents\teamwork\baseline"
-)
+BASELINE_MANIFEST_FILENAME = "baseline_manifest.json"
+DEFAULT_BASELINE_DIR = Path(__file__).resolve().parent / "baseline"
+
+_ACTIVE_EXPLICIT_BASELINE_DIR: Optional[Path] = None
+
+
+def set_active_baseline_dir(baseline_dir: Optional[Union[Path, str]]) -> None:
+    """Set or clear the explicit CLI baseline directory for active E2E tests."""
+    global _ACTIVE_EXPLICIT_BASELINE_DIR
+    if baseline_dir is None or str(baseline_dir).strip() == "":
+        _ACTIVE_EXPLICIT_BASELINE_DIR = None
+    else:
+        _ACTIVE_EXPLICIT_BASELINE_DIR = Path(baseline_dir)
+
+
+def get_active_baseline_dir() -> Optional[Path]:
+    """Return the active explicit CLI baseline directory, if configured."""
+    return _ACTIVE_EXPLICIT_BASELINE_DIR
+
+
+def resolve_baseline_dir(
+    explicit_dir: Optional[Union[Path, str]] = None,
+    env: Optional[Mapping[str, str]] = None,
+) -> Path:
+    """Resolve baseline directory using strict precedence:
+    1. Explicit --baseline-dir option
+    2. SDAT_BASELINE_DIR environment variable
+    3. Repository-local version-controlled v1.2 baseline directory
+
+    Explicitly supplied invalid paths fail immediately without fallback.
+    """
+    if explicit_dir is not None and str(explicit_dir).strip() != "":
+        candidate = Path(explicit_dir)
+        if not candidate.is_dir():
+            raise FileNotFoundError(
+                f"Explicit --baseline-dir does not exist or is not a directory: {candidate}"
+            )
+        manifest_path = candidate / BASELINE_MANIFEST_FILENAME
+        if not manifest_path.is_file():
+            raise FileNotFoundError(
+                f"Explicit --baseline-dir is missing {BASELINE_MANIFEST_FILENAME}: {candidate}"
+            )
+        return candidate
+
+    env_map = env if env is not None else os.environ
+    env_dir = env_map.get("SDAT_BASELINE_DIR", "").strip()
+    if env_dir:
+        candidate = Path(env_dir)
+        if not candidate.is_dir():
+            raise FileNotFoundError(
+                f"SDAT_BASELINE_DIR does not exist or is not a directory: {candidate}"
+            )
+        manifest_path = candidate / BASELINE_MANIFEST_FILENAME
+        if not manifest_path.is_file():
+            raise FileNotFoundError(
+                f"SDAT_BASELINE_DIR is missing {BASELINE_MANIFEST_FILENAME}: {candidate}"
+            )
+        return candidate
+
+    if not DEFAULT_BASELINE_DIR.is_dir():
+        raise FileNotFoundError(
+            f"Default repository baseline directory does not exist: {DEFAULT_BASELINE_DIR}"
+        )
+    if not (DEFAULT_BASELINE_DIR / BASELINE_MANIFEST_FILENAME).is_file():
+        raise FileNotFoundError(
+            f"Default repository baseline directory is missing {BASELINE_MANIFEST_FILENAME}: {DEFAULT_BASELINE_DIR}"
+        )
+    return DEFAULT_BASELINE_DIR
+
+
+def load_baseline_manifest(
+    baseline_dir: Optional[Union[Path, str]] = None,
+    env: Optional[Mapping[str, str]] = None,
+) -> Dict[str, Any]:
+    """Load and structurally validate baseline_manifest.json."""
+    resolved_dir = resolve_baseline_dir(baseline_dir, env=env)
+    manifest_path = resolved_dir / BASELINE_MANIFEST_FILENAME
+    try:
+        raw_text = manifest_path.read_text(encoding="utf-8")
+        data = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Malformed baseline manifest JSON at {manifest_path}: {exc}") from exc
+
+    if not isinstance(data, dict):
+        raise ValueError(f"Baseline manifest root must be a JSON object: {manifest_path}")
+
+    required_keys = (
+        "schema_version",
+        "baseline_label",
+        "baseline_commit",
+        "original_main_anchor",
+        "generation_method",
+        "generated_at",
+        "tracked_file_count",
+        "tracked_files",
+        "documentation_file_count",
+        "documentation_files",
+        "pytest_baseline",
+    )
+    missing = [k for k in required_keys if k not in data]
+    if missing:
+        raise ValueError(f"Baseline manifest missing required keys {missing}: {manifest_path}")
+
+    sha_re = re.compile(r"^[0-9a-f]{40}$")
+    sha256_re = re.compile(r"^[0-9a-f]{64}$")
+
+    if not isinstance(data["baseline_commit"], str) or not sha_re.match(data["baseline_commit"]):
+        raise ValueError(f"Invalid baseline_commit SHA in manifest: {data['baseline_commit']!r}")
+    if not isinstance(data["original_main_anchor"], str) or not sha_re.match(data["original_main_anchor"]):
+        raise ValueError(
+            f"Invalid original_main_anchor SHA in manifest: {data['original_main_anchor']!r}"
+        )
+
+    tracked_count = data["tracked_file_count"]
+    if isinstance(tracked_count, bool) or not isinstance(tracked_count, int):
+        raise ValueError("tracked_file_count must be an integer")
+    tracked_files = data["tracked_files"]
+    if not isinstance(tracked_files, list) or len(tracked_files) != tracked_count:
+        raise ValueError("tracked_files count does not match tracked_file_count")
+    for entry in tracked_files:
+        if not isinstance(entry, dict) or "path" not in entry or "sha256" not in entry:
+            raise ValueError(f"Invalid tracked_files entry: {entry!r}")
+        if not isinstance(entry["sha256"], str) or not sha256_re.match(entry["sha256"]):
+            raise ValueError(f"Invalid SHA-256 in tracked_files for {entry.get('path')!r}")
+
+    doc_count = data["documentation_file_count"]
+    if isinstance(doc_count, bool) or not isinstance(doc_count, int):
+        raise ValueError("documentation_file_count must be an integer")
+    doc_files = data["documentation_files"]
+    if not isinstance(doc_files, list) or len(doc_files) != doc_count:
+        raise ValueError("documentation_files count does not match documentation_file_count")
+    for entry in doc_files:
+        if not isinstance(entry, dict) or "path" not in entry or "sha256" not in entry:
+            raise ValueError(f"Invalid documentation_files entry: {entry!r}")
+        if not isinstance(entry["sha256"], str) or not sha256_re.match(entry["sha256"]):
+            raise ValueError(f"Invalid SHA-256 in documentation_files for {entry.get('path')!r}")
+
+    pytest_base = data["pytest_baseline"]
+    if not isinstance(pytest_base, dict):
+        raise ValueError("pytest_baseline must be a JSON object")
+    test_count = pytest_base.get("test_count")
+    if isinstance(test_count, bool) or not isinstance(test_count, int) or test_count < 0:
+        raise ValueError("pytest_baseline.test_count must be a non-negative integer")
+    if not isinstance(pytest_base.get("test_files"), list) or not all(
+        isinstance(p, str) for p in pytest_base["test_files"]
+    ):
+        raise ValueError("pytest_baseline.test_files must be a list of strings")
+
+    return data
 
 # Minimum test count thresholds per tier
 THRESHOLDS = {
@@ -261,20 +408,10 @@ class TestSuiteRunner:
         self.strict = strict
         if strict:
             os.environ["SDAT_STRICT_E2E"] = "1"
-        self.baseline_dir = baseline_dir or self._discover_baseline_dir()
+        set_active_baseline_dir(baseline_dir)
+        self.baseline_dir = resolve_baseline_dir(baseline_dir)
         self.milestone = milestone
         self.results: List[TestCaseResult] = []
-
-    def _discover_baseline_dir(self) -> Path:
-        candidates = [
-            DEFAULT_BASELINE_DIR,
-            REPO_ROOT / ".baseline",
-            Path(os.environ.get("SDAT_BASELINE_DIR", "")),
-        ]
-        for p in candidates:
-            if p and p.is_dir() and (p / "baseline_inventory.json").exists():
-                return p
-        return DEFAULT_BASELINE_DIR
 
     def run_tier(self, tier: int) -> List[TestCaseResult]:
         """Execute all tests in a given tier and assert minimum thresholds."""
@@ -402,7 +539,7 @@ class TestSuiteRunner:
         }
 
         if use_rich:
-            table = Table(title="SDAT / NIRĪKṢĀ Phase 0 — Standalone E2E Test Suite Results")
+            table = Table(title="SDAT / NIRĪKṢĀ v1.2 — Standalone E2E Test Suite Results")
             table.add_column("Tier", justify="center", style="cyan")
             table.add_column("Description", style="magenta")
             table.add_column("Executed", justify="right")
@@ -428,7 +565,7 @@ class TestSuiteRunner:
             console.print(table)
         else:
             print("\n" + "=" * 88)
-            print(" SDAT / NIRĪKṢĀ Phase 0 — Standalone E2E Test Suite Results")
+            print(" SDAT / NIRĪKṢĀ v1.2 — Standalone E2E Test Suite Results")
             print("=" * 88)
             print(f"{'Tier':<8} | {'Executed':<8} | {'Passed':<8} | {'Failed':<8} | {'Skipped':<8} | {'Threshold':<10} | {'Status':<8}")
             print("-" * 88)
