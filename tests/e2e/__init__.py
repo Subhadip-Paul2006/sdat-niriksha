@@ -1,5 +1,5 @@
 """
-tests/e2e/ — Standalone E2E Test Suite for SDAT / NIRĪKṢĀ Phase 0.
+tests/e2e/ — Standalone E2E Test Suite for SDAT / NIRĪKṢĀ v1.2.
 
 This package contains the 4-tier standalone E2E test suite:
 - tier1_coverage.py: Tier 1 Feature Coverage (>=60 tests across 13 feature areas)
@@ -9,6 +9,7 @@ This package contains the 4-tier standalone E2E test suite:
 
 Pytest Isolation Invariant:
 Filenames in this package do NOT start with `test_` to prevent default pytest
-collection interference. Standard `python -m pytest` or `pytest -q` will
-continue to collect and execute exactly the original 679 tests in `tests/`.
+collection interference. Standard `python -m pytest` or `pytest -q` collects
+only `tests/**/test_*.py` as governed by the version-controlled baseline
+manifest (`tests/e2e/baseline/baseline_manifest.json`).
 """
