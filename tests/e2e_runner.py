@@ -26,7 +26,7 @@ import tests.e2e.tier4_acceptance
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="SDAT / NIRĪKṢĀ Phase 0 — Standalone E2E Test Suite Runner",
+        description="SDAT / NIRĪKṢĀ v1.2 — Standalone E2E Test Suite Runner",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -57,7 +57,7 @@ Examples:
         "--fast", "--skip-slow-pytest",
         dest="fast",
         action="store_true",
-        help="Skip the ~8 minute full pytest execution in Tier 4 (runs fast collection check instead)",
+        help="Skip the full pytest execution in Tier 4 (runs fast collection check instead)",
     )
     parser.add_argument(
         "--strict",
@@ -68,7 +68,7 @@ Examples:
         "--baseline-dir",
         type=str,
         default=None,
-        help="Path to external baseline manifests folder (baseline_inventory.json, baseline_doc_hashes.json)",
+        help="Path to baseline manifest directory containing baseline_manifest.json",
     )
     parser.add_argument(
         "--milestone",
@@ -82,13 +82,17 @@ Examples:
 
     baseline_dir_path = Path(args.baseline_dir) if args.baseline_dir else None
 
-    runner = TestSuiteRunner(
-        verbose=args.verbose,
-        skip_slow_pytest=args.fast,
-        strict=args.strict,
-        baseline_dir=baseline_dir_path,
-        milestone=args.milestone,
-    )
+    try:
+        runner = TestSuiteRunner(
+            verbose=args.verbose,
+            skip_slow_pytest=args.fast,
+            strict=args.strict,
+            baseline_dir=baseline_dir_path,
+            milestone=args.milestone,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"FATAL: {exc}", file=sys.stderr)
+        return 1
 
     if args.run_all:
         args.tier = "all"
