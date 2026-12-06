@@ -17,11 +17,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 # Import framework and test modules to register all tests
-from tests.e2e.framework import TestRegistry, TestSuiteRunner
-import tests.e2e.tier1_coverage
-import tests.e2e.tier2_boundary
-import tests.e2e.tier3_link_integrity
-import tests.e2e.tier4_acceptance
+import tests.e2e.tier1_coverage  # noqa: E402, F401
+import tests.e2e.tier2_boundary  # noqa: E402, F401
+import tests.e2e.tier3_link_integrity  # noqa: E402, F401
+import tests.e2e.tier4_acceptance  # noqa: E402, F401
+from tests.e2e.framework import TestSuiteRunner  # noqa: E402
 
 
 def main() -> int:
