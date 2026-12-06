@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | 1.0.0 |
+| **Document Version** | 1.1.0 |
 | **System Codename** | NIRĪKṢĀ (*तन्त्रविन्यास-निरीक्षा* — System Design Inspection) |
 | **Purpose** | Authoritative testing runbook documenting execution of the unit test suite, baseline pytest collection isolation, and the standalone 4-tier E2E test runner. |
 | **Scope** | `tests/`, `tests/e2e/`, `tests/e2e_runner.py`, `scripts/e2e_runner.py`, `pyproject.toml`, and CI test workflows. |
@@ -16,8 +16,8 @@
 
 The SDAT test architecture enforces a strict physical separation between standard unit/integration tests and the standalone Phase 0 E2E verification suite.
 
-### The 679-Test Invariant
-- **Standard Baseline:** Pytest collection across the repository must yield **exactly 679 tests** (collected in ~1.7 seconds).
+### Authoritative Baseline Manifest Invariant
+- **Authoritative Inventory:** The version-controlled baseline manifest at `tests/e2e/baseline/baseline_manifest.json` is the authoritative test and file inventory for SDAT v1.2.
 - **Zero Collision Guarantee:** In `pyproject.toml`, pytest is configured strictly to collect files matching `python_files = ["test_*.py"]`:
   ```toml
   [tool.pytest.ini_options]
@@ -34,27 +34,25 @@ The SDAT test architecture enforces a strict physical separation between standar
   - `tests/e2e/tier3_link_integrity.py`
   - `tests/e2e/tier4_acceptance.py`
   - `tests/e2e_runner.py` / `scripts/e2e_runner.py`
-- Because none of these files begin with `test_`, standard `pytest` never discovers them, ensuring the 679 baseline test count remains immutable and deterministic.
+- Because none of these files begin with `test_`, standard `pytest` never discovers them, ensuring E2E tests remain isolated from unit/integration test collection while `tests/e2e/baseline/baseline_manifest.json` tracks the baseline test inventory.
 
 ---
 
 ## 2. Standard Test Execution Commands
 
-### Fast Collection Check (Verifies 679 Count)
+### Fast Collection Check (Verifies Baseline Isolation)
 ```bash
 python -m pytest --collect-only -q
 ```
-*Expected Output:*
-```text
-679 tests collected in 1.65s
-```
+*Expected Behavior:*
+Collected test files must match `tests/**/test_*.py` with zero `tests/e2e/` collisions and meet or exceed the baseline test count recorded in `tests/e2e/baseline/baseline_manifest.json`.
 
 ### Full Unit & Integration Test Suite
 ```bash
 python -m pytest tests/ -q --tb=short
 ```
 *Expected Result:*
-`679 passed, 0 failed, 0 skipped` (execution time: ~8 minutes).
+All collected tests pass (`0 failed, 0 skipped`, governed by `SDAT_E2E_FULL_PYTEST_TIMEOUT_SECONDS`, default `2400`s).
 
 ### Targeted Subsystem Unit Tests
 To run specific subsystems rapidly during development:
@@ -125,6 +123,6 @@ python tests/e2e_runner.py --all --strict --verbose
 ## 4. CI/CD Quality Gating Rules
 
 Before merging any pull request or cutting a release:
-1. `python -m pytest --collect-only -q` MUST report exactly 679 tests.
-2. `python -m pytest tests/ -q` MUST achieve 100% pass rate (679 passed, 0 failures, 0 errors, 0 skips).
+1. `python -m pytest --collect-only -q` MUST collect all baseline test files recorded in `tests/e2e/baseline/baseline_manifest.json` with zero `tests/e2e/` collisions.
+2. `python -m pytest tests/ -q` MUST achieve 100% pass rate (0 failures, 0 errors, 0 skips).
 3. `python tests/e2e_runner.py --all --fast` MUST pass 100% across all tiers without skips.
