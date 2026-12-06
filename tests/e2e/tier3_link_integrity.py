@@ -11,15 +11,9 @@ Total registered: 15 tests (threshold: >= 15).
 from __future__ import annotations
 
 import inspect
-import json
-import os
-import re
 import tempfile
-import urllib.parse
 from pathlib import Path
-from typing import Any, Dict, List, Set
-
-import yaml
+from typing import Dict, List, Set
 
 from .framework import (
     REPO_ROOT,
@@ -29,7 +23,6 @@ from .framework import (
     extract_links,
     slugify_heading,
 )
-
 
 # =============================================================================
 # Category 1: Markdown Link & Anchor Integrity Validator (8 tests)
@@ -48,7 +41,7 @@ def test_markdown_link_extraction_ignores_fenced_code_blocks():
             encoding="utf-8",
         )
         links = extract_links(sample)
-        targets = [l.raw_target for l in links]
+        targets = [link.raw_target for link in links]
         assert "active.md" in targets
         assert "ignored.md" not in targets
 
@@ -65,7 +58,7 @@ def test_markdown_link_extraction_ignores_inline_code_spans():
             encoding="utf-8",
         )
         links = extract_links(sample)
-        targets = [l.raw_target for l in links]
+        targets = [link.raw_target for link in links]
         assert "reallink.md" in targets
         assert "notalink.md" not in targets
 
