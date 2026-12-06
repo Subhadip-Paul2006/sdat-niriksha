@@ -9,7 +9,7 @@
 
 Repository: **[https://github.com/Subhadip-Paul2006/sdat-niriksha](https://github.com/Subhadip-Paul2006/sdat-niriksha)**  
 PyPI Distribution: **[`sdat-niriksha`](https://pypi.org/project/sdat-niriksha/)**  
-Current Target Version: **`1.0.1`**
+Current Target Version: **`1.2`**
 
 ---
 
@@ -141,10 +141,18 @@ For full coverage details, see [Concept Coverage & Taxonomy](docs/concept-covera
 
 SDAT requires **Python 3.10+** (tested on 3.10, 3.11, 3.12, and 3.13).
 
-### Method A: Standard PyPI Installation
-```bash
-pip install sdat-niriksha
+### Method A: Standard PyPI Installation & Upgrade
+```powershell
+# First-time installation:
+python -m pip install sdat-niriksha
+
+# Exact version installation:
+python -m pip install sdat-niriksha==1.2
+
+# Upgrade an existing installation:
+python -m pip install --upgrade sdat-niriksha
 ```
+> **Note:** Running `python -m pip install sdat-niriksha` without `--upgrade` does not guarantee upgrading an already installed distribution.
 
 ### Method B: Developer Clone (from Source)
 ```bash
