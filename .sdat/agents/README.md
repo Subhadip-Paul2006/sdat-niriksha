@@ -7,7 +7,7 @@
 | **Purpose** | Canonical documentation of all 58 configured SDAT agents, with authoritative traceability to `sdat/swarm/registry.py`, `sdat/resources/config/agents/`, and `sdat/resources/config/swarm_agent_map.yaml`. |
 | **Primary Responsibility** | Provide a single queryable reference for every agent's ID, tier, category, runtime status, owned concepts, definition source, and dispatch conditions. |
 | **Intended Consumers** | Extension architects, pipeline integrators, audit engineers, and documentation generators. |
-| **Scope** | All agents discoverable through `AgentRegistry._discover_configured_agents()` across three discovery paths: filesystem (`agents_dir`), built-in factories (`_FACTORY_METADATA`), and swarm agent map (`swarm_agent_map.yaml`). |
+| **Scope** | All agents discoverable through `AgentRegistry._discover_configured_agents()` across three discovery paths: filesystem (`agents_dir`), built-in factories (`_FACTORY_METADATA`), and swarm agent map (`swarm_agent_map.yaml`). Detailed source-linked 8-column inventory is available in [`canonical-agent-inventory.md`](canonical-agent-inventory.md). |
 | **Source References** | `sdat/swarm/registry.py` (lines 1–970), `sdat/resources/config/agents/*/scope.yaml`, `sdat/resources/config/swarm_agent_map.yaml`, `sdat/events.py` (AgentStartEvent, AgentCompleteEvent, AgentFailureEvent). |
 
 ---
@@ -21,7 +21,7 @@ AgentRegistry (sdat/swarm/registry.py)
 ├── Tier 1 — Foundation Agents (F-xx)
 │   Always-on; evaluate cross-cutting system design concepts for every project
 │   Source: swarm_agent_map.yaml → foundation section
-│   Runtime: F-01 has full factory; F-02..F-20 are PENDING_IMPLEMENTATION
+│   Runtime: F-01 and F-10 have runtime factories (AVAILABLE); F-02..F-09, F-11..F-20, and F-99 are PENDING_IMPLEMENTATION
 │
 ├── Tier 2 — Domain Agents (D-xx, M-xx, O-xx, P-xx, R-xx, S-xx, N-xx, C-xx)
 │   Classification-driven; dispatched only when workload evidence matches
@@ -180,8 +180,8 @@ Domain agents are dispatched **only when workload classification evidence matche
 | Metric | Count |
 |:---|:---:|
 | Total configured agents | **58** |
-| Agents with runtime factory (AVAILABLE) | **12** |
-| Agents pending implementation | **46** |
+| Agents with runtime factory (AVAILABLE) | **15** |
+| Agents pending implementation | **43** |
 | Foundation tier agents | **21** (F-01..F-20, F-99) |
 | Domain tier agents | **37** |
 
@@ -219,6 +219,7 @@ To add a new agent to the SDAT registry:
 
 ## 6. Related Documentation
 
+- [`canonical-agent-inventory.md`](canonical-agent-inventory.md) — Comprehensive 8-column canonical inventory of all 58 agents with definition sources, status, and executability.
 - [`../swarm/coordination-protocol.md`](../swarm/coordination-protocol.md) — Swarm coordination and worker pool management.
 - [`../swarm/merger-resolution.md`](../swarm/merger-resolution.md) — Decision deduplication and conflict resolution.
 - [`../subagents/`](../subagents/) — Delegation policy specifications.
