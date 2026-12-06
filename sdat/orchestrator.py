@@ -17,7 +17,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from typing import Any, List, Optional, Set
+from typing import TYPE_CHECKING, Any, Callable, List, Optional, Set
 
 from sdat.ai.config import AIConfig
 from sdat.ai.enrichment import enrich_findings, render_remediation_markdown
@@ -48,6 +48,9 @@ from sdat.renderer.renderer import (
 from sdat.scanners.registry import REGISTRY
 from sdat.swarm.orchestrator import SwarmOrchestrator
 from sdat.telemetry.tracker import AuditTelemetry
+
+if TYPE_CHECKING:
+    from sdat.intelligence.resolution.go_mod import GoModInfo
 
 
 def _is_dangerous_root(target: str | Path) -> bool:
@@ -84,6 +87,70 @@ def _resolve_target(target: str | Path) -> Path:
     if _is_dangerous_root(target):
         raise PermissionError(f"Target path too broad or unsafe: {target}")
     return Path(target).resolve()
+
+
+def _resolve_go_module_prefix(
+    file_path: Path,
+    target_root: Path,
+    go_mod_cache: dict[Path, GoModInfo | None],
+    parse_go_mod_fn: Callable[..., GoModInfo | None],
+) -> str | None:
+    """Compute Go package import path prefix from enclosing go.mod / replace / relative dir."""
+    try:
+        resolved_root = target_root.resolve()
+        file_dir = file_path.resolve().parent
+    except OSError:
+        return None
+
+    if not file_dir.is_relative_to(resolved_root):
+        return None
+
+    enclosing_mod: GoModInfo | None = None
+    curr = file_dir
+    while True:
+        if curr not in go_mod_cache:
+            mod_candidate = curr / "go.mod"
+            go_mod_cache[curr] = (
+                parse_go_mod_fn(mod_candidate, target_root=resolved_root)
+                if mod_candidate.is_file()
+                else None
+            )
+        cached = go_mod_cache[curr]
+        if cached is not None:
+            enclosing_mod = cached
+            break
+        if curr == resolved_root or curr.parent == curr:
+            break
+        curr = curr.parent
+
+    if enclosing_mod is not None:
+        local_replaces = [
+            rep
+            for rep in enclosing_mod.replaces
+            if rep.local_dir is not None and file_dir.is_relative_to(rep.local_dir)
+        ]
+        if local_replaces:
+            best_rep = max(
+                local_replaces,
+                key=lambda r: (len(r.local_dir.parts) if r.local_dir else 0, len(r.old_path)),
+            )
+            if best_rep.local_dir is not None:
+                rel = file_dir.relative_to(best_rep.local_dir).as_posix()
+                old_base = best_rep.old_path.rstrip("/")
+                return old_base if rel == "." else f"{old_base}/{rel}"
+
+        mod_base = (
+            enclosing_mod.mod_file.parent.resolve()
+            if enclosing_mod.mod_file is not None
+            else resolved_root
+        )
+        if file_dir.is_relative_to(mod_base):
+            rel = file_dir.relative_to(mod_base).as_posix()
+            mod_root_path = enclosing_mod.module_path.rstrip("/")
+            return mod_root_path if rel == "." else f"{mod_root_path}/{rel}"
+
+    rel = file_dir.relative_to(resolved_root).as_posix()
+    return None if rel == "." else rel
 
 
 @dataclass(frozen=True)
@@ -220,6 +287,7 @@ def run_audit_pipeline(
     # Phase 1: Multi-Language Scanning with Registry & Caching
     # ─────────────────────────────────────────────────────────────────────────
     all_facts: list[EvidenceFact] = []
+    all_scanned_files: list[Path] = []
 
     active_scanner_langs = [
         lang_name for lang_name, conf in REGISTRY.items()
@@ -252,7 +320,7 @@ def run_audit_pipeline(
         default_excludes = {
             "venv", ".venv", "__pycache__", "node_modules", ".git", "dist",
             "build", ".sdat_cache", ".sdat-cache", ".ruff_cache", ".pytest_cache",
-            ".gemini", ".kilo", *config.exclude_paths,
+            ".gemini", ".kilo", "vendor", *config.exclude_paths,
         }
         try:
             discovered = scanner.discover_files(target_root, exclude_dirs=default_excludes)
@@ -270,6 +338,7 @@ def run_audit_pipeline(
         discovered = accepted_files
         if not discovered:
             continue
+        all_scanned_files.extend(discovered)
 
         if event_callback:
             try:
@@ -362,6 +431,118 @@ def run_audit_pipeline(
     )
 
     # ─────────────────────────────────────────────────────────────────────────
+    # Phase 2.7: Project Intelligence Engine (KnowledgeGraph & Semantics)
+    # ─────────────────────────────────────────────────────────────────────────
+    project_knowledge_graph = None
+    architectural_findings = []
+    context_retriever = None
+    try:
+        from sdat.intelligence.graph.index import ProjectKnowledgeGraph
+        from sdat.intelligence.models import SymbolDefinition, SymbolKind
+        from sdat.intelligence.parser.go_extractor import GoSymbolExtractor
+        from sdat.intelligence.parser.python_extractor import PythonSymbolExtractor
+        from sdat.intelligence.parser.ts_extractor import TypeScriptSymbolExtractor
+        from sdat.intelligence.query.context_retriever import ContextRetriever
+        from sdat.intelligence.resolution.go_mod import parse_go_mod
+        from sdat.intelligence.semantic.architecture_correlator import ArchitectureCorrelator
+        from sdat.intelligence.semantic.config_analyzer import ConfigAnalyzer
+        from sdat.intelligence.semantic.markdown_analyzer import MarkdownAnalyzer
+
+        # 1. Extract symbols, calls, and dependencies from Python, TS/JS, and Go files
+        py_extractor = PythonSymbolExtractor()
+        ts_extractor = TypeScriptSymbolExtractor()
+        go_extractor = GoSymbolExtractor(max_file_bytes=config.file_size_limit_mb * 1024 * 1024)
+        go_mod_cache: dict[Path, GoModInfo | None] = {}
+        symbols_map: dict[str, SymbolDefinition] = {}
+        deps_map = {}
+        calls_map = {}
+
+        ordered_files = sorted(
+            all_scanned_files,
+            key=lambda p: (p.suffix.lower() == ".go" and p.name.endswith("_test.go"), p.as_posix()),
+        )
+
+        for p in ordered_files:
+            parsed = None
+            if p.suffix in (".py", ".pyi"):
+                parsed = py_extractor.extract_file(p, module_prefix=p.stem)
+            elif p.suffix in (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs") and ts_extractor.available:
+                parsed = ts_extractor.extract_file(p, module_prefix=p.stem)
+            elif p.suffix.lower() == ".go" and go_extractor.available:
+                go_prefix = _resolve_go_module_prefix(p, target_root, go_mod_cache, parse_go_mod)
+                parsed = go_extractor.extract_file(p, module_prefix=go_prefix)
+                if p.name.endswith("_test.go") and go_prefix is not None:
+                    mod_sym = next(
+                        (s for s in parsed.symbols if s.kind == SymbolKind.MODULE),
+                        None,
+                    )
+                    if mod_sym is not None and mod_sym.name.endswith("_test"):
+                        existing_mod = symbols_map.get(go_prefix)
+                        leaf_pkg = go_prefix.rsplit("/", 1)[-1]
+                        if (
+                            (
+                                existing_mod is not None
+                                and existing_mod.kind == SymbolKind.MODULE
+                                and existing_mod.name != mod_sym.name
+                            )
+                            or leaf_pkg != mod_sym.name
+                        ):
+                            parsed = go_extractor.extract_file(
+                                p,
+                                module_prefix=f"{go_prefix}_test",
+                            )
+
+            if parsed:
+                for s in parsed.symbols:
+                    if (
+                        p.suffix.lower() == ".go"
+                        and s.kind == SymbolKind.MODULE
+                        and s.fully_qualified_name in symbols_map
+                    ):
+                        continue
+                    symbols_map[s.fully_qualified_name] = s
+                if parsed.dependencies:
+                    deps_map[p] = parsed.dependencies
+                if parsed.calls:
+                    calls_map[p] = parsed.calls
+
+        # 2. Build unified knowledge graph
+        project_knowledge_graph = ProjectKnowledgeGraph.build(
+            target_root=target_root,
+            symbols_by_fqn=symbols_map,
+            dependencies_by_file=deps_map,
+            calls_by_file=calls_map,
+        )
+
+        # 3. Analyze docs and configs
+        md_analyzer = MarkdownAnalyzer()
+        doc_claims = []
+        for doc_name in ("README.md", "ARCHITECTURE.md", "docs/architecture.md", "docs/ARCHITECTURE.md"):
+            doc_file = target_root / doc_name
+            if doc_file.is_file():
+                doc_claims.extend(md_analyzer.analyze_file(doc_file))
+
+        cfg_analyzer = ConfigAnalyzer()
+        cfg_results = []
+        for cfg_name in ("docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml", ".env.example", "pyproject.toml", "package.json"):
+            cfg_file = target_root / cfg_name
+            if cfg_file.is_file():
+                cfg_results.append(cfg_analyzer.analyze_file(cfg_file))
+
+        # 4. Correlate claims
+        correlator = ArchitectureCorrelator(knowledge_graph=project_knowledge_graph)
+        architectural_findings = correlator.correlate(doc_claims=doc_claims, config_results=cfg_results)
+
+        # 5. Instantiate context retriever
+        context_retriever = ContextRetriever(
+            knowledge_graph=project_knowledge_graph,
+            architectural_findings=architectural_findings,
+        )
+    except Exception as exc:
+        if telemetry:
+            telemetry.record_agent_failure("intelligence_engine", f"Project intelligence skipped: {exc}")
+
+    # ─────────────────────────────────────────────────────────────────────────
     # Phase 3: Agent Swarm Dispatch
     # ─────────────────────────────────────────────────────────────────────────
     knowledge_registry = build_canonical_registry()
@@ -375,6 +556,14 @@ def run_audit_pipeline(
         "evidence_facts": correlated_facts,
         "signals": [SignalBridge.to_legacy_signal(fact) for fact in correlated_facts],
         "bundles": bundles,
+        "knowledge_graph": project_knowledge_graph,
+        "architectural_findings": [f.to_dict() for f in architectural_findings],
+        "context_retriever": context_retriever,
+        "intelligence_metadata": {
+            "total_symbols": project_knowledge_graph.total_symbols if project_knowledge_graph else 0,
+            "total_files": project_knowledge_graph.total_files if project_knowledge_graph else 0,
+            "has_graph": project_knowledge_graph is not None,
+        },
     }
 
     from sdat.swarm.registry import get_default_agent_registry
