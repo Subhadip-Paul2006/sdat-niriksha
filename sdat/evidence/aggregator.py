@@ -269,16 +269,42 @@ class EvidenceAggregator:
 
         return deduped
 
-    def find_call_chains(self, facts: list[EvidenceFact], base_subject: str) -> list[EvidenceFact]:
-        """Trace call and instantiation facts connected to a given subject/module."""
+    def find_call_chains(
+        self,
+        facts: list[EvidenceFact],
+        base_subject: str,
+        knowledge_graph: Any | None = None,
+    ) -> list[EvidenceFact]:
+        """Trace call and instantiation facts connected to a given subject/module.
+
+        If a ProjectKnowledgeGraph is provided, uses verified call and dependency edges
+        to trace precise cross-file chains; otherwise falls back gracefully to substring matching.
+        """
         target = base_subject.lower()
         results: list[EvidenceFact] = []
+
+        # If knowledge_graph is available, look for verified callees/callers
+        verified_subjects: set[str] = set()
+        if knowledge_graph is not None and hasattr(knowledge_graph, "get_callees"):
+            try:
+                # Find symbols matching base_subject
+                for fqn, sym in getattr(knowledge_graph, "_symbols_by_fqn", {}).items():
+                    if target in sym.name.lower() or target in fqn.lower():
+                        verified_subjects.add(sym.name.lower())
+                        for callee in knowledge_graph.get_callees(fqn):
+                            verified_subjects.add(callee.identifier.lower())
+            except Exception:
+                pass
+
         for f in facts:
             sub = f.subject.lower()
             call = (f.call_target or "").lower()
             lib = (f.library or "").lower()
             if target in sub or target in call or target in lib:
                 results.append(f)
+            elif verified_subjects and (sub in verified_subjects or call in verified_subjects):
+                results.append(f)
+
         return results
 
     # ─────────────────────────────────────────────────────────────────────────
