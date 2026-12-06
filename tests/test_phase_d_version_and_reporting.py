@@ -25,7 +25,7 @@ from sdat.renderer.renderer import (
 
 def test_d1_authoritative_version_centralization():
     """All internal modules and templates reference the single authoritative package version."""
-    assert root_version == "1.0.1"
+    assert root_version == "1.2"
     assert ai_pkg_version == root_version
     assert SDAT_VERSION == root_version
 
