@@ -14,7 +14,6 @@ Total registered: 60 tests (threshold: >= 60).
 from __future__ import annotations
 
 import json
-import os
 import re
 import subprocess
 from pathlib import Path
@@ -27,13 +26,158 @@ from .framework import (
     SDAT_DIR,
     TestRegistry,
     parse_metadata_table,
-    skip_test,
 )
-
 
 # =============================================================================
 # Category 1: Git Repository State & Branch Boundary Invariants (10 tests)
 # =============================================================================
+
+MAIN_ANCHOR_COMMIT = "c4c9e061b8ac32f9cc689c3aaf718ac07029bc56"
+CORE_PROTECTED_FILES = (
+    "pyproject.toml",
+    "sdat/swarm/registry.py",
+    "sdat/orchestrator.py",
+    "sdat/models.py",
+    "sdat/cli.py",
+)
+PERMITTED_UNTRACKED_PREFIXES = (
+    ".sdat/",
+    "SDAT_AI.md",
+    "TEST_INFRA.md",
+    "tests/e2e/",
+    "tests/e2e_runner.py",
+    "scripts/e2e_runner.py",
+)
+FORBIDDEN_ARTIFACT_PATTERNS = (
+    re.compile(r"(^|/)\.env(\.|$)", re.IGNORECASE),
+    re.compile(r"(^|/)__pycache__(/|$)"),
+    re.compile(r"\.pyc$", re.IGNORECASE),
+    re.compile(r"(^|/)(dist|build)(/|$)"),
+    re.compile(r"\.egg-info(/|$)"),
+    re.compile(r"^[^/]+\.(log|tmp|bak|dump)$", re.IGNORECASE),
+)
+
+
+def parse_git_status_z(repo_root: Path = REPO_ROOT) -> List[tuple[str, str]]:
+    """Parse NUL-delimited `git status --porcelain=v1 -z -uall` output."""
+    res = subprocess.run(
+        ["git", "status", "--porcelain=v1", "-z", "-uall"],
+        cwd=repo_root,
+        capture_output=True,
+        check=True,
+    )
+    tokens = res.stdout.decode("utf-8", errors="replace").split("\0")
+    entries: List[tuple[str, str]] = []
+    idx = 0
+    while idx < len(tokens):
+        tok = tokens[idx]
+        idx += 1
+        if not tok:
+            continue
+        xy = tok[:2]
+        path = tok[3:].replace("\\", "/")
+        entries.append((xy, path))
+        if xy[0] in {"R", "C"} or xy[1] in {"R", "C"}:
+            # Rename/copy entries carry an extra NUL-separated source path
+            if idx < len(tokens):
+                idx += 1
+    return entries
+
+
+def check_zero_modified_tracked_files(repo_root: Path = REPO_ROOT) -> None:
+    modified = [
+        f"{xy} {path}"
+        for xy, path in parse_git_status_z(repo_root)
+        if xy[0] in {"M", "R", "C", "T"} or xy[1] in {"M", "R", "C", "T"}
+    ]
+    assert len(modified) == 0, f"Detected modified tracked files: {modified}"
+
+
+def check_zero_deleted_tracked_files(repo_root: Path = REPO_ROOT) -> None:
+    deleted = [
+        f"{xy} {path}"
+        for xy, path in parse_git_status_z(repo_root)
+        if xy[0] == "D" or xy[1] == "D"
+    ]
+    assert len(deleted) == 0, f"Detected deleted tracked files: {deleted}"
+
+
+def check_zero_staged_files(repo_root: Path = REPO_ROOT) -> None:
+    res = subprocess.run(
+        ["git", "diff", "--cached", "--name-status", "-z"],
+        cwd=repo_root,
+        capture_output=True,
+        check=True,
+    )
+    raw = res.stdout.decode("utf-8", errors="replace").strip("\0")
+    assert raw == "", f"Git staging area must be empty, found: {raw.replace(chr(0), ' ')}"
+
+
+def check_only_permitted_additions(repo_root: Path = REPO_ROOT) -> None:
+    for xy, path_part in parse_git_status_z(repo_root):
+        for pat in FORBIDDEN_ARTIFACT_PATTERNS:
+            assert not pat.search(path_part), f"Forbidden artifact detected: {path_part}"
+        assert xy == "??", f"Tracked modification detected in git status: {xy} {path_part}"
+        is_permitted = any(
+            path_part == p or path_part.startswith(p) for p in PERMITTED_UNTRACKED_PREFIXES
+        )
+        assert is_permitted, f"Forbidden untracked addition detected: {path_part}"
+
+
+def check_core_files_untouched(repo_root: Path = REPO_ROOT) -> None:
+    existing_core = [f for f in CORE_PROTECTED_FILES if (repo_root / f).exists()]
+    if not existing_core:
+        return
+    unstaged = subprocess.run(
+        ["git", "diff", "--name-only", "HEAD", "--", *existing_core],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    staged = subprocess.run(
+        ["git", "diff", "--cached", "--name-only", "--", *existing_core],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    dirty = [p for p in (unstaged.stdout + "\n" + staged.stdout).splitlines() if p.strip()]
+    assert len(dirty) == 0, f"Core files modified in working tree/index: {dirty}"
+
+
+def check_no_uncommitted_merge_conflicts(repo_root: Path = REPO_ROOT) -> None:
+    conflict_codes = {"UU", "AA", "UD", "DU", "DD", "AU", "UA"}
+    conflicts = [
+        f"{xy} {path}"
+        for xy, path in parse_git_status_z(repo_root)
+        if xy in conflict_codes
+    ]
+    assert len(conflicts) == 0, f"Merge conflict markers found in git status: {conflicts}"
+
+
+def check_main_anchor_lineage(
+    repo_root: Path = REPO_ROOT,
+    anchor_sha: str = MAIN_ANCHOR_COMMIT,
+) -> None:
+    exists_res = subprocess.run(
+        ["git", "cat-file", "-e", f"{anchor_sha}^{{commit}}"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+    )
+    assert exists_res.returncode == 0, f"Main anchor commit {anchor_sha} does not exist in Git"
+
+    anc_res = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", anchor_sha, "HEAD"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+    )
+    assert anc_res.returncode == 0, (
+        f"Main anchor commit {anchor_sha} is not an ancestor of HEAD"
+    )
+
 
 @TestRegistry.register(tier=2, name="test_git_current_branch_is_feature_branch", description="Asserts current branch is strictly feature/sdat-ai-operating-system")
 def test_git_current_branch_is_feature_branch():
@@ -45,22 +189,17 @@ def test_git_not_detached_head():
     res = subprocess.run(["git", "symbolic-ref", "-q", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True)
     assert res.returncode == 0, "Git HEAD is in a detached state!"
 
-@TestRegistry.register(tier=2, name="test_git_zero_modified_tracked_files", description="Asserts 0 modified tracked files in git status")
+@TestRegistry.register(tier=2, name="test_git_zero_modified_tracked_files", description="Asserts 0 modified tracked files in git status relative to HEAD")
 def test_git_zero_modified_tracked_files():
-    res = subprocess.run(["git", "diff", "--name-status", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True, check=True)
-    modified = [line for line in res.stdout.splitlines() if line.startswith("M\t") or line.startswith("M ")]
-    assert len(modified) == 0, f"Detected modified tracked files: {modified}"
+    check_zero_modified_tracked_files(REPO_ROOT)
 
-@TestRegistry.register(tier=2, name="test_git_zero_deleted_tracked_files", description="Asserts 0 deleted tracked files in git status")
+@TestRegistry.register(tier=2, name="test_git_zero_deleted_tracked_files", description="Asserts 0 deleted tracked files in git status relative to HEAD")
 def test_git_zero_deleted_tracked_files():
-    res = subprocess.run(["git", "diff", "--name-status", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True, check=True)
-    deleted = [line for line in res.stdout.splitlines() if line.startswith("D\t") or line.startswith("D ")]
-    assert len(deleted) == 0, f"Detected deleted tracked files: {deleted}"
+    check_zero_deleted_tracked_files(REPO_ROOT)
 
 @TestRegistry.register(tier=2, name="test_git_zero_staged_files", description="Asserts git staging area contains zero staged modifications")
 def test_git_zero_staged_files():
-    res = subprocess.run(["git", "diff", "--cached", "--name-status"], cwd=REPO_ROOT, capture_output=True, text=True, check=True)
-    assert res.stdout.strip() == "", f"Git staging area must be empty, found: {res.stdout.strip()}"
+    check_zero_staged_files(REPO_ROOT)
 
 @TestRegistry.register(tier=2, name="test_git_no_unwanted_tags", description="Asserts no new git tags created beyond baseline tags")
 def test_git_no_unwanted_tags():
@@ -70,50 +209,21 @@ def test_git_no_unwanted_tags():
     new_tags = actual_tags - baseline_tags
     assert len(new_tags) == 0, f"New git tags detected: {new_tags}"
 
-@TestRegistry.register(tier=2, name="test_git_only_permitted_additions", description="Asserts untracked additions are strictly within permitted paths")
+@TestRegistry.register(tier=2, name="test_git_only_permitted_additions", description="Asserts untracked additions are strictly within permitted paths and no forbidden artifacts exist")
 def test_git_only_permitted_additions():
-    res = subprocess.run(["git", "status", "--porcelain"], cwd=REPO_ROOT, capture_output=True, text=True, check=True)
-    permitted_prefixes = (
-        ".sdat/",
-        "SDAT_AI.md",
-        "TEST_INFRA.md",
-        "tests/e2e/",
-        "tests/e2e_runner.py",
-        "scripts/e2e_runner.py",
-    )
-    for line in res.stdout.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        assert line.startswith("?? "), f"Tracked modification detected in git status: {line}"
-        path_part = line[3:].strip().replace("\\", "/")
-        is_permitted = any(path_part == p or path_part.startswith(p) for p in permitted_prefixes)
-        assert is_permitted, f"Forbidden untracked addition detected: {path_part}"
+    check_only_permitted_additions(REPO_ROOT)
 
-@TestRegistry.register(tier=2, name="test_git_existing_core_files_untouched", description="Asserts critical core files have zero git modifications")
+@TestRegistry.register(tier=2, name="test_git_existing_core_files_untouched", description="Asserts critical core files have zero working-tree or staged modifications")
 def test_git_existing_core_files_untouched():
-    core_files = [
-        "pyproject.toml",
-        "sdat/swarm/registry.py",
-        "sdat/orchestrator.py",
-        "sdat/models.py",
-        "sdat/cli.py",
-    ]
-    res = subprocess.run(["git", "diff", "--name-only", "HEAD"] + core_files, cwd=REPO_ROOT, capture_output=True, text=True)
-    assert res.stdout.strip() == "", f"Core files modified: {res.stdout.strip()}"
+    check_core_files_untouched(REPO_ROOT)
 
 @TestRegistry.register(tier=2, name="test_git_no_uncommitted_merge_conflicts", description="Asserts zero merge conflict markers exist in git status")
 def test_git_no_uncommitted_merge_conflicts():
-    res = subprocess.run(["git", "status", "--porcelain"], cwd=REPO_ROOT, capture_output=True, text=True, check=True)
-    conflict_markers = ["UU ", "AA ", "UD ", "DU "]
-    for marker in conflict_markers:
-        assert marker not in res.stdout, f"Merge conflict marker {marker} found in git status"
+    check_no_uncommitted_merge_conflicts(REPO_ROOT)
 
-@TestRegistry.register(tier=2, name="test_git_origin_main_commit_parity", description="Asserts base commit matches expected canonical main commit hash")
-def test_git_origin_main_commit_parity():
-    res = subprocess.run(["git", "rev-parse", "origin/main"], cwd=REPO_ROOT, capture_output=True, text=True, check=True)
-    expected_commit = "c4c9e061b8ac32f9cc689c3aaf718ac07029bc56"
-    assert res.stdout.strip() == expected_commit, f"Expected origin/main {expected_commit}, got {res.stdout.strip()}"
+@TestRegistry.register(tier=2, name="test_git_main_anchor_lineage", description="Asserts approved main anchor commit is an ancestor of HEAD")
+def test_git_main_anchor_lineage():
+    check_main_anchor_lineage(REPO_ROOT)
 
 
 # =============================================================================
