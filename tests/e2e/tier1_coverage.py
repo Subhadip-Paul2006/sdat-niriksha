@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List
 
 import yaml
 
@@ -441,12 +440,13 @@ def test_commands_cli_reference_subcommands():
     assert "sdat audit" in content
     assert "sdat setup" in content
 
-@TestRegistry.register(tier=1, name="test_commands_testing_commands_content", description="Asserts testing-commands.md documents pytest baseline (679) and isolation", milestone=5)
+@TestRegistry.register(tier=1, name="test_commands_testing_commands_content", description="Asserts testing-commands.md documents baseline manifest and pytest isolation", milestone=5)
 def test_commands_testing_commands_content():
     p = _check_file_or_skip(SDAT_DIR / "commands" / "testing-commands.md", 5)
     content = p.read_text(encoding="utf-8")
-    assert "679" in content
+    assert "baseline_manifest.json" in content
     assert "pytest" in content
+    assert "test_*.py" in content
 
 @TestRegistry.register(tier=1, name="test_commands_lint_and_typecheck_content", description="Asserts lint-and-typecheck-commands.md documents ruff and mypy", milestone=5)
 def test_commands_lint_and_typecheck_content():
