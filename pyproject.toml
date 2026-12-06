@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sdat-niriksha"
-version = "1.0.1"
+version = "1.2"
 description = "System Design Audit Tool (NIRĪKṢĀ) — deterministic, language-agnostic architecture auditor"
 readme = "README.md"
 license = { text = "MIT" }
