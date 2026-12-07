@@ -9,15 +9,18 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import inspect
 import io
 import json
+import ntpath
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Dict, List, Optional, Tuple
 
 DEFAULT_BASELINE_COMMIT = "9d928f0e8751c57414c1360631885619722ce9dc"
@@ -79,6 +82,89 @@ def hash_git_blob(repo_root: Path, blob_sha: str) -> Tuple[str, int]:
     return hashlib.sha256(data).hexdigest(), len(data)
 
 
+def _validate_archive_relpath(raw_path: str, label: str = "member") -> PurePosixPath:
+    """Validate that an archive path is relative and contains no traversal or drive prefixes."""
+    if not raw_path or "\x00" in raw_path:
+        raise ValueError(f"Unsafe tar {label} path: {raw_path!r}")
+    if raw_path.startswith(("/", "\\")) or ntpath.splitdrive(raw_path)[0]:
+        raise ValueError(f"Absolute or drive-qualified tar {label} path rejected: {raw_path!r}")
+    parts = [p for p in re.split(r"[\\/]+", raw_path) if p not in ("", ".")]
+    if ".." in parts:
+        raise ValueError(f"Path traversal in tar {label} path rejected: {raw_path!r}")
+    return PurePosixPath(*parts) if parts else PurePosixPath(".")
+
+
+def _safe_extract_tar_fallback(tf: tarfile.TarFile, dest_dir: Path) -> None:
+    """Safely extract tar archive on Python versions lacking filter='data'."""
+    resolved_dest = dest_dir.resolve()
+    members = tf.getmembers()
+    safe_members: List[tarfile.TarInfo] = []
+
+    for member in members:
+        if not (member.isdir() or member.isreg() or member.issym() or member.islnk()):
+            raise ValueError(
+                f"Unsupported special tar entry rejected ({member.type!r}): {member.name!r}"
+            )
+
+        rel_path = _validate_archive_relpath(member.name, label="member")
+        target_path = (resolved_dest / Path(*rel_path.parts)).resolve()
+        if target_path != resolved_dest and not target_path.is_relative_to(resolved_dest):
+            raise ValueError(f"Tar member escapes destination directory: {member.name!r}")
+
+        if member.issym():
+            link_rel = member.linkname
+            if not link_rel or "\x00" in link_rel:
+                raise ValueError(f"Unsafe symlink target in tar archive: {member.name!r} -> {link_rel!r}")
+            if link_rel.startswith(("/", "\\")) or ntpath.splitdrive(link_rel)[0]:
+                raise ValueError(f"Absolute or drive-qualified symlink target rejected: {member.name!r} -> {link_rel!r}")
+            link_parts = [p for p in re.split(r"[\\/]+", link_rel) if p]
+            resolved_link = (target_path.parent / Path(*link_parts)).resolve()
+            if resolved_link != resolved_dest and not resolved_link.is_relative_to(resolved_dest):
+                raise ValueError(f"Symlink escapes destination directory: {member.name!r} -> {link_rel!r}")
+
+        if member.islnk():
+            link_rel = member.linkname
+            link_pure = _validate_archive_relpath(link_rel, label="hardlink target")
+            resolved_hardlink = (resolved_dest / Path(*link_pure.parts)).resolve()
+            if resolved_hardlink != resolved_dest and not resolved_hardlink.is_relative_to(resolved_dest):
+                raise ValueError(f"Hardlink escapes destination directory: {member.name!r} -> {link_rel!r}")
+
+        # Strip setuid/setgid/sticky bits mirroring tarfile data filter hygiene
+        member.mode = member.mode & 0o777
+        safe_members.append(member)
+
+    for member in safe_members:
+        rel_path = _validate_archive_relpath(member.name, label="member")
+        target_path = resolved_dest / Path(*rel_path.parts)
+        actual_parent = target_path.parent.resolve()
+        if actual_parent != resolved_dest and not actual_parent.is_relative_to(resolved_dest):
+            raise ValueError(f"Tar parent path escapes destination directory: {member.name!r}")
+        if member.isdir():
+            target_path.mkdir(parents=True, exist_ok=True)
+        elif member.isreg():
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            src_fh = tf.extractfile(member)
+            if src_fh is None:
+                raise ValueError(f"Unable to read regular tar member: {member.name!r}")
+            with src_fh, open(target_path, "wb") as dst_fh:
+                shutil.copyfileobj(src_fh, dst_fh)
+        else:
+            tf.extract(member, path=resolved_dest)
+
+
+def extract_tar_safely(
+    tf: tarfile.TarFile,
+    dest_dir: Path,
+    *,
+    force_fallback: bool = False,
+) -> None:
+    """Extract tar archive using PEP-706 filter='data' or safe fallback."""
+    if not force_fallback and "filter" in inspect.signature(tf.extractall).parameters:
+        tf.extractall(dest_dir, filter="data")
+    else:
+        _safe_extract_tar_fallback(tf, dest_dir)
+
+
 def collect_pytest_baseline(
     repo_root: Path,
     baseline_commit: Optional[str] = None,
@@ -95,15 +181,28 @@ def collect_pytest_baseline(
                 check=True,
             )
             with tarfile.open(fileobj=io.BytesIO(arch.stdout), mode="r:*") as tf:
-                tf.extractall(snap_dir, filter="data")
+                extract_tar_safely(tf, snap_dir)
             return _collect_pytest_in_dir(snap_dir)
     return _collect_pytest_in_dir(repo_root)
 
 
 def _collect_pytest_in_dir(target_dir: Path) -> Tuple[int, List[str]]:
     """Run pytest --collect-only -q in target_dir and return (test_count, sorted_test_files)."""
+    if sys.version_info < (3, 11):
+        cmd = [
+            sys.executable,
+            "-B",
+            "-c",
+            (
+                "import sys, tomli, pytest; "
+                "sys.modules.setdefault('tomllib', tomli); "
+                "sys.exit(pytest.main(['--collect-only', '-q']))"
+            ),
+        ]
+    else:
+        cmd = [sys.executable, "-B", "-m", "pytest", "--collect-only", "-q"]
     res = subprocess.run(
-        [sys.executable, "-B", "-m", "pytest", "--collect-only", "-q"],
+        cmd,
         cwd=target_dir,
         capture_output=True,
         text=True,
