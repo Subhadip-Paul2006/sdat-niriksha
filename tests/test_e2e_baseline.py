@@ -5,8 +5,10 @@ Unit and regression tests for the SDAT v1.2 E2E baseline infrastructure.
 from __future__ import annotations
 
 import copy
+import io
 import json
 import subprocess
+import tarfile
 from pathlib import Path
 from typing import Any, Dict
 
@@ -438,3 +440,98 @@ def test_fast_mode_explicit_skip_reporting() -> None:
     full_res = next(r for r in results if r.name == "test_full_pytest_execution_zero_regressions")
     assert full_res.status == "SKIP"
     assert "skip-slow-pytest" in (full_res.error_message or "")
+
+
+# =============================================================================
+# 23. Safe Tar Extraction Fallback Regression Tests
+# =============================================================================
+
+
+def _build_tar_bytes(entries: list[tuple[str, bytes, bytes, str]]) -> bytes:
+    """Create an in-memory tar archive from (name, content, tar_type, linkname) tuples."""
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as tf:
+        for name, data, tar_type, linkname in entries:
+            info = tarfile.TarInfo(name=name)
+            info.type = tar_type
+            info.linkname = linkname
+            if tar_type == tarfile.REGTYPE:
+                info.size = len(data)
+                tf.addfile(info, io.BytesIO(data))
+            else:
+                tf.addfile(info)
+    return buf.getvalue()
+
+
+def test_safe_tar_extraction_valid_git_archive(tmp_path: Path) -> None:
+    from tests.e2e.baseline.generate_manifest import (
+        DEFAULT_BASELINE_COMMIT,
+        extract_tar_safely,
+    )
+
+    arch = subprocess.run(
+        ["git", "archive", "--format=tar", DEFAULT_BASELINE_COMMIT, "pyproject.toml", "sdat/__init__.py"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        check=True,
+    )
+    out_fallback = tmp_path / "fallback"
+    out_fallback.mkdir()
+    with tarfile.open(fileobj=io.BytesIO(arch.stdout), mode="r:*") as tf:
+        extract_tar_safely(tf, out_fallback, force_fallback=True)
+    assert (out_fallback / "pyproject.toml").is_file()
+    assert (out_fallback / "sdat" / "__init__.py").is_file()
+
+    out_native = tmp_path / "native"
+    out_native.mkdir()
+    with tarfile.open(fileobj=io.BytesIO(arch.stdout), mode="r:*") as tf:
+        extract_tar_safely(tf, out_native, force_fallback=False)
+    assert (out_native / "pyproject.toml").read_bytes() == (out_fallback / "pyproject.toml").read_bytes()
+
+
+@pytest.mark.parametrize(
+    "malicious_entry",
+    [
+        ("/etc/passwd", b"x", tarfile.REGTYPE, ""),
+        ("C:/Windows/win.ini", b"x", tarfile.REGTYPE, ""),
+        ("C:relative.txt", b"x", tarfile.REGTYPE, ""),
+        (r"C:\Windows\win.ini", b"x", tarfile.REGTYPE, ""),
+        ("../escape.txt", b"x", tarfile.REGTYPE, ""),
+        ("nested/../../escape.txt", b"x", tarfile.REGTYPE, ""),
+        (r"..\escape.txt", b"x", tarfile.REGTYPE, ""),
+        (r"nested\..\..\escape.txt", b"x", tarfile.REGTYPE, ""),
+        ("sym_abs", b"", tarfile.SYMTYPE, "/etc/passwd"),
+        ("sym_drive_slash", b"", tarfile.SYMTYPE, "C:/Windows/win.ini"),
+        ("sym_drive_rel", b"", tarfile.SYMTYPE, "C:relative.txt"),
+        ("sym_drive_bs", b"", tarfile.SYMTYPE, r"C:\Windows\win.ini"),
+        ("nested/sym_rel", b"", tarfile.SYMTYPE, "../../outside.txt"),
+        ("nested/sym_backslash", b"", tarfile.SYMTYPE, r"..\..\outside.txt"),
+        ("hard_abs", b"", tarfile.LNKTYPE, "/etc/shadow"),
+        ("hard_drive_rel", b"", tarfile.LNKTYPE, "C:relative.txt"),
+        ("hard_rel", b"", tarfile.LNKTYPE, "../outside.txt"),
+        ("hard_backslash", b"", tarfile.LNKTYPE, r"..\outside.txt"),
+        ("dev_chr", b"", tarfile.CHRTYPE, ""),
+        ("dev_blk", b"", tarfile.BLKTYPE, ""),
+        ("pipe_fifo", b"", tarfile.FIFOTYPE, ""),
+    ],
+)
+def test_safe_tar_extraction_rejects_unsafe_members_atomically(
+    tmp_path: Path,
+    malicious_entry: tuple[str, bytes, bytes, str],
+) -> None:
+    from tests.e2e.baseline.generate_manifest import extract_tar_safely
+
+    raw_tar = _build_tar_bytes(
+        [
+            ("safe/ok.txt", b"ok", tarfile.REGTYPE, ""),
+            malicious_entry,
+        ]
+    )
+    dest = tmp_path / "dest"
+    dest.mkdir()
+    with tarfile.open(fileobj=io.BytesIO(raw_tar), mode="r:*") as tf:
+        with pytest.raises(ValueError):
+            extract_tar_safely(tf, dest, force_fallback=True)
+
+    # First-pass validation rejects before extracting any member
+    assert list(dest.iterdir()) == []
