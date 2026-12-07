@@ -64,3 +64,24 @@ def test_env_template_parsing(tmp_path: Path):
     assert "REDIS_PORT" in res.environment_variables
     assert "PostgreSQL" in res.declared_technologies
     assert "Redis" in res.declared_technologies
+
+
+def test_pyproject_toml_analysis(tmp_path: Path):
+    analyzer = ConfigAnalyzer()
+    pyproj = tmp_path / "pyproject.toml"
+    pyproj.write_text(
+        '[project]\nname = "demo"\ndependencies = ["fastapi>=0.110", "redis>=5.0", "asyncpg>=0.29"]\n',
+        encoding="utf-8",
+    )
+
+    res = analyzer.analyze_file(pyproj)
+    assert res.format == ConfigFormat.PYPROJECT_TOML
+    assert res.errors == ()
+    assert set(res.declared_technologies) == {"FastAPI", "PostgreSQL", "Redis"}
+
+    bad_pyproj = tmp_path / "bad" / "pyproject.toml"
+    bad_pyproj.parent.mkdir()
+    bad_pyproj.write_text("[project\nbroken = ", encoding="utf-8")
+    bad_res = analyzer.analyze_file(bad_pyproj)
+    assert bad_res.format == ConfigFormat.PYPROJECT_TOML
+    assert len(bad_res.errors) == 1
