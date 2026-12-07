@@ -49,7 +49,7 @@ def test_global_python_supported_styling() -> None:
     assert res.returncode == 0
     # Must contain brand, Unicode Sanskrit, and ANSI styling
     assert "निरीक्षा" in res.stdout or "NIRĪKṢĀ" in res.stdout
-    assert "1.0.1" in res.stdout
+    assert "1.2" in res.stdout
     assert "SDAT Active Configuration" in res.stdout
     assert "╭" in res.stdout or "┌" in res.stdout  # Box border present
     assert "\x1b[" in res.stdout  # ANSI colors active with FORCE_COLOR
@@ -76,7 +76,7 @@ def test_activated_venv_supported_styling() -> None:
     )
     assert res.returncode == 0
     assert "निरीक्षा" in res.stdout or "NIRĪKṢĀ" in res.stdout
-    assert "1.0.1" in res.stdout
+    assert "1.2" in res.stdout
     assert "╭" in res.stdout or "┌" in res.stdout
     assert "\x1b[" in res.stdout
 
@@ -138,8 +138,8 @@ def test_fresh_virtual_environment_wheel_installation(tmp_path: Path) -> None:
         f"STDERR:\n{build_proc.stderr}"
     )
 
-    wheels = list(wheel_build_dir.glob("sdat_niriksha-1.0.1-*.whl"))
-    assert len(wheels) >= 1, f"Expected 1.0.1 wheel in {wheel_build_dir}, found: {wheels}"
+    wheels = list(wheel_build_dir.glob("sdat_niriksha-1.2-*.whl"))
+    assert len(wheels) >= 1, f"Expected 1.2 wheel in {wheel_build_dir}, found: {wheels}"
     wheel_path = wheels[0]
 
     # 2. Verify Rich dependency is declared in wheel METADATA
@@ -148,7 +148,7 @@ def test_fresh_virtual_environment_wheel_installation(tmp_path: Path) -> None:
         assert len(metadata_names) == 1
         metadata_content = z.read(metadata_names[0]).decode("utf-8")
         assert "Name: sdat-niriksha" in metadata_content
-        assert "Version: 1.0.1" in metadata_content
+        assert "Version: 1.2" in metadata_content
         assert "Requires-Dist: rich>=13.0.0" in metadata_content
 
     # 3. Create fresh virtual environment in separate isolated temporary directory
@@ -196,7 +196,7 @@ def test_fresh_virtual_environment_wheel_installation(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     assert sdat_ver_res.returncode == 0
-    assert "1.0.1" in sdat_ver_res.stdout
+    assert "1.2" in sdat_ver_res.stdout
 
     # 7. Run installed 'sdat config show' with styling enabled outside repository checkout
     env = dict(os.environ)
@@ -212,7 +212,7 @@ def test_fresh_virtual_environment_wheel_installation(tmp_path: Path) -> None:
     )
     assert sdat_conf_res.returncode == 0
     assert "SDAT Active Configuration" in sdat_conf_res.stdout
-    assert "1.0.1" in sdat_conf_res.stdout
+    assert "1.2" in sdat_conf_res.stdout
     assert "╭" in sdat_conf_res.stdout or "┌" in sdat_conf_res.stdout
     assert "निरीक्षा" in sdat_conf_res.stdout or "NIRĪKṢĀ" in sdat_conf_res.stdout
 
@@ -252,7 +252,7 @@ def test_source_checkout_execution() -> None:
         env=env,
     )
     assert res.returncode == 0
-    assert "1.0.1" in res.stdout
+    assert "1.2" in res.stdout
     assert "निरीक्षा" in res.stdout or "NIRĪKṢĀ" in res.stdout
     assert "╭" in res.stdout or "┌" in res.stdout
 
@@ -370,7 +370,7 @@ def test_no_color_subprocess_execution() -> None:
     )
     assert res.returncode == 0
     assert "\x1b[" not in res.stdout
-    assert "1.0.1" in res.stdout
+    assert "1.2" in res.stdout
 
 
 def test_supported_windows_terminal_capabilities() -> None:

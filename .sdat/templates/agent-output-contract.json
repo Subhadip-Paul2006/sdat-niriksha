@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AgentOutputContract",
+  "description": "Standardized JSON Schema governing output decisions returned by SDAT swarm specialist agents.",
+  "type": "object",
+  "required": [
+    "agent_id",
+    "agent_name",
+    "run_id",
+    "target_root",
+    "concepts_evaluated",
+    "decisions"
+  ],
+  "properties": {
+    "agent_id": {
+      "type": "string",
+      "description": "Canonical identifier of the evaluating agent (e.g., 'F-01' through 'F-20' or 'D-01' through 'D-37').",
+      "pattern": "^[FD]-[0-9]{2}$"
+    },
+    "agent_name": {
+      "type": "string",
+      "description": "Descriptive name of the evaluating agent (e.g., 'caching_agent', 'api_design_agent')."
+    },
+    "run_id": {
+      "type": "string",
+      "description": "Unique audit execution run identifier correlating all agent decisions."
+    },
+    "target_root": {
+      "type": "string",
+      "description": "Absolute filesystem path to the target repository evaluated."
+    },
+    "concepts_evaluated": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Total count of distinct system-design concepts evaluated by this agent."
+    },
+    "decisions": {
+      "type": "array",
+      "description": "List of architectural decisions evaluated for concepts owned by this agent.",
+      "items": {
+        "type": "object",
+        "required": [
+          "concept_id",
+          "concept_name",
+          "status",
+          "confidence",
+          "priority",
+          "evidence",
+          "gaps"
+        ],
+        "properties": {
+          "concept_id": {
+            "type": "string",
+            "description": "Canonical concept identifier (e.g., 'foundation.caching', 'domain.api-design')."
+          },
+          "concept_name": {
+            "type": "string",
+            "description": "Human-readable name of the evaluated concept."
+          },
+          "status": {
+            "type": "string",
+            "description": "Evaluated status of the concept in the target project.",
+            "enum": [
+              "implemented",
+              "missing",
+              "misconfigured",
+              "unknown",
+              "requires_external_evidence",
+              "insufficient_evidence"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "description": "Architectural certainty score (0.0 to 1.0) based on verified structural facts."
+          },
+          "priority": {
+            "type": "string",
+            "description": "Remediation urgency and architectural criticality.",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info",
+              "n/a"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "description": "Verifiable source citations supporting implemented or misconfigured statuses.",
+            "items": {
+              "type": "object",
+              "required": ["file", "line", "snippet"],
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "description": "Relative path to the source file within target_root."
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Line number where the fact was observed."
+                },
+                "snippet": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "Verbatim code snippet (<= 200 characters) extracted from source."
+                },
+                "note": {
+                  "type": "string",
+                  "description": "Explanatory observation context regarding the structural fact."
+                }
+              }
+            }
+          },
+          "misconfiguration": {
+            "type": ["string", "null"],
+            "description": "Detailed explanation of configuration defect or architectural smell when status is 'misconfigured'."
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of missing safeguards, mechanisms, or configuration options."
+          },
+          "recommendation": {
+            "type": ["string", "null"],
+            "description": "Actionable engineering recommendation for remediating missing or misconfigured concepts."
+          },
+          "required_evidence_sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "static_code",
+                "configuration",
+                "declared_architecture",
+                "runtime_telemetry"
+              ]
+            },
+            "description": "Evidence modalities required to conclusively evaluate this concept."
+          },
+          "observed_evidence_sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "static_code",
+                "configuration",
+                "declared_architecture",
+                "runtime_telemetry"
+              ]
+            },
+            "description": "Evidence modalities actually observed during this audit run."
+          }
+        }
+      }
+    }
+  }
+}

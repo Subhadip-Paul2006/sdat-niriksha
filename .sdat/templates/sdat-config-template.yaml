@@ -1,0 +1,106 @@
+# SDAT Runtime Configuration Template — sdat-config-template.yaml
+# System Codename: NIRĪKṢĀ (तन्त्रविन्यास-निरीक्षा — System Design Inspection)
+# Purpose: Authoritative configuration template matching SDATConfig (sdat/config.py).
+# Copy to .sdat/sdat.config.yaml or sdat.config.yaml in your project root.
+# NOTE: Never store API keys or secret tokens in this file. See .sdat/guardrails/secret-hygiene.md.
+
+# 1. Project Classification Override
+# Allowed: auto, backend, frontend, ml-pipeline, ml-serving, nlp, blockchain,
+#          blockchain-web3, devops, game, cli, library, unknown
+project_type: auto
+
+# 2. Source Code Scanners
+scanners:
+  # Supported languages: python, typescript, go, rust, c_cpp, php, java
+  enabled:
+    - python
+    - typescript
+    - go
+    - rust
+    - c_cpp
+    - php
+    - java
+  max_files_per_scan: 50000
+  file_size_limit_mb: 5
+  exclude_paths:
+    - node_modules
+    - .git
+    - dist
+    - build
+    - __pycache__
+    - vendor
+    - .next
+    - .sdat-cache
+    - .venv
+    - venv
+
+# 3. AI Auditor & Reasoning Gateway
+auditor:
+  # Provider: none (deterministic offline), openrouter, ollama, gemini, anthropic, openai
+  provider: none
+  # Model override (e.g. qwen/qwen3-coder:free, gemini-1.5-pro, claude-3-5-sonnet-20241022)
+  model: null
+  timeout_seconds: 30.0
+  context_budget_tokens: 4000
+  max_output_tokens: 2048
+  retry_on_malformed: true
+  max_retries: 1
+
+# 4. Report Renderer Settings
+renderer:
+  output_dir: docs/audit
+  # Grouping: category (foundation/domain) or priority (critical/high/medium/low)
+  group_by: category
+  snippet_max_lines: 8
+
+# 5. Swarm Agent Orchestration
+agents:
+  max_concurrent_agents: 4
+  timeout_seconds: 30.0
+  foundation:
+    # 21 Foundation Agents (F-01 through F-20, plus general)
+    enabled:
+      - F-01
+      - F-02
+      - F-03
+      - F-04
+      - F-05
+      - F-06
+      - F-07
+      - F-08
+      - F-09
+      - F-10
+      - F-11
+      - F-12
+      - F-13
+      - F-14
+      - F-15
+      - F-16
+      - F-17
+      - F-18
+      - F-19
+      - F-20
+  domain:
+    # 37 Domain Agents (D-01 through D-37)
+    enabled:
+      - D-01
+      - D-21
+      - D-22
+      - D-23
+  fallback_agent: F-99
+
+# 6. Architectural Research Layer
+research:
+  enabled: false
+
+# 7. Additional Path Exclusions
+paths:
+  exclude:
+    - node_modules
+    - .git
+    - dist
+    - build
+    - __pycache__
+    - vendor
+    - .next
+    - .sdat-cache

@@ -69,13 +69,18 @@ sdat audit . --output-dir docs/architecture/audit
 
 Once the public release gate is finalized on PyPI:
 
-```bash
-# Standard user installation:
-pip install sdat-niriksha
+```powershell
+# First-time installation:
+python -m pip install sdat-niriksha
 
-# Upgrade to latest release:
-pip install --upgrade sdat-niriksha
+# Exact version installation:
+python -m pip install sdat-niriksha==1.2
+
+# Upgrade an existing installation:
+python -m pip install --upgrade sdat-niriksha
 ```
+
+> **Important:** An ordinary `python -m pip install sdat-niriksha` does not guarantee an upgrade of an already installed distribution. Existing users should explicitly run `python -m pip install --upgrade sdat-niriksha`. SDAT does not run silent background updaters or modify user environments without explicit user action.
 
 *Note on Package Names:*
 - **Distribution Name (`pip install`):** `sdat-niriksha`
@@ -91,11 +96,11 @@ After installation, verify that the console script entry points are active and d
 ```bash
 # Verify sdat entry point
 sdat --version
-# Output: SDAT 1.0.1
+# Output: SDAT 1.2
 
 # Verify niriksha entry point (identical behavior)
 niriksha --version
-# Output: SDAT 1.0.1
+# Output: SDAT 1.2
 
 # View command-line help
 sdat --help

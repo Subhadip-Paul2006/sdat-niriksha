@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use SDAT (NIRĪKṢĀ) in your research or software architecture evaluations, please cite it as below."
 title: "SDAT: System Design Audit Tool (NIRĪKṢĀ)"
-version: 1.0.1
+version: 1.2
 date-released: 2026-11-06
 authors:
   - family-names: "Paul"

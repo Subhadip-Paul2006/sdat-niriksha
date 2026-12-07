@@ -30,7 +30,7 @@ pip install -e ".[dev]"
 Verify your installation:
 ```bash
 sdat version
-# Output: SDAT version 1.0.1 (तन्त्रविन्यास-निरीक्षा)
+# Output: SDAT version 1.2 (तन्त्रविन्यास-निरीक्षा)
 ```
 
 Both `sdat` and `niriksha` CLI binaries are installed and equivalent.

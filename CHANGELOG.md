@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.2] - 2026-12-06
+
+### AST Project Intelligence Engine & Release Preparation
+- **AST Project Intelligence Engine (`sdat.intelligence`):**
+  - Added canonical symbol, edge, and graph models (`sdat.intelligence.models`) and multi-language AST extractors for Python, TypeScript/JavaScript, and Go.
+  - Added cross-language module and call resolution (`go_mod`, `module_resolver`, `call_resolver`), module dependency and call graphs, unified `ProjectKnowledgeGraph` index, semantic config/markdown correlation, and graph-backed context retrieval.
+  - Integrated `ProjectKnowledgeGraph` call-chain tracing into `EvidenceAggregator` and Go module resolution into `sdat.orchestrator`.
+- **Agent Inventory & Documentation Reconciliation:**
+  - Reconciled `.sdat/agents/README.md`, `.sdat/agents/canonical-agent-inventory.md`, and `.sdat/report.md` with current runtime agent counts and intelligence capabilities.
+- **Version `1.2` Packaging & Installation Documentation:**
+  - Synchronized package version `1.2` across `pyproject.toml`, `sdat/__init__.py`, CLI version surfaces, documentation, and version tests.
+  - Clarified first-time installation, exact version (`sdat-niriksha==1.2`), and explicit `--upgrade` commands.
+
 ## [1.0.1] - 2026-11-08
 
 ### Phase C — Performance & Concurrency Hardening
